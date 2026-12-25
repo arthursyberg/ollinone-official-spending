@@ -256,7 +256,7 @@ msgid "Save"
 msgstr ""
 
 #: lib/spending_web/components.ex:281
-#: lib/spending_web/live/refund_component.ex:126
+#: lib/spending_web/live/refund_component.ex:128
 #, elixir-autogen, elixir-format
 msgid "Show more"
 msgstr ""
@@ -1332,7 +1332,7 @@ msgid_plural "%{count} Categories kept."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/refund_component.ex:93
+#: lib/spending_web/live/refund_component.ex:95
 #: lib/spending_web/live/transaction_form_live.ex:119
 #: lib/spending_web/live/transactions_component.ex:141
 #, elixir-autogen, elixir-format
@@ -1508,22 +1508,22 @@ msgstr ""
 msgid "Category of part %{number}"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:105
+#: lib/spending_web/live/refund_component.ex:107
 #, elixir-autogen, elixir-format
 msgid "Find the purchase, by name or amount"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:86
+#: lib/spending_web/live/refund_component.ex:88
 #, elixir-autogen, elixir-format
 msgid "If this pays back a purchase, say which one."
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:90
+#: lib/spending_web/live/refund_component.ex:92
 #, elixir-autogen, elixir-format
 msgid "It doesn't pay this back"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:122
+#: lib/spending_web/live/refund_component.ex:124
 #, elixir-autogen, elixir-format
 msgid "It pays this back"
 msgstr ""
@@ -1543,7 +1543,7 @@ msgstr ""
 msgid "Refund"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:128
+#: lib/spending_web/live/refund_component.ex:130
 #, elixir-autogen, elixir-format
 msgid "Refunds"
 msgstr ""
@@ -1573,22 +1573,22 @@ msgstr ""
 msgid "The parts come to more than the whole amount"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:111
+#: lib/spending_web/live/refund_component.ex:113
 #, elixir-autogen, elixir-format
 msgid "There is no such purchase."
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:81
-#, elixir-autogen, elixir-format
-msgid "This pays back a purchase, and goes to the same Category:"
-msgstr ""
-
-#: lib/spending_web/live/refund_component.ex:133
+#: lib/spending_web/live/refund_component.ex:135
 #, elixir-autogen, elixir-format
 msgid "What it really cost: %{amount}"
 msgstr ""
 
-#: lib/spending_web/live/refund_component.ex:84
+#: lib/spending_web/live/refund_component.ex:86
 #, elixir-autogen, elixir-format
 msgid "You said that this pays back no purchase."
+msgstr ""
+
+#: lib/spending_web/live/refund_component.ex:82
+#, elixir-autogen, elixir-format
+msgid "This pays back a purchase, and has its Category unless you choose another:"
 msgstr ""
