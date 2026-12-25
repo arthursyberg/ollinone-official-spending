@@ -11,7 +11,7 @@ defmodule Spending.ImageTest do
   @image System.get_env("SPENDING_IMAGE", "ollinone-spending:test")
   @receipts "/var/lib/spending/receipts"
 
-  setup_all do
+  setup do
     id = "spending-image-test-" <> Base.encode16(:crypto.strong_rand_bytes(4), case: :lower)
     ctx = %{app: id, postgres: id <> "-pg", network: id, receipts: id <> "-receipts"}
 
@@ -23,7 +23,7 @@ defmodule Spending.ImageTest do
 
     docker(~w(network create #{ctx.network}))
     start_app(ctx)
-    ctx
+    {:ok, ctx}
   end
 
   # As the Hub starts it. The Hub and, at first, the database can't be reached.
