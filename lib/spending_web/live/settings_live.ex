@@ -63,6 +63,10 @@ defmodule SpendingWeb.SettingsLive do
           <p role="status">{if @saved, do: gettext("Saved.")}</p>
         </.form>
       </.panel>
+      <.panel title={gettext("Alerts")} class="form">
+        <p>{gettext("Spending tells you when something about your money needs a look.")}</p>
+        <.button navigate={~p"/alerts"}>{gettext("Choose your Alerts")}</.button>
+      </.panel>
     </Layouts.app>
     """
   end

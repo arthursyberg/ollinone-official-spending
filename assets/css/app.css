@@ -1792,3 +1792,33 @@ form + [role="status"]:not(:empty) {
 .bars + .button {
   margin-top: 12px;
 }
+
+/* Alerts */
+
+.alert-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2.5px solid var(--ink);
+  background: var(--warn);
+  color: var(--wink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.alert-strip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alert-strip .more {
+  flex: none;
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+#alerts li {
+  align-items: center;
+}

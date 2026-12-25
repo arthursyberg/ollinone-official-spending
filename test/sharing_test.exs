@@ -211,7 +211,7 @@ defmodule Spending.SharingTest do
       behind = fn ->
         view = open(ctx.ben, "/")
         [path] = view |> query("[data-total=net]") |> LazyHTML.attribute("href")
-        shown(ctx.ben, path)
+        ctx.ben |> open(path) |> query("#transactions") |> text()
       end
 
       refute behind.() =~ "Lunch"

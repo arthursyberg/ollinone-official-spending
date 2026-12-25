@@ -10,7 +10,7 @@ defmodule Spending.Jobs do
   use Task, restart: :transient
   import Ecto.Query
   require Logger
-  alias Spending.{Instance, Repo, Sync}
+  alias Spending.{Alerts, Instance, Repo, Sync}
 
   @doc "Takes the instance and the supervisor to start Oban under."
   def start_link({instance, supervisor}),
@@ -31,6 +31,7 @@ defmodule Spending.Jobs do
 
     {:ok, _} = Supervisor.start_child(supervisor, {Oban, options(instance)})
     {:ok, _} = Supervisor.start_child(supervisor, Sync.Schedule)
+    {:ok, _} = Supervisor.start_child(supervisor, Alerts.Schedule)
   rescue
     error ->
       Logger.warning(
@@ -45,7 +46,7 @@ defmodule Spending.Jobs do
     [
       name: name(instance),
       repo: {Repo, dynamic_repo: fn -> instance.repo end},
-      queues: [sync: 3],
+      queues: [sync: 3, alerts: 1],
       plugins: [{Oban.Plugins.Pruner, max_age: 86_400}],
       # There is no other node to hear from or to agree with.
       notifier: Oban.Notifiers.Isolated,

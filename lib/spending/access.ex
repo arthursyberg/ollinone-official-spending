@@ -28,6 +28,7 @@ defmodule Spending.Access do
 
   alias Spending.{
     Account,
+    Alert,
     Budget,
     BudgetShare,
     Category,
@@ -232,6 +233,10 @@ defmodule Spending.Access do
 
   @spec goal!(User.t(), String.t()) :: Goal.t()
   def goal!(user, id), do: user |> goals() |> where([g], g.id == ^uuid!(id)) |> one!()
+
+  @doc "The User's own Alerts, dismissed ones too. Nobody else ever sees one."
+  @spec alerts(User.t()) :: Ecto.Query.t()
+  def alerts(%User{id: id}), do: from(a in Alert, where: a.user_id == ^id)
 
   @doc """
   The Budgets a User can see: their own, and with `shared_by`, its owner's name, those

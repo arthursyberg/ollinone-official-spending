@@ -150,12 +150,13 @@ defmodule Spending.NetWorthTest do
     add_transaction(ctx.conn, account, description: "Late", date: "2026-06-15")
     view = open(ctx.conn)
 
-    {:ok, _, html} =
+    {:ok, list, _} =
       view
       |> element("tbody a", "Jun 15, 2026")
       |> render_click()
       |> follow_redirect(ctx.conn)
 
+    html = list |> element("#transactions") |> render()
     assert html =~ "Late"
     refute html =~ "Early"
   end

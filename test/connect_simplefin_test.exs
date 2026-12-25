@@ -380,7 +380,9 @@ defmodule Spending.ConnectSimpleFINTest do
 
     for _ <- 1..9, do: StandInSimpleFIN.answer_next(simplefin, :accounts, odd)
     connect_simplefin(conn, StandInSimpleFIN.setup_token(simplefin))
-    accounts = shown(conn, "/")
+    {:ok, overview, _} = live(conn, "/")
+    # An Alert there does name it.
+    accounts = overview |> element("#accounts") |> render()
     assert accounts =~ "Good"
     refute accounts =~ "Odd"
     transactions = shown(conn, "/transactions")

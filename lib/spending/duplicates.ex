@@ -11,6 +11,7 @@ defmodule Spending.Duplicates do
 
   alias Spending.{
     Access,
+    Alerts,
     Categories,
     Clock,
     Edits,
@@ -145,6 +146,7 @@ defmodule Spending.Duplicates do
     Refunds.move(came_id, gone_id)
     Transfers.move(came_id, gone_id)
     Recurring.move(came_id, gone_id)
+    Alerts.move(came_id, gone_id)
     said = Repo.one!(from t in Transaction, where: t.id == ^came_id, select: map(t, @said))
     # Its id at the bank can be used again only once it is gone.
     Repo.delete_all(from t in Transaction, where: t.id == ^came_id)
