@@ -36,7 +36,7 @@ defmodule Spending.BrowserReconnectTest do
   defp walk(%{page: page, mode: mode, again: again}) do
     page =
       page
-      |> click("nav a[href='/transactions']")
+      |> click("header nav a[href='/transactions']")
       |> click("#accounts a")
       |> click("a[href='/connections']")
       |> assert_has(".connection")
@@ -46,7 +46,7 @@ defmodule Spending.BrowserReconnectTest do
       |> screen("disconnect", mode)
       |> click_button("Disconnect")
       |> assert_has("h2", text: "Connect your banks")
-      |> click("nav a[href='/transactions']")
+      |> click("header nav a[href='/transactions']")
       |> assert_has("#accounts a", count: 1)
       |> click("#accounts a")
       |> assert_has("p", text: "SimpleFIN is disconnected")

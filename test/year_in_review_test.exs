@@ -29,7 +29,7 @@ defmodule Spending.YearInReviewTest do
     {:ok, _, html} =
       ctx.conn
       |> report()
-      |> element("#build a", "Year in review")
+      |> element(".within a", "Year in review")
       |> render_click()
       |> follow_redirect(ctx.conn)
 

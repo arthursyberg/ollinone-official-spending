@@ -45,7 +45,7 @@ defmodule Spending.BrowserDuplicatesTest do
     |> click(".duplicate li:first-child button")
     |> refute_has(".duplicate")
     |> refute_has("#bank", text: "Pending")
-    |> click("nav a[href='/transactions']")
+    |> click("header nav a[href='/transactions']")
     |> assert_has("#transactions li", count: 2)
     |> screen("duplicates-done", mode)
   end

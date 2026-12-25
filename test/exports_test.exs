@@ -214,9 +214,11 @@ defmodule Spending.ExportsTest do
     assert pdf.("ru") =~ "Jul 1, 2025"
 
     pages = ["/reports", "/year-in-review"]
-    for path <- pages, do: refute(shown(ctx.conn, path) =~ "empty boxes")
+    for path <- pages, do: refute(html_response(get(ctx.conn, path), 200) =~ "empty boxes")
     add(ctx.conn, ctx.card, "Пекарня", "3", "2026-06-12")
-    for path <- pages, do: assert(shown(ctx.conn, path) =~ "shows empty boxes for others")
+
+    for path <- pages,
+        do: assert(html_response(get(ctx.conn, path), 200) =~ "shows empty boxes for others")
   end
 
   test "a shared Account is exported as its viewer sees it", ctx do

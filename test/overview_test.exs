@@ -104,6 +104,17 @@ defmodule Spending.OverviewTest do
              {"−$10.00", ["Gifts", "Groceries", "Health", "Travel"]}
   end
 
+  test "many Categories of one size aren't all in one bubble", ctx do
+    for n <- 1..20 do
+      add_category(ctx.conn, name: "Kind #{n}", color: "1")
+      add(ctx, "50", "2026-06-10", description: "Shop #{n}", category: "Kind #{n}")
+    end
+
+    shown = bubbles(open(ctx.conn, "/"))
+    assert length(shown) > 4
+    assert Enum.count(shown, &(&1 =~ "Other")) == 1
+  end
+
   test "bubbles stay apart and inside the drawing", ctx do
     for {amount, n} <- Enum.with_index(~w(900 700 650 400 300 250 210 200 180 150), 1) do
       add_category(ctx.conn, name: "Kind #{n}")
