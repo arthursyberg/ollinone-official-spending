@@ -1,6 +1,7 @@
 defmodule Spending.SameAccountTest do
   @moduledoc "Asking whether an Account is an earlier one."
   use SpendingWeb.ReconnectCase, async: true
+  import SpendingWeb.BudgetCase, only: [add_budget: 4]
 
   describe "an Account that isn't recognised for certain" do
     # Nothing was bought, so only the name says it.
@@ -32,10 +33,23 @@ defmodule Spending.SameAccountTest do
 
       add_rule(ctx, new, "Florist")
 
+      search = open(ctx.conn, "/transactions?text=bak&account=#{Path.basename(new)}")
+      search |> form("#save-filter", saved: %{name: "Bread"}) |> render_submit()
+
+      budget = add_budget(ctx.conn, [new], %{"Other" => "5"}, rolls: "true")
+
       view = open(ctx.conn, new)
       view |> element("button", "It's the same") |> render_click()
       assert_redirect(view, earlier, 10_000)
       assert shown(ctx.conn, "/rules") =~ "Florist"
+      search = open(ctx.conn, "/transactions")
+      search |> element("#filters a", "Bread") |> render_click()
+      assert has_element?(search, "#transactions a", "Bakery")
+
+      assert has_element?(
+               open(ctx.conn, budget),
+               "input[id='account-#{Path.basename(earlier)}'][checked]"
+             )
 
       assert_same(ctx, [{"Checking", earlier}], [{"Bakery", "7.00"}])
       assert ctx.conn |> open(path) |> render() =~ "For Ben"

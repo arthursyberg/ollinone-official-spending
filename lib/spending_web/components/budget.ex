@@ -31,7 +31,7 @@ defmodule SpendingWeb.Budget do
   defp behind(%{budget: budget, month: month}, line) do
     Selection.path(%{
       period: month,
-      accounts: Enum.map(budget.accounts, & &1.account_id),
+      accounts: {:budget, budget.id},
       currency: budget.currency,
       categories: [line.category.id],
       moved: false

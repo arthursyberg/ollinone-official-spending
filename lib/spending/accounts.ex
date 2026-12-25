@@ -7,10 +7,8 @@ defmodule Spending.Accounts do
     Account,
     Categorizing,
     Clock,
-    Duplicates,
     Edits,
     Hiding,
-    Refund,
     Repo,
     Totals,
     Transaction
@@ -101,14 +99,13 @@ defmodule Spending.Accounts do
 
   @doc """
   The newest `limit` Transactions the User can see, and whether there are more.
-  `account:` takes only those in one Account, and `to_review: true` those To
-  Review, which only who may change them has. `selection:` takes those that
+  `account:` takes only those in one Account, and `selection:` those that
   `Spending.Totals` adds up for it.
   """
   def list_transactions(user, limit, opts \\ []) do
     query =
       user
-      |> Access.transactions(if(opts[:to_review], do: :change, else: :see))
+      |> Access.transactions()
       |> order_by([transaction: t], desc: t.date, desc: t.inserted_at, desc: t.id)
       |> limit(^(limit + 1))
 
@@ -120,24 +117,17 @@ defmodule Spending.Accounts do
     query =
       if selection = opts[:selection], do: Totals.only(query, user, selection), else: query
 
-    query =
-      if opts[:to_review],
-        do:
-          where(
-            query,
-            [transaction: t, edit: e],
-            (t.category_unsure and is_nil(e.category_id) and
-               not exists(from r in Refund, where: r.refund_id == parent_as(:transaction).id) and
-               t.id not in subquery(from x in Access.transfers(user), select: x.transaction_id)) or
-              exists(
-                from d in Duplicates.open(),
-                  where: parent_as(:transaction).id in [d.gone_id, d.came_id]
-              )
-          ),
-        else: query
-
     transactions = Repo.all(query)
     {Enum.take(transactions, limit), length(transactions) > limit}
+  end
+
+  @doc "Every tag on a Transaction that the User can see."
+  def tags(user) do
+    each =
+      from [transaction: t, edit: e] in exclude(Access.transactions(user), :preload),
+        select: %{tag: fragment("unnest(COALESCE(?, ?))", e.tags, t.tags_by_rule)}
+
+    from(t in subquery(each), distinct: true, order_by: t.tag, select: t.tag) |> Repo.all()
   end
 
   @doc "A Transaction to fill in and give to `save_transaction/3`."

@@ -60,6 +60,34 @@ defmodule Spending.BudgetsTest do
     assert map_size(limits(conn)) == 2
   end
 
+  test "each opens the Transactions behind it", %{conn: conn} do
+    accounts =
+      [card, cash, _] = for name <- ["Card", "Cash", "Jar"], do: add_account(conn, name: name)
+
+    path = add_budget(conn, [card, cash], %{"Eating out" => "100"})
+    for account <- accounts, do: spend(conn, account, "30", "Eating out › Coffee")
+    spend(conn, cash, "7", "Eating out", "2026-06-11", description: "Soup")
+    spend(conn, cash, "8", "Gifts")
+    spend(conn, cash, "9", "Eating out", "2026-05-11")
+    assert limits(conn)["Eating out"] == "$33.00 left, $67.00 of $100.00 spent"
+
+    [behind] = conn |> budget() |> LazyHTML.query(".limits a") |> LazyHTML.attribute("href")
+
+    assert conn |> rows(behind) |> Enum.map(& &1.amount) |> Enum.sort() == [
+             "-$30.00",
+             "-$30.00",
+             "-$7.00"
+           ]
+
+    page = open(conn, behind)
+    assert page |> query("#sum") |> text() == "−$67.00"
+    assert has_element?(page, "option[selected]", "Those of the Budget")
+
+    # A search that was saved from it still opens once the Budget is gone.
+    conn |> open(path) |> element("button", "Delete") |> render_click()
+    assert rows(conn, behind) == []
+  end
+
   test "a split counts by its parts, and what moved between Accounts for nothing", %{conn: conn} do
     card = add_account(conn, name: "Card")
     savings = add_account(conn, name: "Savings")

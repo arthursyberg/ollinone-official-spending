@@ -44,8 +44,11 @@ defmodule Spending.Instance do
       {
         Spending.Repo,
         # Come back soon after the database does.
+        # PostgreSQL would compile the bigger queries first, which takes it seconds, to
+        # save some milliseconds.
         name: instance.repo,
         url: instance.config.database_url,
+        parameters: [jit: "off"],
         pool_size: if(@many, do: 3, else: 10),
         backoff_min: 200,
         backoff_max: 3_000

@@ -43,7 +43,7 @@ defmodule SpendingWeb.ReviewLive do
           module={SpendingWeb.TransactionsComponent}
           id="transactions-to-review"
           current_user={@current_user}
-          to_review
+          selection={%{to_review: true, accounts: :seen}}
           none={gettext("There is nothing to review.")}
         />
       </.panel>

@@ -58,6 +58,12 @@ defmodule Spending.BudgetsSharedTest do
 
     assert_error_sent(404, fn -> get(ana, "/budgets/not-an-id") end)
 
+    # Nor look behind it
+    share(ana, card, "ben")
+    spend(ana, card, "3", "Gifts")
+    assert rows(ben, "/transactions?account=budget:#{Path.basename(path)}") == []
+    stop_sharing(ana, card)
+
     # Nor cover an Account that they don't see, whatever the page offered
     add_account(ben, name: "Bens")
     view = open(ben, "/budgets/new")

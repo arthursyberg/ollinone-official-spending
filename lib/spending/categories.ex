@@ -11,6 +11,7 @@ defmodule Spending.Categories do
     Repo,
     Rule,
     RuleSplit,
+    SavedFilter,
     Split,
     SplitByRule,
     Transaction,
@@ -60,6 +61,15 @@ defmodule Spending.Categories do
   defp flat(user), do: Enum.flat_map(list(user), &[&1 | &1.subcategories])
   defp choice(category), do: {Category.full_name(category), category.id}
 
+  @doc "The ids of those with that text in their full name."
+  def named(text) do
+    text = String.downcase(text)
+
+    for c <- Category |> Repo.all() |> Repo.preload(:parent),
+        c |> Category.full_name() |> String.downcase() |> String.contains?(text),
+        do: c.id
+  end
+
   def change(category, params \\ %{}), do: Category.changeset(category, params)
 
   @doc "Adds a Category for the whole household, in the one with `parent_id` if there is one."
@@ -102,7 +112,7 @@ defmodule Spending.Categories do
            true <- to != category.id,
            %Category{} = other <-
              Repo.one(from c in Category, where: c.id == ^to, lock: "FOR KEY SHARE") do
-        for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule] do
+        for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule, SavedFilter] do
           Repo.update_all(from(x in table, where: x.category_id == ^category.id),
             set: [category_id: to]
           )

@@ -68,6 +68,10 @@ _Avoid_: Notification, notice, warning
 A **User**'s own instruction for what to do with **Transactions** that match it, such as giving them a **Category**. Nobody else sees it.
 _Avoid_: Filter, automation
 
+**Saved Filter**:
+A search for **Transactions** that a **User** gave a name, to open again with the same settings. It changes nothing, and nobody else sees it.
+_Avoid_: Rule, view, report
+
 **Budget**:
 A **User**'s plan for what may go to each **Category** in a month, over the **Accounts** they choose. It is either a set of limits or, if they prefer, a plan that assigns all their money to **Categories** first.
 _Avoid_: Envelope, allowance, target

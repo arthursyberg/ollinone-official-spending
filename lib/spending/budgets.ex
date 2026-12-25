@@ -100,6 +100,21 @@ defmodule Spending.Budgets do
     }
   end
 
+  @doc "The ids of the Accounts that a Budget of the User's own covers. None if there is no such one."
+  @spec account_ids(User.t(), String.t()) :: [String.t()]
+  def account_ids(user, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id) do
+      Repo.all(
+        from b in Access.own_budgets(user),
+          join: a in assoc(b, :accounts),
+          where: b.id == ^id,
+          select: a.account_id
+      )
+    else
+      :error -> []
+    end
+  end
+
   @doc "A Budget to fill in, over all the User counts as their own in the currency of their first Account."
   def new([]), do: %Budget{currency: "USD"}
 
