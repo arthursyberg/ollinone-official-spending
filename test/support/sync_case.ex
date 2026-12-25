@@ -71,6 +71,17 @@ defmodule SpendingWeb.SyncCase do
     settle(ctx)
   end
 
+  # When each Connection is synced next by itself, in June.
+  def next_syncs(ctx) do
+    ~r/next sync by itself is on Jun (\d+), 2026 at (\d+):(\d+) (AM|PM)/
+    |> Regex.scan(shown(ctx.conn, "/connections"), capture: :all_but_first)
+    |> Enum.map(fn [day, hour, minute, half] ->
+      hour = rem(String.to_integer(hour), 12) + if(half == "PM", do: 12, else: 0)
+      time = Time.new!(hour, String.to_integer(minute), 0, {0, 6})
+      DateTime.new!(Date.new!(2026, 6, String.to_integer(day)), time)
+    end)
+  end
+
   def account_page(conn, name) do
     {:ok, view, _} = live(conn, "/")
 

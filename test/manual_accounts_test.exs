@@ -65,8 +65,8 @@ defmodule Spending.ManualAccountsTest do
     assert balance(conn, account) == "$80.00"
 
     assert rows(conn, account) == [
-             "Birthday Jun 15, 2026 +$20.00",
-             "Market Jun 1, 2026 −$40.00"
+             "Birthday Jun 15, 2026 To ReviewOther +$20.00",
+             "Market Jun 1, 2026 To ReviewGroceries −$40.00"
            ]
 
     form = open_row(conn, account, "Birthday")
@@ -76,7 +76,7 @@ defmodule Spending.ManualAccountsTest do
     form = open_row(conn, account, "Birthday")
     form |> element("button", "Delete") |> render_click()
     assert balance(conn, account) == "$60.00"
-    assert rows(conn, account) == ["Market Jun 1, 2026 −$40.00"]
+    assert rows(conn, account) == ["Market Jun 1, 2026 To ReviewGroceries −$40.00"]
   end
 
   test "one list shows every Account's Transactions, newest first", %{conn: conn} do
@@ -87,9 +87,9 @@ defmodule Spending.ManualAccountsTest do
     add_transaction(conn, wallet, description: "Bread", amount: "3", date: "2026-06-14")
 
     assert rows(conn, "/transactions") == [
-             "Bread Jun 14, 2026, Wallet −$3.00",
-             "Rent Jun 12, 2026, Village bank −€500.00",
-             "Coffee Jun 10, 2026, Wallet −$4.00"
+             "Bread Jun 14, 2026, Wallet To ReviewOther −$3.00",
+             "Rent Jun 12, 2026, Village bank To ReviewRent or mortgage −€500.00",
+             "Coffee Jun 10, 2026, Wallet To ReviewCoffee −$4.00"
            ]
 
     {:ok, view, _} = live(conn, "/transactions")

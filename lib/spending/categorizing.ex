@@ -1,0 +1,137 @@
+defmodule Spending.Categorizing do
+  @moduledoc """
+  Gives Transactions a Category by itself, all of it on the Core.
+
+  In order: what was learned from the User, then `Spending.MerchantList`, then
+  "Other". A guess is stored with the Transaction, apart from what its User
+  chooses (`Spending.TransactionEdit`), which it never touches.
+  `Spending.Transaction.category/1` puts the two together.
+
+  What is learned is read from the User's own choices: the latest for a merchant
+  counts. So undoing one, or deleting its Category, needs nothing done here.
+  """
+  import Ecto.Query
+  alias Spending.{Categories, Category, MerchantList, Repo, Transaction, TransactionEdit, User}
+
+  # PostgreSQL takes 65,535 values at a time.
+  @chunk 5000
+
+  @doc """
+  Guesses for all of a User's Transactions that need it: those without a chosen
+  Category that are new or have another name now. A guess that was made stays.
+
+  Call it after what changed them is committed. It locks Categories before
+  Transactions, as `Spending.Categories.delete/3` does.
+  """
+  @spec run(user_id :: String.t()) :: :ok
+  def run(user_id) do
+    {:ok, _} =
+      Repo.transaction(fn ->
+        # None can be deleted until this is done.
+        Repo.all(from c in Category, select: c.id, order_by: c.id, lock: "FOR KEY SHARE")
+        transactions = waiting(user_id)
+
+        if transactions != [] do
+          categories = categories(user_id)
+          learned = learned(user_id, transactions |> Enum.map(& &1.merchant) |> Enum.uniq())
+
+          transactions
+          |> Enum.map(&row(&1, guess(&1, learned, categories)))
+          |> Enum.chunk_every(@chunk)
+          |> Enum.each(&store/1)
+        end
+      end)
+
+    :ok
+  end
+
+  # One being changed right now is left to whoever changes it, who calls this next.
+  defp waiting(user_id) do
+    Repo.all(
+      from t in Transaction,
+        join: a in assoc(t, :account),
+        left_join: e in assoc(t, :edit),
+        where: a.user_id == ^user_id and is_nil(e.category_id),
+        where:
+          is_nil(t.guessed_category_id) or
+            fragment("? IS DISTINCT FROM ?", t.guessed_from, coalesce(t.merchant, t.description)),
+        lock: fragment("FOR NO KEY UPDATE OF ? SKIP LOCKED", t),
+        select: %{
+          id: t.id,
+          name: coalesce(t.merchant, t.description),
+          merchant: fragment("lower(?)", coalesce(t.merchant, t.description)),
+          description: t.description,
+          amount: t.amount
+        }
+    )
+  end
+
+  defp categories(user_id) do
+    for top <- Categories.list(%User{id: user_id}),
+        category <- [top | top.subcategories],
+        id <- [category.id, category.key],
+        id != nil,
+        into: %{},
+        do: {id, category}
+  end
+
+  # The Category the User last chose for each merchant, by the bank's name for it.
+  defp learned(user_id, merchants) do
+    Repo.all(
+      from e in TransactionEdit,
+        join: t in assoc(e, :transaction),
+        join: a in assoc(t, :account),
+        where: a.user_id == ^user_id and not is_nil(e.category_id),
+        where: fragment("lower(?)", coalesce(t.merchant, t.description)) in ^merchants,
+        distinct: fragment("lower(?)", coalesce(t.merchant, t.description)),
+        order_by: [desc_nulls_last: e.category_at, desc: t.date, desc: t.id],
+        select: {fragment("lower(?)", coalesce(t.merchant, t.description)), e.category_id}
+    )
+    |> Map.new()
+  end
+
+  defp guess(transaction, learned, categories) do
+    {id, sure} =
+      with nil <- from_learned(transaction, learned),
+           nil <- MerchantList.category(transaction),
+           do: {"other", :unsure}
+
+    case categories[id] do
+      %{hidden: false} = category -> {category, sure}
+      # They hid it because they don't use it.
+      %{parent: %Category{hidden: false} = parent} -> {parent, sure}
+      _ -> {categories["other"], :unsure}
+    end
+  end
+
+  defp from_learned(transaction, learned) do
+    if id = learned[transaction.merchant], do: {id, :sure}
+  end
+
+  defp row(transaction, {category, sure}),
+    do: %{
+      id: transaction.id,
+      category_id: category.id,
+      unsure: sure == :unsure,
+      name: transaction.name
+    }
+
+  defp store(rows) do
+    types = %{id: :binary_id, category_id: :binary_id, unsure: :boolean, name: :string}
+
+    Repo.update_all(
+      from(t in Transaction,
+        join: g in values(rows, types),
+        on: g.id == t.id,
+        update: [
+          set: [
+            guessed_category_id: g.category_id,
+            category_unsure: g.unsure,
+            guessed_from: g.name
+          ]
+        ]
+      ),
+      []
+    )
+  end
+end

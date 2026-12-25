@@ -54,6 +54,9 @@ defmodule Spending.SyncRecoveryTest do
 
   test "no answer is asked for again soon, then ever less often", ctx do
     connect(ctx)
+    # From here, the next one that comes anyway is six hours away.
+    [next] = next_syncs(ctx)
+    sync_after(ctx, second: DateTime.diff(next, TestClock.now(ctx.app.clock)))
     for _ <- 1..9, do: StandInSimpleFIN.answer_next(ctx.simplefin, :accounts, {500, "oops"})
     sync_now(ctx)
 

@@ -39,12 +39,16 @@ defmodule Spending.EditTransactionsTest do
   defp names(conn, path \\ "/transactions"),
     do: conn |> open(path) |> texts("#transactions a b:first-child")
 
-  # Each row's name, Category and tags.
+  # Each row's name, chosen Category and tags. The names here give only unsure
+  # guesses, which are marked and left out.
   defp rows(conn) do
     view = open(conn, "/transactions")
 
     for row <- query(view, "#transactions li") do
+      guessed = Enum.any?(LazyHTML.query(row, ".to-review"))
+
       for part <- ["a b:first-child", ".category", ".tag"],
+          part != ".category" or not guessed,
           found <- LazyHTML.query(row, part),
           do: found |> LazyHTML.text() |> String.trim()
     end
@@ -171,7 +175,7 @@ defmodule Spending.EditTransactionsTest do
     assert view |> element("#edit_note") |> render() =~ "For the picnic\nwith Ben"
     assert view |> element("#edit_tags_text") |> render() =~ ~s(value="Holiday, rye bread")
 
-    save(ctx.ana, path, category: "None yet", tags_text: "", note: "")
+    save(ctx.ana, path, category: "Let Spending choose: Eating out", tags_text: "", note: "")
     assert rows(ctx.ana) == [["Bakery"]]
   end
 
@@ -269,7 +273,7 @@ defmodule Spending.EditTransactionsTest do
 
     html =
       change_all(view, ["Kiosk", "Bakery", "Fair"],
-        category: "None",
+        category: "Let Spending choose",
         name: "Food",
         add_tags: "June, KEEP",
         remove_tags: "Old"

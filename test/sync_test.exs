@@ -5,17 +5,7 @@ defmodule Spending.SyncTest do
   test "each connection syncs every six hours, at a minute of its own", ctx do
     for _ <- 1..3, do: connect(ctx)
 
-    times = fn ->
-      ~r/next sync by itself is on Jun (\d+), 2026 at (\d+):(\d+) (AM|PM)/
-      |> Regex.scan(shown(ctx.conn, "/connections"), capture: :all_but_first)
-      |> Enum.map(fn [day, hour, minute, half] ->
-        hour = rem(String.to_integer(hour), 12) + if(half == "PM", do: 12, else: 0)
-        time = Time.new!(hour, String.to_integer(minute), 0, {0, 6})
-        DateTime.new!(Date.new!(2026, 6, String.to_integer(day)), time)
-      end)
-    end
-
-    first = times.()
+    first = next_syncs(ctx)
     assert length(first) == 3
     assert length(Enum.uniq(first)) > 1
     now = TestClock.now(ctx.app.clock)
@@ -33,7 +23,7 @@ defmodule Spending.SyncTest do
     TestClock.set(ctx.app.clock, Enum.max(first, DateTime))
     until(fn -> asked(ctx) == before + 3 end)
     settle(ctx)
-    assert times.() == Enum.map(first, &DateTime.add(&1, 6, :hour))
+    assert next_syncs(ctx) == Enum.map(first, &DateTime.add(&1, 6, :hour))
     assert StandInSimpleFIN.misuse(ctx.simplefin) == []
   end
 

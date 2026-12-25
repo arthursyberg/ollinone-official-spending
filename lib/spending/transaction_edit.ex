@@ -5,13 +5,16 @@ defmodule Spending.TransactionEdit do
   from the User the Account belongs to. A nil field, or no edit at all, means
   that they decided nothing about it. No tags, as `[]`, is something decided.
 
+  Without a Category it has the guessed one. `category_at` is when they chose it,
+  as `Spending.Categorizing` learns from the latest.
+
   `merchant` is what they renamed it to. One in a Manual Account never has it:
   its `description` is theirs already.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Category, Transaction}
+  alias Spending.{Category, Clock, Transaction}
 
   @type t :: %__MODULE__{}
 
@@ -21,6 +24,7 @@ defmodule Spending.TransactionEdit do
   schema "transaction_edits" do
     belongs_to :transaction, Transaction, primary_key: true
     belongs_to :category, Category
+    field :category_at, :utc_datetime_usec
     field :merchant, :string
     field :note, :string
     field :tags, {:array, :string}
@@ -40,6 +44,7 @@ defmodule Spending.TransactionEdit do
     |> validate_change(:category_id, fn field, id ->
       if Ecto.UUID.cast(id) == :error, do: [{field, wrong}], else: []
     end)
+    |> put_category_at()
     |> validate_length(:note, max: 2000, message: too_long())
     |> validate_tags(:tags_text)
     |> put_tags()
@@ -53,6 +58,16 @@ defmodule Spending.TransactionEdit do
     |> cast(params, [:name, :all])
     |> validate_name(:name)
   end
+
+  defp put_category_at(changeset) do
+    case fetch_change(changeset, :category_id) do
+      {:ok, id} -> put_change(changeset, :category_at, category_at(id))
+      :error -> changeset
+    end
+  end
+
+  @doc "The `category_at` that goes with a newly chosen Category, or with none."
+  def category_at(id), do: if(id, do: Clock.now())
 
   defp put_tags(changeset) do
     case fetch_change(changeset, :tags_text) do

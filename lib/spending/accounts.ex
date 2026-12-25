@@ -1,7 +1,7 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
-  alias Spending.{Access, Account, Clock, Edits, Repo, Transaction}
+  alias Spending.{Access, Account, Categorizing, Clock, Edits, Repo, Transaction}
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
   def list(user) do
@@ -85,18 +85,24 @@ defmodule Spending.Accounts do
 
   @doc """
   The newest `limit` Transactions the User can see, and whether there are more.
-  `account:` takes only those in one Account.
+  `account:` takes only those in one Account, and `to_review: true` those To
+  Review, which only who may change them has.
   """
   def list_transactions(user, limit, opts \\ []) do
     query =
       user
-      |> Access.transactions()
+      |> Access.transactions(if(opts[:to_review], do: :change, else: :see))
       |> order_by([transaction: t], desc: t.date, desc: t.inserted_at, desc: t.id)
       |> limit(^(limit + 1))
 
     query =
       if account = opts[:account],
         do: where(query, [transaction: t], t.account_id == ^account.id),
+        else: query
+
+    query =
+      if opts[:to_review],
+        do: where(query, [transaction: t, edit: e], t.category_unsure and is_nil(e.category_id)),
         else: query
 
     transactions = Repo.all(query)
@@ -125,6 +131,7 @@ defmodule Spending.Accounts do
       %{transaction | account: account, inserted_at: Clock.now()}
       |> Transaction.manual_changeset(params)
       |> Repo.insert()
+      |> tap(fn _ -> Categorizing.run(user.id) end)
     end
   end
 

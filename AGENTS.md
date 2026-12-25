@@ -43,6 +43,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending/transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`, apart from what the source said. Show its name with `Transaction.name/1`, never `.description`. `merchant.ex`: readable names from banks' texts.
 - `lib/spending/edits.ex`: changing one or many Transactions, and undo. Every change a User makes to one goes through `Edits.record/3`; add a new kind of change to its `state/1` and `restore/1`.
 - `lib/spending_web/components/sync_status.ex`: how current a SimpleFIN Account is and what is wrong. Also `moment/2`, a time on the User's clock.
+- `lib/spending/categorizing.ex`: gives each Transaction a Category by itself, from what was learned and then `merchant_list.ex`; a new source goes in its `guess/3`. Call `Categorizing.run/1` after committing anything that adds or renames Transactions. Show `Transaction.category/1`; `Transaction.to_review/1` says what is unsure, and `/review` lists it.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.

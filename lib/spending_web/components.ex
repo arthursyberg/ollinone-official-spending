@@ -199,12 +199,14 @@ defmodule SpendingWeb.Components do
 
   @doc "Accounts as cards, one color each, leading to their pages. Grouped, if the User has groups."
   attr :accounts, :list, required: true
+  attr :to_review, :boolean, default: false, doc: "only those To Review"
 
   def account_cards(assigns) do
-    # An Account keeps its color whatever its group.
+    # An Account keeps its color whatever its group, and whichever are shown.
     {grouped, alone} =
       assigns.accounts
       |> Enum.with_index()
+      |> Enum.reject(fn {a, _} -> assigns.to_review and Account.to_review(a) == [] end)
       |> Enum.split_with(fn {account, _} -> account.group end)
 
     groups = grouped |> Enum.group_by(fn {account, _} -> account.group end) |> Enum.sort()
@@ -270,9 +272,10 @@ defmodule SpendingWeb.Components do
           <span :if={transaction.edit && transaction.edit.tags not in [nil, []]} class="tags">
             <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
           </span>
+          <.to_review :if={Transaction.to_review(transaction) != []} />
           <.category
-            :if={transaction.edit && transaction.edit.category}
-            category={transaction.edit.category}
+            :if={Transaction.category(transaction)}
+            category={Transaction.category(transaction)}
           />
           <.amount value={transaction.amount} currency={transaction.account.currency} signed />
         </.link>
@@ -328,6 +331,8 @@ defmodule SpendingWeb.Components do
   defp paths(%{name: "home"} = assigns), do: ~H|<path d="M4 11l8-7 8 7v9H4z" />|
 
   defp paths(%{name: "lines"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h10" />|
+
+  defp paths(%{name: "check"} = assigns), do: ~H|<path d="M4 12l5 6L20 6" />|
 
   defp paths(%{name: "wallet"} = assigns) do
     ~H"""

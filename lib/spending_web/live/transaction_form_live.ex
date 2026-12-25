@@ -4,7 +4,7 @@ defmodule SpendingWeb.TransactionFormLive do
   from a bank, whose amount and date are locked, to rename and sort it.
   """
   use SpendingWeb, :live_view
-  alias Spending.{Access, Account, Accounts, Categories, Edits, Transaction}
+  alias Spending.{Access, Account, Accounts, Categories, Category, Edits, Transaction}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -85,6 +85,23 @@ defmodule SpendingWeb.TransactionFormLive do
   defp back(socket),
     do: push_navigate(socket, to: ~p"/accounts/#{socket.assigns.transaction.account}")
 
+  # The choice to leave the Category to Spending, with what it guessed.
+  defp automatic(%{guessed_category: %Category{} = category}),
+    do: gettext("Let Spending choose: %{category}", category: Category.name(category))
+
+  defp automatic(_), do: gettext("Let Spending choose")
+
+  attr :transaction, Transaction, required: true
+
+  defp review(assigns) do
+    ~H"""
+    <div :if={@transaction.id && Transaction.to_review(@transaction) != []} class="review">
+      <.to_review />
+      <p>{gettext("Spending isn't sure of this Category. Choose one, and it learns from that.")}</p>
+    </div>
+    """
+  end
+
   # Together under the Category, in both forms.
   attr :form, Phoenix.HTML.Form, required: true
 
@@ -104,6 +121,7 @@ defmodule SpendingWeb.TransactionFormLive do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
       <.panel title={Transaction.name(@transaction)} class="form">
+        <.review transaction={@transaction} />
         <.form for={@form} phx-change="change_edit" phx-submit="save_edit">
           <.input field={@form[:name]} label={gettext("Name")} maxlength="200" autocomplete="off" />
           <.input
@@ -120,7 +138,7 @@ defmodule SpendingWeb.TransactionFormLive do
             field={@form[:category_id]}
             type="select"
             label={gettext("Category")}
-            options={[{gettext("None yet"), ""} | @categories]}
+            options={[{automatic(@transaction), ""} | @categories]}
           />
           <.tags_and_note form={@form} />
           <div class="actions">
@@ -149,6 +167,7 @@ defmodule SpendingWeb.TransactionFormLive do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
       <.panel title={Account.name(@transaction.account)} class="form">
+        <.review transaction={@transaction} />
         <.form for={@form} phx-change="change" phx-submit="save">
           <.input
             field={@form[:description]}
@@ -174,7 +193,7 @@ defmodule SpendingWeb.TransactionFormLive do
               field={edit[:category_id]}
               type="select"
               label={gettext("Category")}
-              options={[{gettext("None yet"), ""} | @categories]}
+              options={[{automatic(@transaction), ""} | @categories]}
             />
             <.tags_and_note form={edit} />
           </.inputs_for>

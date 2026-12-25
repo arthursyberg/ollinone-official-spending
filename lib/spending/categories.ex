@@ -2,7 +2,7 @@ defmodule Spending.Categories do
   @moduledoc "The household's one list of Categories, and what each User hides from theirs."
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Query
-  alias Spending.{Access, Category, Edits, Repo, TransactionEdit}
+  alias Spending.{Access, Category, Edits, Repo, Transaction, TransactionEdit}
 
   @hidden "hidden_categories"
 
@@ -91,6 +91,11 @@ defmodule Spending.Categories do
         Repo.update_all(
           from(e in TransactionEdit, where: e.category_id == ^category.id),
           set: [category_id: to]
+        )
+
+        Repo.update_all(
+          from(t in Transaction, where: t.guessed_category_id == ^category.id),
+          set: [guessed_category_id: to]
         )
 
         Edits.move_category(category.id, to)

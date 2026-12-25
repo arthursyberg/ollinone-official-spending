@@ -34,6 +34,7 @@ defmodule Spending.Sync do
   alias Spending.{
     Account,
     AccountGuess,
+    Categorizing,
     Clock,
     Connection,
     Connections,
@@ -343,6 +344,8 @@ defmodule Spending.Sync do
       for source <- answer.accounts, into: %{} do
         {source.id, {save(connection, source), first_posted(source.transactions)}}
       end
+
+    Categorizing.run(connection.user_id)
 
     unsaved =
       for source <- answer.accounts, {:error, _} <- [elem(saved[source.id], 0)] do
