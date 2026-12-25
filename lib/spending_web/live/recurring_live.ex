@@ -87,6 +87,7 @@ defmodule SpendingWeb.RecurringLive do
           </p>
         </:aside>
         <Recurring.coming_up plans={@plans} today={@today} />
+        <.button navigate={~p"/forecast"}>{gettext("See the forecast")}</.button>
       </.panel>
       <.list
         :if={@bills != []}

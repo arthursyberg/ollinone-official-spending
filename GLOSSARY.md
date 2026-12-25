@@ -72,6 +72,10 @@ _Avoid_: Filter, automation
 A search for **Transactions** that a **User** gave a name, to open again with the same settings. It changes nothing, and nobody else sees it.
 _Avoid_: Rule, view, report
 
+**Report**:
+What came in and went out in a period, by month, **Category** and merchant, for the **Transactions** a **User** chooses. It can be compared with another period, saved under a name for only them to open, and exported.
+_Avoid_: Statement, analysis, dashboard
+
 **Budget**:
 A **User**'s plan for what may go to each **Category** in a month, over the **Accounts** they choose. It is either a set of limits or, if they prefer, a plan that assigns all their money to **Categories** first.
 _Avoid_: Envelope, allowance, target

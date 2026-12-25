@@ -21,6 +21,19 @@ defmodule Spending.Month do
   def before(user, %Date.Range{first: first}), do: of(user, Date.add(first, -1))
   def next(user, %Date.Range{last: last}), do: of(user, Date.add(last, 1))
 
+  @doc "The User's months that a period has days in, the first and last cut off where it ends."
+  @spec all_of(User.t(), Date.Range.t()) :: [Date.Range.t()]
+  def all_of(user, period) do
+    month = of(user, period.first)
+
+    if Date.before?(month.last, period.last) do
+      rest = all_of(user, Date.range(Date.add(month.last, 1), period.last))
+      [Date.range(period.first, month.last) | rest]
+    else
+      [period]
+    end
+  end
+
   # When the month that starts in the same calendar month as `date` does so
   defp start(date, day), do: %{date | day: min(day, Date.days_in_month(date))}
 

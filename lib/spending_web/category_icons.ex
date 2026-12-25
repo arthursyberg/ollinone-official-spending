@@ -49,10 +49,13 @@ defmodule SpendingWeb.CategoryIcons do
   # A missing or spare drawing stops the build.
   true = Enum.sort(Map.keys(@paths)) == Enum.sort(Spending.Category.icons())
 
+  @doc "The drawing itself, as the `d` of an SVG path in a square of 24."
+  def path(name), do: Map.fetch!(@paths, name)
+
   attr :name, :string, required: true
 
   def paths(assigns) do
-    assigns = assign(assigns, :d, Map.fetch!(@paths, assigns.name))
+    assigns = assign(assigns, :d, path(assigns.name))
     ~H|<path d={@d} stroke-width={@name == "dots" && "3.5"} />|
   end
 

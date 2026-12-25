@@ -380,6 +380,13 @@ defmodule SpendingWeb.Components do
   @doc "A date as text."
   def day(date), do: Calendar.strftime(date, "%b %-d, %Y")
 
+  @doc "A month as text: by its name if it is one of the calendar, or else by its first day."
+  def month(%Date.Range{first: first, last: last}) do
+    if first.day == 1 and last == Date.end_of_month(first),
+      do: Calendar.strftime(first, "%b %Y"),
+      else: day(first)
+  end
+
   @doc "A button that shows only an icon. `label` says what it does."
   attr :icon, :string, required: true
   attr :label, :string, required: true
@@ -441,7 +448,7 @@ defmodule SpendingWeb.Components do
   defp paths(%{name: "calendar"} = assigns),
     do: ~H|<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />|
 
-  defp paths(%{name: "trend"} = assigns), do: ~H|<path d="M3 17l6-6 4 4 8-9" />|
+  defp paths(%{name: "bars"} = assigns), do: ~H|<path d="M5 20V10M12 20V4M19 20v-7" />|
 
   defp paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
 

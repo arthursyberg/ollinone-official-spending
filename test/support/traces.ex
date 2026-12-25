@@ -18,6 +18,7 @@ defmodule SpendingWeb.Traces do
     * A page or file without an id is opened by itself, and one with an id once a link
       leads there or `@with_id` says which ids it takes. A route that is none of these
       fails every test here, until it is in one of the lists below.
+    * A file is read as it is, and a PDF as the text in it.
     * What appears only after something is typed or chosen goes in `asks/2`.
     * What pages are told while open is covered by `watch/1`.
     * A new way for a Transaction to show in something else, such as a budget, a bill or
@@ -120,7 +121,14 @@ defmodule SpendingWeb.Traces do
   # looks at the rest.
   defp look(conn, path) do
     conn = get(conn, path)
-    body = if live?(path), do: plain(conn.resp_body), else: conn.resp_body
+
+    body =
+      cond do
+        live?(path) -> plain(conn.resp_body)
+        # Its letters are numbers of glyphs, and packed.
+        String.starts_with?(conn.resp_body, "%PDF") -> Spending.PDFText.read(conn.resp_body)
+        true -> conn.resp_body
+      end
 
     headers =
       for {k, v} <- conn.resp_headers, k not in ["x-request-id", "set-cookie"], do: "#{k}: #{v}\n"
@@ -176,13 +184,17 @@ defmodule SpendingWeb.Traces do
 
       for {{what, found}, {what, nothing}} <-
             Enum.zip(asks(conn, pages, word), asks(conn, pages, never)) do
-        assert String.replace(found, word, "") == String.replace(nothing, never, ""),
+        assert without(found, word) == without(nothing, never),
                "#{what} has a trace: #{word}"
       end
     end
 
     :ok
   end
+
+  # What was asked for, as text and in the address of what was found
+  defp without(answer, word),
+    do: String.replace(answer, [word, URI.encode_www_form(word)], "")
 
   # Each thing that is only answered when asked, with the answer
   defp asks(conn, pages, word) do
@@ -202,10 +214,19 @@ defmodule SpendingWeb.Traces do
         {"the search #{form} on #{path}", plain(render(view))}
       end
 
+    files =
+      for {path, fields} <- [
+            {"/transactions.csv", %{text: word}},
+            {"/reports.csv", %{merchant: word}},
+            {"/reports.pdf", %{tag: word, compare: "before"}},
+            {"/reports", %{merchant: word}}
+          ],
+          do: {path, look(conn, path <> "?" <> URI.encode_query(fields))}
+
     [
       {"the preview of a Rule", plain(render(rule))},
       {"the search of all Transactions", plain(render(list))}
-      | searches
+      | searches ++ files
     ]
   end
 

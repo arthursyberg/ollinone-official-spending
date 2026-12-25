@@ -40,7 +40,7 @@ defmodule Spending.Forecast do
 
     periods =
       for period <- ForecastPlan.periods(today),
-          do: {period, Totals.by_account(user, %{period: period, accounts: ids})}
+          do: {period, Map.new(Totals.by(user, %{period: period, accounts: ids}, :account))}
 
     plans = Enum.group_by(plans, & &1.account_id)
 

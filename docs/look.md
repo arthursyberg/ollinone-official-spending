@@ -59,5 +59,6 @@ The hard shadow is `#111111` in light and `#0a0826` in dark.
 - **Account cards.** One color each, with the balance. Net Worth is the last card.
 - **Net.** Money in and money out as two bars on one scale, with what was moved between the User's own Accounts written below.
 - **Charts.** An amount over time is an `ok` line with an `ink` outline, on thin `track` lines at round amounts; zero is an `ink` line. The last day has a dot. Pointing at a day shows its amount in an outlined box. An estimate is a broken line, and what it would be otherwise a thin `ink2` line. Its text form is a table under it that anyone can open.
+- **Reports.** Money by month is two bars side by side, `in` and `over`, with what was moved between the User's own Accounts on top in `track`. Money flow is bands with an `ink` outline, from where it came on the left to where it went on the right, as thick as the amount; what is left over has the panel's color. Categories and merchants are bars on one scale, and what they were before is a `track` bar under each. A Category always has its color, icon and name together, as some of the colors look alike to some people. A PDF has the same bars, in light.
 
 Each picture has a text form for screen readers, and opens the Transactions behind it.

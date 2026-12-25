@@ -15,15 +15,16 @@ defmodule Spending.Totals do
     * `:accounts`: ids, or `:seen` for all that the User can see. Without it, one that is
       shared with the User is left out unless they count it.
     * `:currency`, `:way` (`:in` or `:out`) and `:moved` (a boolean)
-    * `:categories`: ids, each with what is in it. Of a Transaction that is split, only
-      those parts add up.
+    * `:categories`: ids, each with what is in it, and nil for no Category. Of a
+      Transaction that is split, only those parts add up.
+    * `:merchants`: names, whether in capitals or not
     * `:tags`: with any of them
     * `:least` and `:most`: of the amount, without its sign
     * `:text`: in the name, the note, a tag or a Category's name, or the amount
     * `:to_review`: `true` for those To Review, which only who may change them has
 
   `list/2` adds up those that `only/3` keeps, so a total and the list behind it
-  always agree.
+  always agree. `by/3` adds up the same ones by month, Category or merchant.
   """
   import Ecto.Query
   import Spending.Find, only: [called: 2]
@@ -39,7 +40,8 @@ defmodule Spending.Totals do
           optional(:currency) => String.t(),
           optional(:way) => :in | :out,
           optional(:moved) => boolean,
-          optional(:categories) => [String.t()],
+          optional(:categories) => [String.t() | nil],
+          optional(:merchants) => [String.t()],
           optional(:tags) => [String.t()],
           optional(:least) => Decimal.t(),
           optional(:most) => Decimal.t(),
@@ -50,20 +52,91 @@ defmodule Spending.Totals do
   @doc "The totals of a selection, by currency. One without Transactions has none."
   @spec list(User.t(), selection) :: [t]
   def list(user, selection) do
-    amount =
-      if selection[:categories],
-        do: dynamic([picked: p], p.amount),
-        else: dynamic([transaction: t], t.amount)
+    user
+    |> each(selection)
+    |> select_merge(^%{amount: amount(selection)})
+    |> add_up()
+    |> Repo.all()
+    |> Enum.map(&totals/1)
+  end
 
-    each =
-      user
-      |> Access.transactions()
-      |> exclude(:preload)
-      |> only(user, selection)
-      |> select([account: a, moved: m], %{currency: a.currency, moved: not is_nil(m.id)})
-      |> select_merge(^%{amount: amount})
+  @doc """
+  The totals of a selection by month, Category, merchant or Account, and by currency, those with
+  the least Net first. What comes with each is its:
 
-    each |> add_up() |> Repo.all() |> Enum.map(&totals/1)
+    * month, one of the `{:months, ranges}` asked for, which follow each other
+    * `:category`: an id, or nil for what has none. What is in another counts for that
+      one. A refund is money in of what it pays back.
+    * `:merchant`: a name, in one of the ways it is written
+    * `:account`: an id
+  """
+  @spec by(User.t(), selection, {:months, [Date.Range.t()]} | :category | :merchant | :account) ::
+          [{Date.Range.t() | String.t() | nil, t}]
+  def by(user, selection, {:months, months}) do
+    starts = Enum.map(months, & &1.first)
+
+    user
+    |> each(selection)
+    |> select_merge([transaction: t], %{
+      key: fragment("width_bucket(?, ?::date[])", t.date, ^starts)
+    })
+    |> select_merge(^%{amount: amount(selection)})
+    |> grouped()
+    |> Enum.map(fn {n, totals} -> {Enum.at(months, n - 1), totals} end)
+  end
+
+  def by(user, selection, :merchant) do
+    user
+    |> each(selection)
+    |> select_merge([transaction: t, edit: e], %{
+      key: fragment("min(?) OVER (PARTITION BY lower(?))", called(t, e), called(t, e))
+    })
+    |> select_merge(^%{amount: amount(selection)})
+    |> grouped()
+  end
+
+  def by(user, selection, :account) do
+    user
+    |> each(selection)
+    |> select_merge([account: a], %{key: a.id})
+    |> select_merge(^%{amount: amount(selection)})
+    |> grouped()
+  end
+
+  def by(user, selection, :category) do
+    parts = where(Access.parts(user), [p], p.amount != 0)
+    parts = if ids = selection[:categories], do: for_categories(parts, ids), else: parts
+
+    from([transaction: t] in each(user, selection),
+      join: p in subquery(parts),
+      on: p.transaction_id == t.id,
+      left_join: c in Category,
+      on: c.id == p.category_id,
+      select_merge: %{key: coalesce(c.parent_id, c.id), amount: p.amount}
+    )
+    |> grouped()
+  end
+
+  defp amount(selection) do
+    if selection[:categories],
+      do: dynamic([picked: p], p.amount),
+      else: dynamic([transaction: t], t.amount)
+  end
+
+  defp each(user, selection) do
+    user
+    |> Access.transactions()
+    |> exclude(:preload)
+    |> only(user, selection)
+    |> select([account: a, moved: m], %{currency: a.currency, moved: not is_nil(m.id)})
+  end
+
+  defp grouped(each) do
+    from(t in add_up(each), group_by: t.key, select_merge: %{key: t.key})
+    |> exclude(:order_by)
+    |> order_by([t], [t.currency, sum(t.amount), t.key])
+    |> Repo.all()
+    |> Enum.map(&{&1.key, totals(&1)})
   end
 
   @doc """
@@ -87,47 +160,19 @@ defmodule Spending.Totals do
     query = user |> Access.transactions() |> exclude(:preload) |> only(user, selection)
     query = if shown_to, do: Access.shown(query, user, shown_to), else: query
 
-    each =
-      from [transaction: t, account: a] in query,
-        join: p in subquery(parts),
-        on: p.transaction_id == t.id,
-        select: %{
-          category_id: p.category_id,
-          currency: a.currency,
-          amount: p.amount,
-          moved: t.id in subquery(moved)
-        }
-
-    each
-    |> add_up()
-    |> group_by([t], t.category_id)
-    |> order_by([t], t.category_id)
-    |> select_merge([t], %{category_id: t.category_id})
-    |> Repo.all()
-    |> Enum.map(&{&1.category_id, totals(&1)})
+    from([transaction: t, account: a] in query,
+      join: p in subquery(parts),
+      on: p.transaction_id == t.id,
+      select: %{
+        key: p.category_id,
+        currency: a.currency,
+        amount: p.amount,
+        moved: t.id in subquery(moved)
+      }
+    )
+    |> grouped()
   end
 
-  @doc "The totals of a selection by the id of the Account, without those that have none."
-  @spec by_account(User.t(), selection) :: %{String.t() => t}
-  def by_account(user, selection) do
-    user
-    |> Access.transactions()
-    |> exclude(:preload)
-    |> only(user, selection)
-    |> select([transaction: t, account: a, moved: m], %{
-      account_id: a.id,
-      currency: a.currency,
-      amount: t.amount,
-      moved: not is_nil(m.id)
-    })
-    |> add_up()
-    |> group_by([t], t.account_id)
-    |> select_merge([t], %{account_id: type(t.account_id, :binary_id)})
-    |> Repo.all()
-    |> Map.new(&{&1.account_id, totals(&1)})
-  end
-
-  # Of rows with a `currency`, an `amount` and whether it was `moved`
   defp add_up(each) do
     from t in subquery(each),
       group_by: t.currency,
@@ -197,10 +242,8 @@ defmodule Spending.Totals do
         where(query, [moved: m], is_nil(m.id))
 
       {:categories, ids} ->
-        within = from c in Category, where: c.id in ^ids or c.parent_id in ^ids, select: c.id
-
         picked =
-          from p in parts(user, within),
+          from p in for_categories(Access.parts(user), ids),
             group_by: p.transaction_id,
             select: %{id: p.transaction_id, amount: sum(p.amount)}
 
@@ -210,6 +253,17 @@ defmodule Spending.Totals do
           as: :picked,
           on: p.id == t.id,
           where: p.amount != 0 or t.amount == 0
+
+      {:merchants, names} ->
+        where(
+          query,
+          [transaction: t, edit: e],
+          fragment(
+            "lower(?) IN (SELECT lower(n) FROM unnest(?::text[]) n)",
+            called(t, e),
+            ^names
+          )
+        )
 
       {:tags, tags} ->
         where(
@@ -266,7 +320,9 @@ defmodule Spending.Totals do
 
         ids ->
           picked =
-            from p in parts(user, ids), where: p.amount != 0, select: p.transaction_id
+            from p in Access.parts(user),
+              where: p.category_id in ^ids and p.amount != 0,
+              select: p.transaction_id
 
           dynamic([transaction: t], ^says or t.id in subquery(picked))
       end
@@ -283,9 +339,10 @@ defmodule Spending.Totals do
     end
   end
 
-  defp parts(user, ids) when is_list(ids),
-    do: where(Access.parts(user), [p], p.category_id in ^ids)
-
-  defp parts(user, within),
-    do: where(Access.parts(user), [p], p.category_id in subquery(within))
+  defp for_categories(parts, ids) do
+    {none, ids} = Enum.split_with(ids, &is_nil/1)
+    within = from c in Category, where: c.id in ^ids or c.parent_id in ^ids, select: c.id
+    those = dynamic([p], p.category_id in subquery(within))
+    where(parts, ^if(none == [], do: those, else: dynamic([p], is_nil(p.category_id) or ^those)))
+  end
 end

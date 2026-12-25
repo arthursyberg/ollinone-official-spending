@@ -102,6 +102,30 @@ defmodule Spending.ImageTest do
     refute docker(~w(logs #{ctx.app})) =~ "spending:spending"
   end
 
+  # Nobody can sign in without a Hub, so it is asked for from inside, by an App of its own.
+  @pdf """
+  Application.put_env(:spending, SpendingWeb.Endpoint, server: false)
+  {:ok, _} = Application.ensure_all_started(:spending)
+  alias Spending.{Category, Report, Totals}
+  june = Date.range(~D[2026-06-01], ~D[2026-06-30])
+  none = %{all: Decimal.new(0), moved: Decimal.new(0), rest: Decimal.new(0)}
+  now = %Totals{currency: "USD", net: Decimal.new(-9), in: none, out: %{none | all: Decimal.new(9)}}
+  row = %Report.Row{now: now, selection: %{}}
+  category = %Category{name: "Łódź Café", icon: "basket", color: 1}
+  report = %Report{currency: "USD", period: june, total: row, rest: row, merchants: [],
+    months: [%{row | name: june}], categories: [%{row | category: category}]}
+  user = %Spending.User{time_zone: "Etc/UTC", month_start: 1}
+  pdf = SpendingWeb.ReportPDF.render(user, %{selection: %{period: june}, before: nil}, [report])
+  IO.puts("PDF:" <> Base.encode64(IO.iodata_to_binary(pdf)))
+  """
+
+  test "makes a PDF with what is in it, writing nothing", ctx do
+    made = docker(["exec", ctx.app, "bin/spending", "eval", @pdf])
+    [_, pdf] = Regex.run(~r/PDF:(\S+)/, made)
+    text = pdf |> Base.decode64!() |> Spending.PDFText.read()
+    for part <- ["Łódź Café", "−$9.00", "Jun 1, 2026 to Jun 30, 2026"], do: assert(text =~ part)
+  end
+
   defp port(ctx) do
     [_, port] = Regex.run(~r/:(\d+)/, docker(~w(port #{ctx.app} 8080)))
     String.to_integer(port)

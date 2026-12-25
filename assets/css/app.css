@@ -1517,6 +1517,282 @@ form + [role="status"]:not(:empty) {
   padding: 10px 0;
 }
 
+/* Reports */
+
+.report,
+.side-by-side {
+  display: grid;
+  gap: 20px;
+}
+
+.side-by-side {
+  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  align-items: start;
+}
+
+.report-form {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.report-form + .keep {
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+}
+
+.keep #exports {
+  margin-left: auto;
+}
+
+.several {
+  position: relative;
+}
+
+.several summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 2.5px solid var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.several[open] summary {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.several fieldset {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  min-width: 260px;
+  max-height: 360px;
+  margin: -2.5px 0 0;
+  padding: 6px 0;
+  overflow: auto;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+}
+
+.several label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.several label:hover {
+  background: var(--track);
+}
+
+.several input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ok);
+}
+
+.quiet {
+  color: var(--ink2);
+}
+
+.compared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 56px;
+}
+
+.sums {
+  display: flex;
+  align-items: end;
+  gap: 28px;
+  margin: 0;
+}
+
+.sums dt {
+  font-weight: 600;
+}
+
+.sums dd {
+  margin: 0;
+}
+
+.sums a {
+  text-decoration: none;
+}
+
+.sums a:hover {
+  text-decoration: underline;
+}
+
+.sums .amount {
+  font-size: 20px;
+}
+
+.sums:not(.before) div:first-child .amount {
+  font: 400 40px/1.2 var(--heading);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 8px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend i {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--ink);
+}
+
+.legend .in,
+.chart .column.in {
+  background: var(--in);
+  fill: var(--in);
+}
+
+.legend .out,
+.chart .column.out {
+  background: var(--over);
+  fill: var(--over);
+}
+
+.legend .moved,
+.chart .column.moved {
+  background: var(--track);
+  fill: var(--track);
+}
+
+.chart .column {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .column.thin {
+  stroke-width: 1;
+}
+
+.chart .band {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart .middle {
+  fill: var(--ink);
+}
+
+.flow rect:not(.middle) {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .sign {
+  fill: none;
+  stroke: var(--cink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flow text {
+  fill: var(--ink);
+}
+
+.flow .value {
+  font-weight: 700;
+}
+
+.flow .place:hover text {
+  text-decoration: underline;
+}
+
+.ways h3,
+[data-way] h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+/* One grid for the whole list, so that its bars are on one scale. */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) 1fr auto;
+  gap: 0 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li,
+.bars a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.bars a {
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.bars a:hover .amount {
+  text-decoration: underline;
+}
+
+/* Even the shortest shows its color. */
+.bars .bar i {
+  min-width: 10px;
+}
+
+.bars .what {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.bars .amount {
+  display: block;
+  text-align: right;
+}
+
+.bars .before {
+  min-height: 32px;
+  margin-bottom: 8px;
+  color: var(--ink2);
+}
+
+.bars .before .bar {
+  grid-column: 2;
+}
+
+.bars .before small {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 13px;
+}
+
+.bars + .button {
+  margin-top: 12px;
+}
+
 /* Alerts */
 
 .alert-strip {
@@ -1591,4 +1867,8 @@ form + [role="status"]:not(:empty) {
   padding: 2px 8px;
   background: var(--acc);
   color: var(--on);
+}
+
+.coming-up + .button {
+  margin-top: 14px;
 }

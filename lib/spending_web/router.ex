@@ -60,6 +60,7 @@ defmodule SpendingWeb.Router do
       live "/goals", GoalsLive
       live "/goals/new", GoalFormLive, :new
       live "/goals/:id", GoalFormLive, :edit
+      live "/reports", ReportsLive
       live "/settings", SettingsLive
       live "/alerts", AlertsLive
       live "/categories", CategoriesLive
@@ -72,7 +73,13 @@ defmodule SpendingWeb.Router do
     end
   end
 
-  # Plain routes that need a session: pipe_through [:browser, :session]
+  scope "/", SpendingWeb do
+    pipe_through [:browser, :session]
+
+    get "/transactions.csv", ExportController, :transactions
+    get "/reports.csv", ExportController, :report_csv
+    get "/reports.pdf", ExportController, :report_pdf
+  end
 
   scope "/", SpendingWeb do
     pipe_through :browser
