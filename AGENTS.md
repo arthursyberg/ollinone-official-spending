@@ -4,6 +4,8 @@ An App for OllinOne Hubs that shows each User where their money goes, fed by Sim
 
 Nothing is built yet: the spec is the issue titled "Spec: Spending App". Calendar (`arthursyberg/ollinone-official-calendar`) is the model for the stack, sign-in, Notices, test harness and releases.
 
+Its look is its own, not Calendar's: `docs/look.md`. Read it before building any screen.
+
 ## Agent skills
 
 ### Issue tracker

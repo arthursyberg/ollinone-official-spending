@@ -44,6 +44,10 @@ _Avoid_: Payment, internal transaction
 **Credits** minus **Debits** over a period, for the **Accounts** being looked at.
 _Avoid_: Spending, savings, profit
 
+**Left to Spend**:
+What a **User** can still spend this month: what came in and is still expected, minus what was spent, the bills still to come and what their **Goals** need set aside. **Transfers** don't change it. Not **Net**, which looks only at what has happened.
+_Avoid_: Safe to spend, balance, allowance
+
 **Recurring Transaction**:
 A bill, subscription or paycheck that repeats, found by the App from past **Transactions**, with an amount and date it expects next.
 _Avoid_: Schedule, standing order, subscription (only one kind of it)
