@@ -56,7 +56,8 @@ defmodule SpendingWeb.MeanwhileCase do
       handler,
       [:spending, :repo, :query],
       fn _, _, %{query: query}, _ ->
-        if Instance.current().repo == repo do
+        # Not those of jobs and clocks, which may come when the page is done.
+        if Instance.current().repo == repo and for?(test) do
           # In one step, as a page makes some of its queries at the same time.
           if :atomics.add_get(asked, 1, 1) == :atomics.get(asked, 2) do
             send(test, {:changed_after, query, tried(fn -> change(ctx, change) end)})
@@ -90,6 +91,9 @@ defmodule SpendingWeb.MeanwhileCase do
       0 -> at
     end
   end
+
+  # Whether this process is the test, or works for it as the page does
+  defp for?(test), do: test in [self() | Process.get(:"$callers", [])]
 
   # What went wrong, or nil. Telemetry would keep quiet about it.
   defp tried(change) do
