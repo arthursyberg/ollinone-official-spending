@@ -16,7 +16,17 @@ defmodule Spending.Sync do
     unique: [period: :infinity, states: :incomplete]
 
   import Ecto.Query
-  alias Spending.{Account, Clock, Connection, Connections, Repo, SimpleFIN, Transaction}
+
+  alias Spending.{
+    Account,
+    AccountGuess,
+    Clock,
+    Connection,
+    Connections,
+    Repo,
+    SimpleFIN,
+    Transaction
+  }
 
   @history_days 365
   @most_empty 3
@@ -94,6 +104,8 @@ defmodule Spending.Sync do
 
     {:ok, _} =
       Repo.transaction(fn ->
+        before = AccountGuess.before(connection, source)
+
         account =
           Repo.insert!(
             %Account{
@@ -107,7 +119,7 @@ defmodule Spending.Sync do
               balance_at: source.balance_at || now,
               inserted_at: now
             },
-            on_conflict: {:replace, [:institution, :reported_balance, :balance_at]},
+            on_conflict: {:replace, [:name, :institution, :reported_balance, :balance_at]},
             conflict_target: [:simplefin_connection_id, :source_id],
             returning: [:id]
           )
@@ -119,6 +131,8 @@ defmodule Spending.Sync do
             conflict_target: [:account_id, :source_id]
           )
         end
+
+        AccountGuess.learn(account.id, before, source)
       end)
   end
 

@@ -65,7 +65,7 @@ defmodule SpendingWeb.TransactionFormLive do
   def render(%{transaction: %{source_id: "" <> _}} = assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
-      <.panel title={@transaction.account.name} class="form">
+      <.panel title={Spending.Account.name(@transaction.account)} class="form">
         <p><b>{@transaction.description}</b></p>
         <.amount
           class="balance"
@@ -85,7 +85,7 @@ defmodule SpendingWeb.TransactionFormLive do
   def render(assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
-      <.panel title={@transaction.account.name} class="form">
+      <.panel title={Spending.Account.name(@transaction.account)} class="form">
         <.form for={@form} phx-change="change" phx-submit="save">
           <.input
             field={@form[:description]}

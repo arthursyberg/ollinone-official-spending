@@ -45,6 +45,7 @@ defmodule Spending.SimpleFIN do
           currency: String.t(),
           balance: Decimal.t(),
           balance_at: DateTime.t() | nil,
+          holdings: boolean,
           transactions: [transaction]
         }
   @type transaction :: %{
@@ -260,6 +261,7 @@ defmodule Spending.SimpleFIN do
         currency: currency,
         balance: balance,
         balance_at: time(account["balance-date"]),
+        holdings: list(account["holdings"]) != [],
         transactions: Enum.uniq_by(transactions, & &1.id)
       }
     else

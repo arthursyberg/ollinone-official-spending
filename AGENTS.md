@@ -35,6 +35,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
 - `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3`, `transaction!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403).
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
+- `lib/spending/account.ex`: what the bank says, what is guessed and what the User chose are separate fields. Show `Account.name/1`, `kind/1` and the `balance` component, never `account.name`. `balance` is below zero when money is owed, whichever sign the bank uses. `account_guess.ex` guesses the kind and that sign during a sync; `Account.to_review/1` says what is unsure.
 - `lib/spending/simplefin.ex`: all talk with SimpleFIN, whose texts it cleans. `connections.ex`: a User's SimpleFIN Connections. `sync.ex`: brings in what they hold. `encryption.ex`: for access keys.
 - `lib/spending/jobs.ex`: runs Oban. Add a job with `Jobs.insert/1`, after what it is about is committed.
 - `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component. `transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`; what the source said is never overwritten by it.
@@ -58,7 +59,7 @@ Read `docs/look.md` first. A page is:
 ```
 
 - `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
-- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `category`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `balance` (an Account's, with "owed" in words), `to_review`, `category`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
 - Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests
