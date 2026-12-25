@@ -8,15 +8,23 @@ defmodule Spending.BrowserUpdatesTest do
     ana = SpendingWeb.AppCase.sign_in(app, "ana")
     wallet = add_account(ana, name: "Wallet", starting_balance: "100")
 
+    %{app: app, ana: ana, wallet: wallet, page: browser_sign_in(conn, app, "ana")}
+  end
+
+  # More than fits on the screen
+  defp many(%{app: %{simplefin: simplefin}} = ctx) do
+    bank = StandInSimpleFIN.add_bank(simplefin, "Village Bank")
+    account = StandInSimpleFIN.add_account(simplefin, bank, name: "Checking")
+
     for n <- 10..49 do
-      add_transaction(ana, wallet,
-        description: "Kiosk #{n}",
-        amount: n,
-        date: Date.add(~D[2026-05-01], 49 - n)
+      StandInSimpleFIN.add_transaction(simplefin, account,
+        description: "KIOSK #{n}",
+        amount: "-#{n}",
+        on: Date.add(~D[2026-05-01], 49 - n)
       )
     end
 
-    %{app: app, ana: ana, wallet: wallet, page: browser_sign_in(conn, app, "ana")}
+    connect_simplefin(ctx.ana, StandInSimpleFIN.setup_token(simplefin))
   end
 
   defp buy(ctx, name),
@@ -26,6 +34,8 @@ defmodule Spending.BrowserUpdatesTest do
     do: evaluate(page, js, &assert(&1 == expected, "#{js} is #{inspect(&1)}"))
 
   test "typing, a selection, what is open and the place in a list all stay", ctx do
+    many(ctx)
+
     page =
       ctx.page
       |> visit(ctx.app.url <> "/transactions?text=k")
@@ -105,6 +115,8 @@ defmodule Spending.BrowserUpdatesTest do
   end
 
   test "a page whose connection was cut has what changed meanwhile, and all that was done", ctx do
+    many(ctx)
+
     page =
       ctx.page
       |> visit(ctx.app.url <> "/transactions?text=k")

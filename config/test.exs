@@ -34,6 +34,7 @@ config :phoenix_test,
       ]
     ],
     # Long, for a busy machine: whatever waits returns as soon as it can.
-    browser_launch_timeout: 60_000,
+    # A test file also waits this long for one of the browsers.
+    browser_launch_timeout: 600_000,
     timeout: 30_000
   ]
