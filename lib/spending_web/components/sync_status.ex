@@ -51,9 +51,10 @@ defmodule SpendingWeb.SyncStatus do
     """
   end
 
-  defp said(%{"code" => "own." <> _, "message" => message}, _), do: message
+  @doc "One error in words. `accounts` are to name the one it is about."
+  def said(%{"code" => "own." <> _, "message" => message}, _), do: message
 
-  defp said(%{"message" => message} = error, accounts) do
+  def said(%{"message" => message} = error, accounts) do
     account = Enum.find(accounts, &(&1.source_id == error["account_id"]))
 
     if name = error["institution"] || (account && Account.name(account)),

@@ -36,6 +36,7 @@ defmodule Spending.Sync do
   alias Spending.{
     Account,
     AccountGuess,
+    Alerts,
     Balance,
     Categorizing,
     Clock,
@@ -44,6 +45,7 @@ defmodule Spending.Sync do
     Duplicates,
     Hiding,
     Holding,
+    Jobs,
     Matching,
     Merchant,
     PossibleDuplicate,
@@ -104,6 +106,7 @@ defmodule Spending.Sync do
       end
 
     remember(connection, [syncing: false] ++ outcome(result, connection))
+    Jobs.insert(Alerts.Check.new(%{user_id: connection.user_id}))
   rescue
     error ->
       if match?(%Ecto.StaleEntryError{}, error) and Repo.get(Connection, connection.id) == nil,

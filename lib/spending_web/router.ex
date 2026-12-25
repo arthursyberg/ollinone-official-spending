@@ -60,6 +60,7 @@ defmodule SpendingWeb.Router do
       live "/goals/new", GoalFormLive, :new
       live "/goals/:id", GoalFormLive, :edit
       live "/settings", SettingsLive
+      live "/alerts", AlertsLive
       live "/categories", CategoriesLive
       live "/rules", RulesLive
       live "/rules/new", RuleFormLive, :new

@@ -36,7 +36,7 @@ msgstr ""
 msgid "Can't reach your Hub"
 msgstr ""
 
-#: lib/spending_web/live/overview_live.ex:22
+#: lib/spending_web/live/overview_live.ex:31
 #, elixir-autogen, elixir-format
 msgid "Hello, %{name}"
 msgstr ""
@@ -52,8 +52,8 @@ msgid "Nothing you did is lost. Try again in a moment."
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:39
-#: lib/spending_web/live/overview_live.ex:10
-#: lib/spending_web/live/overview_live.ex:21
+#: lib/spending_web/live/overview_live.ex:13
+#: lib/spending_web/live/overview_live.ex:29
 #, elixir-autogen, elixir-format
 msgid "Overview"
 msgstr ""
@@ -95,7 +95,7 @@ msgid "The page is gone, or it isn't yours to see."
 msgstr ""
 
 #: lib/spending_web/live/net_worth_live.ex:25
-#: lib/spending_web/live/overview_live.ex:29
+#: lib/spending_web/live/overview_live.ex:38
 #, elixir-autogen, elixir-format
 msgid "There is no money to show yet."
 msgstr ""
@@ -146,7 +146,7 @@ msgstr ""
 #: lib/spending_web/live/account_form_live.ex:29
 #: lib/spending_web/live/budget_form_live.ex:156
 #: lib/spending_web/live/goal_form_live.ex:66
-#: lib/spending_web/live/overview_live.ex:26
+#: lib/spending_web/live/overview_live.ex:35
 #: lib/spending_web/live/transactions_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "Add an Account"
@@ -299,6 +299,7 @@ msgid "Out"
 msgstr ""
 
 #: lib/spending_web/live/account_choices_live.ex:80
+#: lib/spending_web/live/alerts_live.ex:148
 #: lib/spending_web/live/budget_form_live.ex:263
 #: lib/spending_web/live/category_form_live.ex:78
 #: lib/spending_web/live/goal_form_live.ex:116
@@ -1042,7 +1043,7 @@ msgstr ""
 
 #: lib/spending_web/live/connections_live.ex:14
 #: lib/spending_web/live/connections_live.ex:81
-#: lib/spending_web/live/overview_live.ex:25
+#: lib/spending_web/live/overview_live.ex:34
 #: lib/spending_web/live/transactions_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Connect SimpleFIN"
@@ -1145,12 +1146,12 @@ msgstr ""
 msgid "SimpleFIN reports a problem."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:60
+#: lib/spending_web/components/sync_status.ex:61
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN says about %{bank}: %{message}"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:61
+#: lib/spending_web/components/sync_status.ex:62
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN says: %{message}"
 msgstr ""
@@ -1443,12 +1444,12 @@ msgstr ""
 msgid "There is nothing to review."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:88
+#: lib/spending_web/components/sync_status.ex:89
 #, elixir-autogen, elixir-format
 msgid "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:130
+#: lib/spending_web/components/sync_status.ex:131
 #, elixir-autogen, elixir-format
 msgid "%{date} at %{time}"
 msgstr ""
@@ -1473,13 +1474,14 @@ msgstr ""
 msgid "Not updated yet"
 msgstr ""
 
+#: lib/spending_web/live/alerts_live.ex:149
 #: lib/spending_web/live/settings_live.ex:63
 #: lib/spending_web/live/transactions_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Saved."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:122
+#: lib/spending_web/components/sync_status.ex:123
 #, elixir-autogen, elixir-format
 msgid "See its SimpleFIN Connection"
 msgstr ""
@@ -1492,22 +1494,22 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:68
+#: lib/spending_web/components/sync_status.ex:69
 #, elixir-autogen, elixir-format
 msgid "Sign in to this bank again at SimpleFIN. What is missing then comes in by itself."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:72
+#: lib/spending_web/components/sync_status.ex:73
 #, elixir-autogen, elixir-format
 msgid "Spending asks again at the next sync. If this stays, look at this Account at SimpleFIN."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:78
+#: lib/spending_web/components/sync_status.ex:79
 #, elixir-autogen, elixir-format
 msgid "Spending asks again at the next sync. If this stays, look at your account there."
 msgstr ""
 
-#: lib/spending/sync.ex:393
+#: lib/spending/sync.ex:396
 #, elixir-autogen, elixir-format
 msgid "Spending couldn't save what came for %{account}. It tries again."
 msgstr ""
@@ -1522,12 +1524,12 @@ msgstr ""
 msgid "Syncing"
 msgstr ""
 
-#: lib/spending/sync.ex:292
+#: lib/spending/sync.ex:295
 #, elixir-autogen, elixir-format
 msgid "The last answer about %{account} left out Transactions that were there before. Spending asks for them again."
 msgstr ""
 
-#: lib/spending/sync.ex:408
+#: lib/spending/sync.ex:411
 #, elixir-autogen, elixir-format
 msgid "The last answer had nothing about %{account}."
 msgstr ""
@@ -1971,7 +1973,7 @@ msgstr ""
 msgid "All its Transactions and what you changed in them are erased, for everyone. This can't be undone."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:118
+#: lib/spending_web/components/sync_status.ex:119
 #, elixir-autogen, elixir-format
 msgid "Connect again"
 msgstr ""
@@ -2012,7 +2014,7 @@ msgstr ""
 msgid "Later syncs won't bring it back. But if you connect SimpleFIN again, it may come as a new Account."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:116
+#: lib/spending_web/components/sync_status.ex:117
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN is disconnected, so this no longer updates."
 msgstr ""
@@ -3250,4 +3252,197 @@ msgstr ""
 #: lib/spending_web/live/budget_share_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They don't see any Transaction or which Accounts it covers, and can't change anything."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:67
+#, elixir-autogen, elixir-format
+msgid "%{account} has %{amount}, which is less than %{limit}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:63
+#, elixir-autogen, elixir-format
+msgid "%{amount} came in to %{account} on %{day}: %{name}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:62
+#, elixir-autogen, elixir-format
+msgid "%{amount} went out of %{account} on %{day}: %{name}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:109
+#, elixir-autogen, elixir-format
+msgid "%{budget} (%{owner}'s)"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:50
+#, elixir-autogen, elixir-format
+msgid "%{budget}: %{category} has %{amount} left of %{limit}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:49
+#, elixir-autogen, elixir-format
+msgid "%{budget}: %{category} is %{amount} over its limit of %{limit}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:99
+#, elixir-autogen, elixir-format
+msgid "%{name} is new: %{amount}, %{cadence}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:83
+#, elixir-autogen, elixir-format
+msgid "%{name} was expected on %{day}, but hasn't come."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:90
+#, elixir-autogen, elixir-format
+msgid "%{name} went up from %{from} to %{to} on %{day}."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:75
+#, elixir-autogen, elixir-format
+msgid "%{name}, %{amount}, is due on %{day}."
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:15
+#: lib/spending_web/live/settings_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Alerts"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:96
+#, elixir-autogen, elixir-format
+msgid "Alerts you want"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:27
+#, elixir-autogen, elixir-format
+msgid "Bills due"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:23
+#, elixir-autogen, elixir-format
+msgid "Broken connections"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:24
+#, elixir-autogen, elixir-format
+msgid "Budgets nearly spent"
+msgstr ""
+
+#: lib/spending_web/live/settings_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Choose your Alerts"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "Dismiss"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "Dismiss: %{alert}"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Dismissed."
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:118
+#, elixir-autogen, elixir-format
+msgid "How many days before a bill is due"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "How much of a Budget's limit is nearly all, in percent"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:25
+#, elixir-autogen, elixir-format
+msgid "Large Transactions"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:125
+#, elixir-autogen, elixir-format
+msgid "Large is from this amount on, in %{currency}"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:26
+#, elixir-autogen, elixir-format
+msgid "Low balances"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:136
+#, elixir-autogen, elixir-format
+msgid "Low is below this amount, in %{currency}"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:28
+#, elixir-autogen, elixir-format
+msgid "Missed bills"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:30
+#, elixir-autogen, elixir-format
+msgid "New subscriptions"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Nothing needs your attention."
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:29
+#, elixir-autogen, elixir-format
+msgid "Price rises"
+msgstr ""
+
+#: lib/spending_web/components/alerts.ex:16
+#, elixir-autogen, elixir-format
+msgid "See your Alert"
+msgid_plural "See all %{count} Alerts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/spending_web/live/settings_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Spending tells you when something about your money needs a look."
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:88
+#, elixir-autogen, elixir-format
+msgid "What to tell you about"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "Without an amount there are no Alerts for it. Low balances are only about your own checking and savings Accounts."
+msgstr ""
+
+#: lib/spending/alert_settings.ex:75
+#, elixir-autogen, elixir-format
+msgid "Write 1 to 100"
+msgstr ""
+
+#: lib/spending/alert_settings.ex:76
+#, elixir-autogen, elixir-format
+msgid "Write 1 to 30"
+msgstr ""
+
+#: lib/spending/alert_settings.ex:65
+#, elixir-autogen, elixir-format
+msgid "Write a whole number"
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "You are always told about broken connections, as your numbers may then be old. The rest is up to you."
+msgstr ""
+
+#: lib/spending_web/live/alerts_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Your Alerts"
 msgstr ""

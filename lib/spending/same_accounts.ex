@@ -15,6 +15,7 @@ defmodule Spending.SameAccounts do
   alias Spending.{
     Access,
     Account,
+    Alerts,
     Balance,
     Budgets,
     Categories,
@@ -351,6 +352,7 @@ defmodule Spending.SameAccounts do
     Goals.move_account(account.id, earlier.id)
     Budgets.move_account(account.id, earlier.id)
     Recurring.move_account(account.id, earlier.id)
+    Alerts.move(account.id, earlier.id)
 
     if feeds do
       Balance.move(account.id, earlier.id)

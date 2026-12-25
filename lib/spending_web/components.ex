@@ -427,6 +427,9 @@ defmodule SpendingWeb.Components do
     """
   end
 
+  defp paths(%{name: "alert"} = assigns),
+    do: ~H|<path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" />|
+
   defp paths(%{name: "moved"} = assigns), do: ~H|<path d="M4 8h15l-4-4M20 16H5l4 4" />|
 
   defp paths(%{name: "bank"} = assigns),
