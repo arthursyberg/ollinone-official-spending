@@ -41,13 +41,16 @@ defmodule Spending.Alerts do
   @large_days 7
   @rise_days 30
 
-  @doc "What the User is told now, the most pressing first, without what they dismissed."
-  @spec check(User.t()) :: [Alert.t()]
-  def check(user) do
+  @doc """
+  What the User is told now, the most pressing first, without what they dismissed. `plans`
+  are what `Spending.Recurring.list/1` gives, where that is known already.
+  """
+  @spec check(User.t(), [RecurringPlan.t()] | nil) :: [Alert.t()]
+  def check(user, plans \\ nil) do
     {:ok, alerts} =
       Repo.transact(fn ->
         lock(user)
-        {:ok, keep(user, problems(user))}
+        {:ok, keep(user, problems(user, plans || Recurring.list(user)))}
       end)
 
     Enum.reject(alerts, & &1.dismissed)
@@ -83,10 +86,10 @@ defmodule Spending.Alerts do
       (ids == [] or Enum.any?(ids, &(&1 in alert.transaction_ids)))
   end
 
-  defp problems(user) do
+  defp problems(user, plans) do
     settings = settings(user)
     accounts = Accounts.list(user)
-    plans = for plan <- Recurring.list(user), plan.account.counted, do: plan
+    plans = for plan <- plans, plan.account.counted, do: plan
 
     now = %{
       today: TimeZone.today(user),

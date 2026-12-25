@@ -15,6 +15,8 @@ defmodule Spending.Totals do
     * `:accounts`: ids, or `:seen` for all that the User can see. Without it, one that is
       shared with the User is left out unless they count it.
     * `:currency`, `:way` (`:in` or `:out`) and `:moved` (a boolean)
+    * `:everyday`: `true` for those that are no Recurring Transactions, or the ids of
+      those that are, from `Spending.Recurring.ids/1`, where they are known already
     * `:categories`: ids, each with what is in it, and nil for no Category. Of a
       Transaction that is split, only those parts add up.
     * `:merchants`: names, whether in capitals or not
@@ -28,7 +30,7 @@ defmodule Spending.Totals do
   """
   import Ecto.Query
   import Spending.Find, only: [called: 2]
-  alias Spending.{Access, Categories, Category, Duplicates, Refund, Repo, User}
+  alias Spending.{Access, Categories, Category, Duplicates, Recurring, Refund, Repo, User}
 
   defstruct [:currency, :net, :in, :out]
 
@@ -40,6 +42,7 @@ defmodule Spending.Totals do
           optional(:currency) => String.t(),
           optional(:way) => :in | :out,
           optional(:moved) => boolean,
+          optional(:everyday) => true | [String.t()],
           optional(:categories) => [String.t() | nil],
           optional(:merchants) => [String.t()],
           optional(:tags) => [String.t()],
@@ -61,17 +64,21 @@ defmodule Spending.Totals do
   end
 
   @doc """
-  The totals of a selection by month, Category, merchant or Account, and by currency, those with
+  The totals of a selection by month, day, Category, merchant or Account, and by currency, those with
   the least Net first. What comes with each is its:
 
     * month, one of the `{:months, ranges}` asked for, which follow each other
+    * `:day`: a date
     * `:category`: an id, or nil for what has none. What is in another counts for that
       one. A refund is money in of what it pays back.
     * `:merchant`: a name, in one of the ways it is written
     * `:account`: an id
   """
-  @spec by(User.t(), selection, {:months, [Date.Range.t()]} | :category | :merchant | :account) ::
-          [{Date.Range.t() | String.t() | nil, t}]
+  @spec by(
+          User.t(),
+          selection,
+          {:months, [Date.Range.t()]} | :day | :category | :merchant | :account
+        ) :: [{Date.Range.t() | Date.t() | String.t() | nil, t}]
   def by(user, selection, {:months, months}) do
     starts = Enum.map(months, & &1.first)
 
@@ -91,6 +98,14 @@ defmodule Spending.Totals do
     |> select_merge([transaction: t, edit: e], %{
       key: fragment("min(?) OVER (PARTITION BY lower(?))", called(t, e), called(t, e))
     })
+    |> select_merge(^%{amount: amount(selection)})
+    |> grouped()
+  end
+
+  def by(user, selection, :day) do
+    user
+    |> each(selection)
+    |> select_merge([transaction: t], %{key: t.date})
     |> select_merge(^%{amount: amount(selection)})
     |> grouped()
   end
@@ -240,6 +255,12 @@ defmodule Spending.Totals do
 
       {:moved, false} ->
         where(query, [moved: m], is_nil(m.id))
+
+      {:everyday, true} ->
+        narrow(query, user, {:everyday, user |> Recurring.list() |> Recurring.ids()})
+
+      {:everyday, recurring} ->
+        where(query, [transaction: t], t.id not in ^recurring)
 
       {:categories, ids} ->
         picked =

@@ -29,7 +29,7 @@ defmodule Spending.BrowserBudgetsTest do
   defp walk(%{page: page, ana: ana, app: app}, mode) do
     page =
       page
-      |> click_link("Budgets")
+      |> click_link("nav a", "Budgets")
       |> assert_has("p", text: "You have no Budgets yet.")
       |> screen("budgets-empty", mode)
 
@@ -80,7 +80,7 @@ defmodule Spending.BrowserBudgetsTest do
     spend(ana, card, %{"Groceries" => "300", "Gifts" => "370"}, "2026-07-02")
 
     page
-    |> click_link("Budgets")
+    |> click_link("nav a", "Budgets")
     |> assert_has(".limits .over", text: "over", exact: false)
     |> screen("budgets", mode)
     |> click_link("Share Everything")

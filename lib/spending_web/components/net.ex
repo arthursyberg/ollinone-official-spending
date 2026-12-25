@@ -41,17 +41,36 @@ defmodule SpendingWeb.Net do
     ~H"""
     <.panel title={gettext("Net")} id="net">
       <:aside>
-        <nav class="months" aria-label={gettext("Months")}>
-          <.button patch={"#{@path}?month=#{@net.before}"}>{gettext("Month before")}</.button>
-          <b id="period" aria-live="polite">{period(@net.selection.period)}</b>
-          <.button patch={"#{@path}?month=#{@net.next}"}>{gettext("Month after")}</.button>
-        </nav>
+        <.months net={@net} path={&"#{@path}?month=#{&1}"} />
       </:aside>
-      <p :if={@net.totals == []}>{gettext("There are no Transactions in this month.")}</p>
-      <div class="net-totals">
-        <.total :for={total <- @net.totals} total={total} selection={@net.selection} />
-      </div>
+      <.totals net={@net} />
     </.panel>
+    """
+  end
+
+  @doc "The month, with ways to the ones around it. `path` gives the address for a date in one."
+  attr :net, :map, required: true
+  attr :path, :any, required: true
+
+  def months(assigns) do
+    ~H"""
+    <nav class="months" aria-label={gettext("Months")}>
+      <.button patch={@path.(@net.before)}>{gettext("Month before")}</.button>
+      <b id="period" aria-live="polite">{period(@net.selection.period)}</b>
+      <.button patch={@path.(@net.next)}>{gettext("Month after")}</.button>
+    </nav>
+    """
+  end
+
+  @doc "What is in the panel."
+  attr :net, :map, required: true
+
+  def totals(assigns) do
+    ~H"""
+    <p :if={@net.totals == []}>{gettext("There are no Transactions in this month.")}</p>
+    <div class="net-totals">
+      <.total :for={total <- @net.totals} total={total} selection={@net.selection} />
+    </div>
     """
   end
 
@@ -160,6 +179,8 @@ defmodule SpendingWeb.Net do
       |> Decimal.to_string(:normal)
 
   @doc "What the Transactions of a selection are, as a title."
+  def title(%{everyday: _}), do: gettext("Everyday spending")
+
   def title(selection) do
     case {selection[:way], selection[:moved]} do
       {nil, nil} -> gettext("Net")

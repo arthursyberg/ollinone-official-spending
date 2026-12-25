@@ -2,7 +2,8 @@ defmodule Spending.BrowserAlertsTest do
   @moduledoc "Alerts in a real browser."
   use SpendingWeb.BrowserCase, async: true
 
-  @own ["ana", "Village Bank", "Sign in again.", "Wallet", "Sofa", "Daily", "Water", "USD"]
+  @own ["ana", "Village Bank", "Sign in again.", "Wallet", "Sofa", "Daily", "Water", "USD"] ++
+         Enum.map(1..12, &Calendar.strftime(Date.new!(2026, &1, 1), "%b"))
 
   setup %{conn: conn} = ctx do
     app = start_spending(serve: true)

@@ -63,7 +63,7 @@ defmodule Spending.BrowserNetWorthTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("Net Worth")
+    |> click_link("nav a", "Net Worth")
     |> assert_has("p", text: "Its history starts today.", exact: false)
     |> screen("net-worth-first-day", mode)
     |> click_link("Add a Possession")
@@ -81,7 +81,7 @@ defmodule Spending.BrowserNetWorthTest do
     |> worth("259,500", "2026-03-02")
     |> worth("281,000", "2026-05-20")
     |> screen("possession", mode)
-    |> click_link("Net Worth")
+    |> click_link("nav a", "Net Worth")
     |> assert_has(".net-worth", text: "$76,000.25")
     |> assert_has(".chart text", text: "$300K")
     |> assert_has(".chart text", text: "$0", exact: true)
@@ -94,7 +94,7 @@ defmodule Spending.BrowserNetWorthTest do
     |> click("#accounts a:has-text('Brokerage')")
     |> assert_has("#holdings", text: "11.5")
     |> screen("holdings", mode)
-    |> click_link("Net Worth")
+    |> click_link("nav a", "Net Worth")
     |> assert_live()
     |> click("#accounts a:has-text('Mortgage')")
     |> assert_live()

@@ -47,7 +47,7 @@ defmodule Spending.BrowserForecastTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("Net Worth")
+    |> click_link("nav a", "Net Worth")
     |> assert_live()
     |> click_link("See the forecast")
     |> assert_live()

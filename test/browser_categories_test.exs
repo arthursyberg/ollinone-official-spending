@@ -40,7 +40,7 @@ defmodule Spending.BrowserCategoriesTest do
     |> click_button("Add")
     |> assert_has("#categories .category", text: "Sailing")
     |> assert_live()
-    |> click_link("Transactions")
+    |> click_link("nav a", "Transactions")
     |> assert_has("#transactions .category", text: "Groceries")
     |> screen("transactions-categories", mode)
     |> click_link("Rope")
@@ -60,7 +60,7 @@ defmodule Spending.BrowserCategoriesTest do
     |> click_button("Delete")
     |> assert_has("#categories")
     |> refute_has("#categories .category", text: "Sailing")
-    |> click_link("Transactions")
+    |> click_link("nav a", "Transactions")
     |> assert_has("#transactions .category", text: "Travel")
   end
 

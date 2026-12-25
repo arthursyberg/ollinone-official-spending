@@ -240,7 +240,7 @@ defmodule SpendingWeb.Components do
         <ul class="cards">
           <li :for={{account, n} <- accounts}>
             <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
-              <span class="name">{Account.name(account)} <.icon name="wallet" /></span>
+              <span class="name">{Account.name(account)} <.icon name={kind_icon(account)} /></span>
               <span :if={account.shared_by} class="owner">
                 {gettext("%{owner}'s", owner: account.shared_by)}
               </span>
@@ -255,6 +255,17 @@ defmodule SpendingWeb.Components do
       </section>
     </div>
     """
+  end
+
+  defp kind_icon(account) do
+    case Account.kind(account) do
+      :checking -> "bank"
+      :savings -> "coin"
+      :card -> "card"
+      :loan -> "key"
+      :investment -> "chart"
+      :other -> "wallet"
+    end
   end
 
   @doc """
@@ -416,41 +427,49 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  defp paths(%{name: "home"} = assigns), do: ~H|<path d="M4 11l8-7 8 7v9H4z" />|
+  @doc "Only what is drawn in it, for a place in another drawing."
+  def paths(%{name: "home"} = assigns), do: ~H|<path d="M4 11l8-7 8 7v9H4z" />|
 
-  defp paths(%{name: "lines"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h10" />|
+  def paths(%{name: "lines"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h10" />|
 
-  defp paths(%{name: "check"} = assigns), do: ~H|<path d="M4 12l5 6L20 6" />|
+  def paths(%{name: "check"} = assigns), do: ~H|<path d="M4 12l5 6L20 6" />|
 
-  defp paths(%{name: "wallet"} = assigns) do
+  def paths(%{name: "wallet"} = assigns) do
     ~H"""
     <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01" />
     """
   end
 
-  defp paths(%{name: "sun"} = assigns) do
+  def paths(%{name: "card"} = assigns),
+    do: ~H|<rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18" />|
+
+  def paths(%{name: "drag"} = assigns),
+    do:
+      ~H|<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.5" />|
+
+  def paths(%{name: "sun"} = assigns) do
     ~H"""
     <circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
     """
   end
 
-  defp paths(%{name: "alert"} = assigns),
+  def paths(%{name: "alert"} = assigns),
     do: ~H|<path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" />|
 
-  defp paths(%{name: "moved"} = assigns), do: ~H|<path d="M4 8h15l-4-4M20 16H5l4 4" />|
+  def paths(%{name: "moved"} = assigns), do: ~H|<path d="M4 8h15l-4-4M20 16H5l4 4" />|
 
-  defp paths(%{name: "bank"} = assigns),
+  def paths(%{name: "bank"} = assigns),
     do: ~H|<path d="M3 9l9-5 9 5zM5 9v9M12 9v9M19 9v9M3 20h18" />|
 
-  defp paths(%{name: "clock"} = assigns),
+  def paths(%{name: "clock"} = assigns),
     do: ~H|<circle cx="12" cy="12" r="9" /><path d="M12 3v9l7 5" />|
 
-  defp paths(%{name: "calendar"} = assigns),
+  def paths(%{name: "calendar"} = assigns),
     do: ~H|<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />|
 
-  defp paths(%{name: "bars"} = assigns), do: ~H|<path d="M5 20V10M12 20V4M19 20v-7" />|
+  def paths(%{name: "bars"} = assigns), do: ~H|<path d="M5 20V10M12 20V4M19 20v-7" />|
 
-  defp paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
+  def paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
 
-  defp paths(assigns), do: SpendingWeb.CategoryIcons.paths(assigns)
+  def paths(assigns), do: SpendingWeb.CategoryIcons.paths(assigns)
 end
