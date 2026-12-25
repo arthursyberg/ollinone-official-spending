@@ -141,6 +141,7 @@ defmodule Spending.Accounts do
       guessed_category: nil,
       parts: [],
       refund: nil,
+      splits_by_rule: [],
       may_have_become: [],
       may_have_been: [],
       date: date

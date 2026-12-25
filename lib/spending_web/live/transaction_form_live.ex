@@ -90,6 +90,7 @@ defmodule SpendingWeb.TransactionFormLive do
   defp load_categories(socket) do
     %{current_user: user, transaction: %{edit: edit} = transaction} = socket.assigns
     keep = if edit, do: [edit.category_id | Enum.map(edit.splits, & &1.category_id)], else: []
+    keep = keep ++ Enum.map(transaction.splits_by_rule, & &1.category_id)
 
     assign(socket,
       categories: Categories.choices(user, keep),

@@ -48,6 +48,9 @@ defmodule SpendingWeb.Router do
       live "/accounts/:id/transactions/new", TransactionFormLive, :new
       live "/settings", SettingsLive
       live "/categories", CategoriesLive
+      live "/rules", RulesLive
+      live "/rules/new", RuleFormLive, :new
+      live "/rules/:id", RuleFormLive, :edit
       live "/categories/new", CategoryFormLive, :new
       live "/categories/:id", CategoryFormLive, :edit
       live "/categories/:id/delete", CategoryDeleteLive

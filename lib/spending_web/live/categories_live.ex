@@ -34,7 +34,10 @@ defmodule SpendingWeb.CategoriesLive do
     <Layouts.app page={:categories} title={gettext("Categories")}>
       <.panel title={gettext("What Transactions can be for")}>
         <:aside>
-          <.button navigate={~p"/categories/new"}>{gettext("Add a Category")}</.button>
+          <div class="actions">
+            <.button navigate={~p"/rules"}>{gettext("Your Rules")}</.button>
+            <.button navigate={~p"/categories/new"}>{gettext("Add a Category")}</.button>
+          </div>
         </:aside>
         <p>
           {gettext("Everyone in the household uses this list. What you hide is hidden only for you.")}

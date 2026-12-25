@@ -2,8 +2,8 @@ defmodule Spending.Categorizing do
   @moduledoc """
   Gives Transactions a Category by itself, all of it on the Core.
 
-  In order: what was learned from the User, then `Spending.MerchantList`, then
-  "Other". A guess is stored with the Transaction, apart from what its User
+  In order: the User's Rules (`Spending.Rules`), what was learned from them, then
+  `Spending.MerchantList`, then "Other". A guess is stored with the Transaction, apart from what its User
   chooses (`Spending.TransactionEdit`), which it never touches.
   `Spending.Transaction.category/1` puts the two together.
 
@@ -21,6 +21,7 @@ defmodule Spending.Categorizing do
     MerchantList,
     Refunds,
     Repo,
+    Rules,
     Transaction,
     TransactionEdit,
     User
@@ -41,6 +42,8 @@ defmodule Spending.Categorizing do
     {:ok, _} =
       Repo.transaction(fn ->
         Categories.keep_all()
+        # One that has its Category from them isn't waiting for a guess.
+        Rules.give(user_id)
         transactions = waiting(user_id)
 
         if transactions != [] do

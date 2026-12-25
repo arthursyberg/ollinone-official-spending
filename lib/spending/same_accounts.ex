@@ -25,6 +25,7 @@ defmodule Spending.SameAccounts do
     Matching,
     Recognizing,
     Repo,
+    Rule,
     Sync,
     Transaction,
     User
@@ -310,6 +311,9 @@ defmodule Spending.SameAccounts do
     {kept, given_up} = if feeds, do: {account, earlier}, else: {earlier, account}
 
     from(f in FormerAccountId, where: f.account_id == ^account.id)
+    |> Repo.update_all(set: [account_id: earlier.id])
+
+    from(r in Rule, where: r.account_id == ^account.id)
     |> Repo.update_all(set: [account_id: earlier.id])
 
     forget_question(account.id, account.user_id)

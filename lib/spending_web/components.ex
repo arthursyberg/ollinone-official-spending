@@ -269,9 +269,7 @@ defmodule SpendingWeb.Components do
                 else: day(transaction.date)}{if transaction.pending, do: ", " <> gettext("Pending")}
             </small>
           </span>
-          <span :if={transaction.edit && transaction.edit.tags not in [nil, []]} class="tags">
-            <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
-          </span>
+          <.tags tags={Transaction.tags(transaction)} />
           <.to_review :if={Transaction.to_review(transaction) != []} />
           <.parts parts={Transaction.parts(transaction)} currency={transaction.account.currency} />
           <.amount value={transaction.amount} currency={transaction.account.currency} signed />
@@ -282,11 +280,22 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  # The Category of it all, or each one with its part.
+  @doc "Tags next to each other, or nothing if there are none."
+  attr :tags, :list, required: true
+
+  def tags(assigns) do
+    ~H"""
+    <span :if={@tags != []} class="tags">
+      <span :for={tag <- @tags} class="tag">{tag}</span>
+    </span>
+    """
+  end
+
+  @doc "The Category of a whole Transaction, or each one with its part, from `Transaction.parts/1`."
   attr :parts, :list, required: true
   attr :currency, :string, required: true
 
-  defp parts(%{parts: [_, _ | _]} = assigns) do
+  def parts(%{parts: [_, _ | _]} = assigns) do
     ~H"""
     <span class="parts">
       <span :for={part <- @parts} class="part">
@@ -297,7 +306,7 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  defp parts(assigns) do
+  def parts(assigns) do
     ~H"""
     <.category :for={%{category: %Category{} = category} <- @parts} category={category} />
     """

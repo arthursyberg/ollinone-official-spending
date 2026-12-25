@@ -27,7 +27,16 @@ defmodule Spending.Edits do
     User
   }
 
-  @edited [:category_id, :category_at, :merchant, :note, :tags, :refund_chosen, :refund_of_id]
+  @edited [
+    :category_id,
+    :category_at,
+    :merchant,
+    :note,
+    :tags,
+    :splits_chosen,
+    :refund_chosen,
+    :refund_of_id
+  ]
   # What a User types for one in a Manual Account
   @typed [:date, :amount, :description]
   # PostgreSQL takes 65,535 values at a time.
@@ -50,7 +59,8 @@ defmodule Spending.Edits do
     |> exclude(:preload)
     |> where(
       [transaction: t, edit: e],
-      coalesce(e.merchant, coalesce(t.merchant, t.description)) == ^name
+      coalesce(e.merchant, coalesce(t.merchant_by_rule, coalesce(t.merchant, t.description))) ==
+        ^name
     )
   end
 
@@ -159,13 +169,13 @@ defmodule Spending.Edits do
 
     if add != [] or remove != [] do
       put(transactions, :tags, fn transaction ->
-        tags = (transaction.edit && transaction.edit.tags) || []
-        TransactionEdit.add_tags(add, TransactionEdit.remove_tags(tags, remove))
+        tags = TransactionEdit.remove_tags(Transaction.tags(transaction), remove)
+        TransactionEdit.add_tags(add, tags)
       end)
     end
   end
 
-  # An empty name brings the bank's back.
+  # An empty name brings the Rule's or the bank's back.
   defp rename(transactions, name) do
     {by_hand, from_bank} = Enum.split_with(transactions, &Account.manual?(&1.account))
 
@@ -309,7 +319,7 @@ defmodule Spending.Edits do
     purchases = Refunds.keep(for {_, %{"edit" => edit}} <- before, do: edit["refund_of_id"])
 
     before
-    |> Enum.map(fn {id, %{"edit" => edit}} ->
+    |> Enum.map(fn {id, %{"edit" => edit} = before} ->
       edit = %TransactionEdit{} |> cast(edit, @edited) |> apply_changes() |> Map.take(@edited)
       category_id = if edit.category_id in there, do: edit.category_id
       # If what it paid back is no more, that is Spending's to guess again.
@@ -318,6 +328,8 @@ defmodule Spending.Edits do
       Map.merge(edit, %{
         transaction_id: id,
         category_id: category_id,
+        # One kept by a version without this may have splits all the same.
+        splits_chosen: edit.splits_chosen or before["splits"] not in [nil, []],
         refund_chosen: edit.refund_chosen and not gone,
         refund_of_id: if(gone, do: nil, else: edit.refund_of_id)
       })

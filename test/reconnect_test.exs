@@ -290,6 +290,13 @@ defmodule Spending.ReconnectTest do
       {ctx, earlier, new}
     end
 
+    defp add_rule(ctx, account, text) do
+      view = open(ctx.conn, "/rules/new")
+      rule = %{text: text, account_id: Path.basename(account), new_name: "Flowers"}
+      view |> form("#rule", rule: rule) |> render_submit()
+      view |> element("#save-new") |> render_click()
+    end
+
     test "is kept apart and To Review, until its User says it's the same", ctx do
       {ctx, earlier, new} = unsure(ctx)
       buy(ctx, "Bakery", amount: "-7")
@@ -297,9 +304,12 @@ defmodule Spending.ReconnectTest do
       path = transaction(ctx.conn, "Bakery")
       ctx.conn |> open(path) |> form("#edit", edit: %{note: "For Ben"}) |> render_submit()
 
+      add_rule(ctx, new, "Florist")
+
       view = open(ctx.conn, new)
       view |> element("button", "It's the same") |> render_click()
       assert_redirect(view, earlier)
+      assert shown(ctx.conn, "/rules") =~ "Florist"
 
       assert_same(ctx, [{"Checking", earlier}], [{"Bakery", "7.00"}])
       assert ctx.conn |> open(path) |> render() =~ "For Ben"

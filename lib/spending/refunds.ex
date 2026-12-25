@@ -147,7 +147,14 @@ defmodule Spending.Refunds do
   defmacrop called(t, e),
     do:
       quote(
-        do: coalesce(unquote(e).merchant, coalesce(unquote(t).merchant, unquote(t).description))
+        do:
+          coalesce(
+            unquote(e).merchant,
+            coalesce(
+              unquote(t).merchant_by_rule,
+              coalesce(unquote(t).merchant, unquote(t).description)
+            )
+          )
       )
 
   @doc "The purchase that this pays back, or nil."

@@ -642,6 +642,73 @@ main {
   font-size: 13px;
 }
 
+/* Rules */
+
+.rules {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 3px solid var(--ink);
+}
+
+.rules .number {
+  font: 400 24px/1 var(--heading);
+}
+
+.rules .rule {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rules .rule p {
+  margin: 0 0 8px;
+}
+
+.rules .sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.rules + p {
+  margin-top: 14px;
+}
+
+.changes li {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.changes .state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  overflow-wrap: anywhere;
+}
+
+.changes .state > small {
+  width: 100%;
+}
+
+.changes .parts,
+.changes .tags {
+  justify-content: flex-start;
+}
+
 /* Changing many at once */
 
 .transactions > .actions {
