@@ -64,6 +64,23 @@ defmodule Spending.Money do
     sign <> symbol(currency) <> join(thousands(whole), decimals)
   end
 
+  @doc """
+  An amount for a picture, whose text form has every digit: from 100 on, and where it has
+  none, without decimals. `rounding` is one of `Decimal`'s, for what is left out.
+  """
+  def brief(amount, currency, rounding \\ :half_up) do
+    whole = Decimal.round(amount, 0, rounding)
+
+    if Decimal.equal?(whole, amount) or not Decimal.lt?(Decimal.abs(amount), 100) do
+      sign = if Decimal.negative?(whole), do: "−", else: ""
+
+      sign <>
+        symbol(currency) <> (whole |> Decimal.abs() |> Decimal.to_string(:normal) |> thousands())
+    else
+      amount |> Decimal.round(decimals(currency), rounding) |> format(currency)
+    end
+  end
+
   @doc "An amount without its sign, as a form shows it and `cast_amount/4` reads it."
   def plain(amount, currency) do
     {whole, decimals} = split(amount, currency)

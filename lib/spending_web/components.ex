@@ -240,7 +240,7 @@ defmodule SpendingWeb.Components do
         <ul class="cards">
           <li :for={{account, n} <- accounts}>
             <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
-              <span class="name">{Account.name(account)} <.icon name="wallet" /></span>
+              <span class="name">{Account.name(account)} <.icon name={kind_icon(account)} /></span>
               <span :if={account.shared_by} class="owner">
                 {gettext("%{owner}'s", owner: account.shared_by)}
               </span>
@@ -255,6 +255,17 @@ defmodule SpendingWeb.Components do
       </section>
     </div>
     """
+  end
+
+  defp kind_icon(account) do
+    case Account.kind(account) do
+      :checking -> "bank"
+      :savings -> "coin"
+      :card -> "card"
+      :loan -> "key"
+      :investment -> "chart"
+      :other -> "wallet"
+    end
   end
 
   @doc """
@@ -427,6 +438,13 @@ defmodule SpendingWeb.Components do
     <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01" />
     """
   end
+
+  defp paths(%{name: "card"} = assigns),
+    do: ~H|<rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18" />|
+
+  defp paths(%{name: "drag"} = assigns),
+    do:
+      ~H|<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.5" />|
 
   defp paths(%{name: "sun"} = assigns) do
     ~H"""

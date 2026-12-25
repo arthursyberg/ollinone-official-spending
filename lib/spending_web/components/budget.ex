@@ -12,11 +12,14 @@ defmodule SpendingWeb.Budget do
   behind it, but not for those the Budget is shared with.
   """
   attr :plan, BudgetPlan, required: true
+  attr :most, :integer, default: nil, doc: "only so many, those with the largest share spent"
 
   def limits(assigns) do
+    assigns = assign(assigns, :lines, fullest(assigns.plan.lines, assigns.most))
+
     ~H"""
     <ul class="limits">
-      <li :for={line <- @plan.lines} data-category={Category.full_name(line.category)}>
+      <li :for={line <- @lines} data-category={Category.full_name(line.category)}>
         <.link :if={!@plan.budget.shared_by} navigate={behind(@plan, line)}>
           <.limit line={line} currency={@plan.budget.currency} />
         </.link>
@@ -27,6 +30,9 @@ defmodule SpendingWeb.Budget do
     </ul>
     """
   end
+
+  defp fullest(lines, nil), do: lines
+  defp fullest(lines, most), do: lines |> Enum.sort_by(&share/1, :desc) |> Enum.take(most)
 
   defp behind(%{budget: budget, month: month}, line) do
     Selection.path(%{
@@ -89,14 +95,15 @@ defmodule SpendingWeb.Budget do
   end
 
   # Only for drawing
-  defp filled(%{left: left, limit: limit, spent: spent}) do
-    share =
-      cond do
-        Decimal.negative?(left) -> 1.0
-        not Decimal.positive?(spent) -> 0.0
-        true -> spent |> Decimal.div(limit) |> Decimal.to_float()
-      end
+  defp share(%{left: left, limit: limit, spent: spent}) do
+    cond do
+      Decimal.negative?(left) -> 1.0
+      not Decimal.positive?(spent) -> 0.0
+      true -> spent |> Decimal.div(limit) |> Decimal.to_float()
+    end
+  end
 
-    "#{Float.round(share * @around, 1)} #{Float.round(@around + 20, 1)}"
+  defp filled(line) do
+    "#{Float.round(share(line) * @around, 1)} #{Float.round(@around + 20, 1)}"
   end
 end

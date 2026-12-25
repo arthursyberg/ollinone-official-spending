@@ -50,6 +50,10 @@ defmodule Spending.Recurring do
         do: %{plan | account: accounts[plan.account_id], transaction: transaction}
   end
 
+  @doc "The ids of the Transactions that those were found from."
+  @spec ids([RecurringPlan.t()]) :: [String.t()]
+  def ids(plans), do: for(plan <- plans, row <- plan.rows, do: row.id)
+
   # A sync may have taken one away since it was read.
   defp by_id(user, ids) do
     from([transaction: t] in Access.transactions(user), where: t.id in ^ids)

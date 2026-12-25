@@ -72,7 +72,8 @@ defmodule SpendingWeb.Recurring do
   defp size(plan), do: plan.amount |> Decimal.abs() |> Decimal.to_float() |> :math.sqrt()
   defp width(plan, most), do: round(46 + 48 * size(plan) / most[plan.account.currency])
 
-  defp icon_of(plan) do
+  @doc "The icon of its Category."
+  def icon_of(plan) do
     case Transaction.category(plan.transaction) do
       nil -> "calendar"
       category -> category.icon

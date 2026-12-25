@@ -412,7 +412,7 @@ main {
 
 .net-totals {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
   gap: 28px 48px;
 }
 
@@ -1871,4 +1871,492 @@ form + [role="status"]:not(:empty) {
 
 .coming-up + .button {
   margin-top: 14px;
+}
+
+/* The Overview */
+
+.overview-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.overview-bar > p {
+  margin: 0 auto 0 0;
+  font: 400 20px/1.45 var(--heading);
+}
+
+.overview-bar .filters {
+  margin: 0;
+}
+
+.overview-row {
+  display: grid;
+  gap: 20px;
+}
+
+.overview-row.narrow.of-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.overview-row.narrow.of-2,
+.overview-row.narrow.of-4,
+.overview-row.wide.of-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.overview-row.wide {
+  gap: 24px;
+}
+
+.overview-row.wide.of-2:has(.column:first-child > .month) {
+  grid-template-columns: minmax(0, 600fr) minmax(0, 740fr);
+}
+
+.overview-row.wide.of-2:has(.column:last-child > .month) {
+  grid-template-columns: minmax(0, 740fr) minmax(0, 600fr);
+}
+
+.overview-row .column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.overview-row.strip:not(:has(.overview-strip)) {
+  display: none;
+}
+
+/* The circle takes the height it needs, and what goes to its side the rest. */
+.overview-row.wide #where {
+  flex: 1;
+}
+
+.column > section > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.column.panel > section + section {
+  padding-top: 16px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.behind {
+  font-weight: 600;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+}
+
+.month-circle {
+  position: relative;
+  container-type: inline-size;
+}
+
+.month-circle svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.month-circle .shade,
+.bubbles .shade {
+  fill: var(--ink);
+}
+
+.month-circle .disc {
+  fill: var(--disc);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.month-circle .dotted {
+  fill: none;
+  stroke: var(--ink2);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 6;
+}
+
+.month-circle .target {
+  fill: transparent;
+}
+
+.month-circle .bar {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.month-circle .day:hover .bar {
+  stroke-width: 4.5;
+}
+
+.month-circle .ok,
+.month-legend .ok {
+  fill: var(--ok);
+  background: var(--ok);
+}
+
+.month-circle .over,
+.month-legend .over {
+  fill: var(--over);
+  background: var(--over);
+}
+
+.month-circle .fut,
+.month-legend .fut {
+  fill: var(--fut);
+  background: var(--fut);
+}
+
+.month-circle text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.month-circle .bill circle {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.month-circle .bill g,
+.bubbles .sign {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.month-circle .now {
+  pointer-events: none;
+}
+
+.month-circle .now rect {
+  fill: var(--ink);
+}
+
+.month-circle .now text {
+  fill: var(--panel);
+  font-size: 13px;
+}
+
+/* In the middle of the drawing, which has its middle at half its width */
+#left {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#left:focus-visible {
+  outline-color: var(--dink);
+  outline-offset: -8px;
+}
+
+#left .big {
+  font-family: var(--heading);
+  font-weight: 400;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+#left small {
+  margin-top: 2px;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin-top: 10px;
+}
+
+.month-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.month-legend i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+#left-sum:not([hidden]),
+.days[open] table {
+  margin-top: 12px;
+  padding: 14px 18px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+}
+
+#left-sum tfoot {
+  border-top: 2.5px solid var(--ink);
+}
+
+#left-sum table {
+  margin-bottom: 10px;
+}
+
+.days {
+  text-align: center;
+}
+
+.days summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.days table {
+  display: block;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.days td a + a {
+  margin-left: 12px;
+}
+
+.bubbles {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.bubbles a {
+  outline: 0;
+}
+
+.bubbles .bubble {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.bubbles a:hover .bubble,
+.bubbles a:focus-visible .bubble {
+  stroke-width: 6;
+}
+
+.bubbles a:focus-visible .bubble {
+  stroke-dasharray: 10 5;
+}
+
+.bubbles .sign {
+  stroke: var(--cink);
+}
+
+.bubbles .sign.plain {
+  stroke: var(--ink);
+}
+
+.bubbles text {
+  fill: var(--cink);
+  text-anchor: middle;
+}
+
+.bubbles text.plain,
+.bubbles .small text {
+  fill: var(--ink);
+}
+
+.bubbles .name {
+  font-weight: 600;
+}
+
+.bubbles .value {
+  font-family: var(--heading);
+}
+
+.overview-strip {
+  display: flex;
+  border: 2.5px solid var(--ink);
+  background: var(--warn);
+}
+
+.overview-strip .alert-strip {
+  border: 0;
+}
+
+.overview-strip #alerts-strip {
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-strip #to-review {
+  flex: none;
+  margin-left: auto;
+}
+
+.overview-strip #to-review span {
+  text-decoration: underline;
+}
+
+.overview-row.narrow.of-3 .limits,
+.overview-row.narrow.of-4 .limits,
+.overview-row.narrow.of-2 .limits {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.overview-row.of-3 .limits svg {
+  width: 100%;
+}
+
+.overview-row.of-3 .limits .left {
+  font-size: 15px;
+}
+
+.overview-row .net-total .whole .amount {
+  font-size: 26px;
+}
+
+#latest .rows {
+  display: grid;
+  gap: 10px;
+}
+
+#latest .rows a {
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+}
+
+#latest .rows a > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+#latest .sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  background: var(--track);
+}
+
+#latest .rows a:hover b:first-child {
+  text-decoration: underline;
+}
+
+/* One grid for all the groups, so that Net Worth is the last card. */
+.overview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.overview-cards .groups,
+.overview-cards .groups section,
+.overview-cards .cards {
+  display: contents;
+}
+
+.overview-cards h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 16px;
+}
+
+.overview-cards .net-worth {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 84px;
+  padding: 11px 14px;
+  border: 2.5px solid var(--ink);
+  background: var(--track);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.overview-cards .net-worth .amount {
+  font-size: 20px;
+}
+
+.overview-cards .net-worth:hover span {
+  text-decoration: underline;
+}
+
+.overview-cards + .actions {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.arrange {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.arrange li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  cursor: grab;
+}
+
+.arrange .name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.arrange .hidden-section {
+  border-style: dashed;
+}
+
+.arrange .hidden-section .name {
+  color: var(--ink2);
+}
+
+.arrange .drop-here {
+  background: var(--acc);
+  color: var(--on);
 }

@@ -38,6 +38,18 @@ defmodule Spending.NetWorth do
           points: [{Date.t(), Decimal.t()}]
         }
 
+  @doc "Only what it is now, by currency. `accounts` are what `Spending.Accounts.list/1` gives."
+  @spec now(Spending.User.t(), [Account.t()]) :: [{String.t(), Decimal.t()}]
+  def now(user, accounts) do
+    counted = for a <- accounts, a.counted, do: {a.currency, a.balance}
+    possessions = for p <- Possessions.list(user), do: {p.currency, p.amount}
+
+    (counted ++ possessions)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.map(fn {currency, amounts} -> {currency, sum(amounts)} end)
+    |> Enum.sort()
+  end
+
   @doc "For each currency, from the first day there was anything in it until today."
   @spec list(Spending.User.t()) :: [t]
   def list(user) do
