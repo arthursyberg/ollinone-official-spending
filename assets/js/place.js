@@ -13,9 +13,18 @@ export function holdPlace() {
 function firstSeen() {
   for (const element of document.querySelectorAll("main [id]")) {
     const {top, height} = element.getBoundingClientRect()
-    if (height > 0 && top >= 0 && top < window.innerHeight) return {id: element.id, top}
+    const visible = height > 0 && top >= 0 && top < window.innerHeight
+    if (visible && !sticks(element)) return {id: element.id, top}
   }
   return null
+}
+
+// That stays where it is anyway, whatever moves below it.
+function sticks(element) {
+  for (let up = element; up; up = up.parentElement) {
+    if (["sticky", "fixed"].includes(getComputedStyle(up).position)) return true
+  }
+  return false
 }
 
 export function keepPlace() {
