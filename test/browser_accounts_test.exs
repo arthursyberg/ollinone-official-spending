@@ -47,7 +47,7 @@ defmodule Spending.BrowserAccountsTest do
     |> add("Birthday", "20", "In")
     |> assert_has("#balance", text: "$74.75")
     |> screen("account", mode)
-    |> click_link("nav a", "Transactions")
+    |> click_link("header nav a", "Transactions")
     |> assert_has("h2", text: "All Transactions")
     |> screen("transactions", mode)
     |> click_link("Corner Market")

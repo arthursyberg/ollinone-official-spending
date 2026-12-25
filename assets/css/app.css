@@ -1750,6 +1750,10 @@ form + [role="status"]:not(:empty) {
   margin: 16px 0 0;
 }
 
+.pdf-letters {
+  margin-top: 14px;
+}
+
 .keep #exports {
   margin-left: auto;
 }

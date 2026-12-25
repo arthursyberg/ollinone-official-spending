@@ -34,7 +34,8 @@ defmodule Spending.BrowserReviewTest do
 
   defp walk(page, mode) do
     page
-    |> click("nav a[href='/review']")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "To Review")
     |> assert_has("#transactions li", count: 2)
     |> assert_live()
     |> check("Select Market")
@@ -48,7 +49,8 @@ defmodule Spending.BrowserReviewTest do
     |> select("Category", option: "Travel")
     |> click_button("Save")
     |> assert_has("#transactions .category", text: "Travel")
-    |> click("nav a[href='/review']")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "To Review")
     |> assert_has(".transactions", text: "There is nothing to review.")
     |> screen("review-done", mode)
   end

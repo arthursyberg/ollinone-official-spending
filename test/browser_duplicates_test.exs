@@ -34,7 +34,8 @@ defmodule Spending.BrowserDuplicatesTest do
 
   defp walk(page, mode) do
     page
-    |> click("nav a[href='/review']")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "To Review")
     |> assert_has(".duplicate li", count: 2)
     |> screen("duplicates", mode)
     |> click(".duplicate > p a")

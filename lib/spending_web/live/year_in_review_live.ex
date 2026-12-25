@@ -6,7 +6,7 @@ defmodule SpendingWeb.YearInReviewLive do
   use SpendingWeb, :live_view
   import SpendingWeb.ReportParts
   alias Spending.{Account, AgeOfMoney, Money, Report, YearInReview}
-  alias SpendingWeb.{Chart, Net, Selection, Today}
+  alias SpendingWeb.{Chart, Net, ReportPDF, Selection, Today}
 
   # Merchants to show. The full report has them all.
   @most 8
@@ -76,6 +76,11 @@ defmodule SpendingWeb.YearInReviewLive do
           <.button navigate={~p"/reports?#{@address}"}>{gettext("See the full report")}</.button>
           <.button href={~p"/reports.pdf?#{@address}"}>{gettext("Report as PDF")}</.button>
         </div>
+        <p :if={ReportPDF.boxes?(Enum.map(@review.reports, & &1.report))} class="pdf-letters">
+          {gettext(
+            "The PDF has only the letters of Latin alphabets, and shows empty boxes for others. The full report has CSV files with them all."
+          )}
+        </p>
       </.panel>
       <.year
         :for={one <- @review.reports}

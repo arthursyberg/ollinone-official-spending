@@ -7,7 +7,7 @@ defmodule SpendingWeb.ReportsLive do
   use SpendingWeb, :live_view
   import SpendingWeb.ReportParts
   alias Spending.{Account, Accounts, Categories, Money, Report, SavedFilter, SavedFilters}
-  alias SpendingWeb.{Chart, Net, ReportAddress, Selection}
+  alias SpendingWeb.{Chart, Net, ReportAddress, ReportPDF, Selection}
 
   # Merchants to show until more are asked for
   @step 12
@@ -130,9 +130,6 @@ defmodule SpendingWeb.ReportsLive do
     ~H"""
     <Layouts.app page={:reports} title={gettext("Reports")}>
       <.panel title={gettext("What to report")} id="build">
-        <:aside>
-          <.button navigate={~p"/year-in-review"}>{gettext("Year in review")}</.button>
-        </:aside>
         <nav :if={@filters != []} id="filters" class="filters" aria-label={gettext("Saved reports")}>
           <.button
             :for={filter <- @filters}
@@ -200,6 +197,11 @@ defmodule SpendingWeb.ReportsLive do
             <.button href={transactions_csv(@asked)}>{gettext("Transactions as CSV")}</.button>
           </div>
         </div>
+        <p :if={ReportPDF.boxes?(@reports)} class="pdf-letters">
+          {gettext(
+            "The PDF has only the letters of Latin alphabets, and shows empty boxes for others. The CSV files have them all."
+          )}
+        </p>
       </.panel>
       <.panel :if={@asked && @reports == []} title={Net.period(@asked.selection)}>
         <p>{gettext("There are no Transactions in it.")}</p>

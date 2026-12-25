@@ -47,6 +47,8 @@ config :phoenix_test,
   playwright: [
     assets_dir: "test/browser",
     browser_pools: [[id: :default_pool, size: 2]],
+    # The walks over every screen keep one for minutes.
+    browser_pool_checkout_timeout: 900_000,
     # No other host can be reached, and none may be asked for.
     browser_launch_opts: [
       args: [

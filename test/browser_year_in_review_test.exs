@@ -38,7 +38,7 @@ defmodule Spending.BrowserYearInReviewTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("nav a", "Reports")
+    |> click_link("header nav a", "Reports")
     |> click_link("Year in review")
     |> assert_has(".highlights > div", count: 4)
     |> evaluate("document.documentElement.scrollWidth <= innerWidth", &assert/1)

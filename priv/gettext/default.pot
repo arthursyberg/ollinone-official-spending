@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:35
-#: lib/spending_web/components/layouts.ex:199
+#: lib/spending_web/components/layouts.ex:197
 #: lib/spending_web/components/layouts/root.html.heex:7
 #, elixir-autogen, elixir-format
 msgid "Spending"
@@ -87,7 +87,7 @@ msgid "Spending signs you in through your Hub, which isn't answering. It may be 
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:146
-#: lib/spending_web/components/layouts.ex:217
+#: lib/spending_web/components/layouts.ex:215
 #, elixir-autogen, elixir-format
 msgid "Switch light and dark"
 msgstr ""
@@ -129,7 +129,7 @@ msgstr ""
 #: lib/spending_web/live/reports_live.ex:113
 #: lib/spending_web/live/review_live.ex:35
 #: lib/spending_web/live/transactions_live.ex:216
-#: lib/spending_web/report_pdf.ex:94
+#: lib/spending_web/report_pdf.ex:136
 #, elixir-autogen, elixir-format
 msgid "Accounts"
 msgstr ""
@@ -293,8 +293,8 @@ msgstr ""
 #: lib/spending_web/live/rule_form_live.ex:112
 #: lib/spending_web/live/transaction_form_live.ex:372
 #: lib/spending_web/live/transactions_live.ex:320
-#: lib/spending_web/report_pdf.ex:122
-#: lib/spending_web/report_pdf.ex:176
+#: lib/spending_web/report_pdf.ex:164
+#: lib/spending_web/report_pdf.ex:218
 #, elixir-autogen, elixir-format
 msgid "In"
 msgstr ""
@@ -326,8 +326,8 @@ msgstr ""
 #: lib/spending_web/live/rule_form_live.ex:111
 #: lib/spending_web/live/transaction_form_live.ex:372
 #: lib/spending_web/live/transactions_live.ex:320
-#: lib/spending_web/report_pdf.ex:128
-#: lib/spending_web/report_pdf.ex:177
+#: lib/spending_web/report_pdf.ex:170
+#: lib/spending_web/report_pdf.ex:219
 #, elixir-autogen, elixir-format
 msgid "Out"
 msgstr ""
@@ -339,7 +339,7 @@ msgstr ""
 #: lib/spending_web/live/goal_form_live.ex:116
 #: lib/spending_web/live/possession_live.ex:104
 #: lib/spending_web/live/recurring_one_live.ex:119
-#: lib/spending_web/live/reports_live.ex:193
+#: lib/spending_web/live/reports_live.ex:190
 #: lib/spending_web/live/settings_live.ex:62
 #: lib/spending_web/live/transaction_form_live.ex:333
 #: lib/spending_web/live/transaction_form_live.ex:398
@@ -350,7 +350,7 @@ msgstr ""
 
 #: lib/spending_web/components.ex:331
 #: lib/spending_web/live/refund_component.ex:128
-#: lib/spending_web/live/reports_live.ex:328
+#: lib/spending_web/live/reports_live.ex:330
 #: lib/spending_web/live/transfer_component.ex:123
 #, elixir-autogen, elixir-format
 msgid "Show more"
@@ -495,7 +495,7 @@ msgstr ""
 #: lib/spending_web/live/categories_live.ex:8
 #: lib/spending_web/live/categories_live.ex:36
 #: lib/spending_web/live/reports_live.ex:115
-#: lib/spending_web/report_pdf.ex:95
+#: lib/spending_web/report_pdf.ex:137
 #, elixir-autogen, elixir-format
 msgid "Categories"
 msgstr ""
@@ -1569,8 +1569,6 @@ msgstr ""
 msgid "Spending couldn't save what came for %{account}. It tries again."
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:50
-#: lib/spending_web/components/layouts.ex:145
 #: lib/spending_web/live/connections_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Sync now"
@@ -2173,7 +2171,7 @@ msgstr ""
 #: lib/spending_web/components/report_parts.ex:58
 #: lib/spending_web/export_controller.ex:100
 #: lib/spending_web/live/overview_live.ex:199
-#: lib/spending_web/report_pdf.ex:178
+#: lib/spending_web/report_pdf.ex:220
 #, elixir-autogen, elixir-format
 msgid "Net"
 msgstr ""
@@ -2719,7 +2717,7 @@ msgstr ""
 #: lib/spending_web/components/chart.ex:483
 #: lib/spending_web/export_controller.ex:95
 #: lib/spending_web/live/goals_live.ex:120
-#: lib/spending_web/live/reports_live.ex:156
+#: lib/spending_web/live/reports_live.ex:153
 #: lib/spending_web/live/transactions_live.ex:276
 #, elixir-autogen, elixir-format
 msgid "From"
@@ -3106,7 +3104,7 @@ msgstr ""
 
 #: lib/spending_web/components/chart.ex:484
 #: lib/spending_web/export_controller.ex:96
-#: lib/spending_web/live/reports_live.ex:158
+#: lib/spending_web/live/reports_live.ex:155
 #: lib/spending_web/live/transactions_live.ex:277
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -3520,28 +3518,28 @@ msgstr ""
 msgid "%{amount} more"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:243
+#: lib/spending_web/live/reports_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "%{count} chosen"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:144
+#: lib/spending_web/report_pdf.ex:186
 #, elixir-autogen, elixir-format
 msgid "%{name}: %{amount}, of which %{moved} moved between Accounts"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:152
+#: lib/spending_web/report_pdf.ex:194
 #, elixir-autogen, elixir-format
 msgid "%{now}. Before: %{amount}"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:338
-#: lib/spending_web/live/year_in_review_live.ex:346
+#: lib/spending_web/live/reports_live.ex:340
+#: lib/spending_web/live/year_in_review_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "%{title} in %{currency}"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:243
+#: lib/spending_web/live/reports_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -3566,19 +3564,19 @@ msgstr ""
 msgid "By"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:309
-#: lib/spending_web/live/year_in_review_live.ex:184
+#: lib/spending_web/live/reports_live.ex:311
+#: lib/spending_web/live/year_in_review_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "By Category"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:322
+#: lib/spending_web/live/reports_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "By merchant"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:275
-#: lib/spending_web/report_pdf.ex:175
+#: lib/spending_web/live/reports_live.ex:277
+#: lib/spending_web/report_pdf.ex:217
 #, elixir-autogen, elixir-format
 msgid "By month"
 msgstr ""
@@ -3588,27 +3586,27 @@ msgstr ""
 msgid "Choose ten years at most"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:169
+#: lib/spending_web/live/reports_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "Compare from"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:175
+#: lib/spending_web/live/reports_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "Compare to"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:162
+#: lib/spending_web/live/reports_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Compare with"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:91
+#: lib/spending_web/report_pdf.ex:133
 #, elixir-autogen, elixir-format
 msgid "Compared with %{period}"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:195
+#: lib/spending_web/live/reports_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Delete this report"
 msgstr ""
@@ -3650,7 +3648,7 @@ msgstr ""
 msgid "Left over"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:98
+#: lib/spending_web/report_pdf.ex:140
 #, elixir-autogen, elixir-format
 msgid "Made on"
 msgstr ""
@@ -3662,28 +3660,28 @@ msgid "Merchant"
 msgstr ""
 
 #: lib/spending_web/live/reports_live.ex:118
-#: lib/spending_web/report_pdf.ex:96
+#: lib/spending_web/report_pdf.ex:138
 #, elixir-autogen, elixir-format
 msgid "Merchants"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:296
+#: lib/spending_web/live/reports_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Money flow"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:289
-#: lib/spending_web/live/year_in_review_live.ex:175
+#: lib/spending_web/live/reports_live.ex:291
+#: lib/spending_web/live/year_in_review_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Money in and out by month"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:135
+#: lib/spending_web/report_pdf.ex:177
 #, elixir-autogen, elixir-format
 msgid "Money in by Category"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:137
+#: lib/spending_web/report_pdf.ex:179
 #, elixir-autogen, elixir-format
 msgid "Money in by merchant"
 msgstr ""
@@ -3694,7 +3692,7 @@ msgstr ""
 msgid "Month"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:189
+#: lib/spending_web/live/reports_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Name to save this report by"
 msgstr ""
@@ -3704,12 +3702,12 @@ msgstr ""
 msgid "Net before"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:162
+#: lib/spending_web/report_pdf.ex:204
 #, elixir-autogen, elixir-format
 msgid "Net before: %{amount}"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:116
+#: lib/spending_web/report_pdf.ex:158
 #, elixir-autogen, elixir-format
 msgid "Net in %{currency}"
 msgstr ""
@@ -3720,8 +3718,8 @@ msgstr ""
 #: lib/spending_web/export_controller.ex:132
 #: lib/spending_web/live/reports_live.ex:117
 #: lib/spending_web/live/transactions_live.ex:173
-#: lib/spending_web/report_pdf.ex:85
-#: lib/spending_web/report_pdf.ex:240
+#: lib/spending_web/report_pdf.ex:127
+#: lib/spending_web/report_pdf.ex:282
 #, elixir-autogen, elixir-format
 msgid "No Category"
 msgstr ""
@@ -3742,22 +3740,22 @@ msgstr ""
 msgid "Out before"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:149
+#: lib/spending_web/live/reports_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Period"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:53
+#: lib/spending_web/report_pdf.ex:95
 #, elixir-autogen, elixir-format
 msgid "Report"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:198
+#: lib/spending_web/live/reports_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "Report as CSV"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:199
+#: lib/spending_web/live/reports_live.ex:196
 #: lib/spending_web/live/year_in_review_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "Report as PDF"
@@ -3771,24 +3769,24 @@ msgstr ""
 msgid "Reports"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:136
+#: lib/spending_web/live/reports_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Saved reports"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:134
+#: lib/spending_web/report_pdf.ex:176
 #, elixir-autogen, elixir-format
 msgid "Spent by Category"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:136
+#: lib/spending_web/report_pdf.ex:178
 #, elixir-autogen, elixir-format
 msgid "Spent by merchant"
 msgstr ""
 
 #: lib/spending_web/export_controller.ex:32
 #: lib/spending_web/live/reports_live.ex:119
-#: lib/spending_web/report_pdf.ex:97
+#: lib/spending_web/report_pdf.ex:139
 #, elixir-autogen, elixir-format
 msgid "Tags"
 msgstr ""
@@ -3813,9 +3811,9 @@ msgstr ""
 msgid "The same a year earlier"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:205
+#: lib/spending_web/live/reports_live.ex:207
 #: lib/spending_web/live/year_in_review_live.ex:74
-#: lib/spending_web/report_pdf.ex:64
+#: lib/spending_web/report_pdf.ex:106
 #, elixir-autogen, elixir-format
 msgid "There are no Transactions in it."
 msgstr ""
@@ -3830,7 +3828,7 @@ msgstr ""
 msgid "This year"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:200
+#: lib/spending_web/live/reports_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Transactions as CSV"
 msgstr ""
@@ -3840,7 +3838,7 @@ msgstr ""
 msgid "What to report"
 msgstr ""
 
-#: lib/spending_web/live/reports_live.ex:302
+#: lib/spending_web/live/reports_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Where money came from and where it went"
 msgstr ""
@@ -3857,7 +3855,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: lib/spending_web/report_pdf.ex:223
+#: lib/spending_web/report_pdf.ex:265
 #, elixir-autogen, elixir-format
 msgid "before: %{amount}"
 msgstr ""
@@ -4422,69 +4420,69 @@ msgstr ""
 msgid "Remove this Account from your Spending? Nobody can share it again."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:263
+#: lib/spending_web/live/year_in_review_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "%{amount} less than before"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:262
+#: lib/spending_web/live/year_in_review_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "%{amount} more than before"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:103
+#: lib/spending_web/live/year_in_review_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "%{period}, as the year is still running"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:97
+#: lib/spending_web/live/year_in_review_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "%{period}, compared with %{year}"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:106
+#: lib/spending_web/live/year_in_review_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "%{period}, compared with the same days of %{year}"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:339
+#: lib/spending_web/live/year_in_review_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "1 day"
 msgid_plural "%{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/year_in_review_live.ex:333
+#: lib/spending_web/live/year_in_review_live.ex:338
 #, elixir-autogen, elixir-format
 msgid "A higher age means that you live on money from longer ago."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:299
+#: lib/spending_web/live/year_in_review_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "A year earlier, on %{day}: %{age}"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:180
+#: lib/spending_web/live/year_in_review_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Age of Money"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:340
+#: lib/spending_web/live/year_in_review_live.ex:345
 #, elixir-autogen, elixir-format
 msgid "At least %{days}"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:304
+#: lib/spending_web/live/year_in_review_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "How it is worked out"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:327
+#: lib/spending_web/live/year_in_review_live.ex:332
 #, elixir-autogen, elixir-format
 msgid "It counts these Accounts: %{accounts}. Moving money between them changes nothing. Loans and investments are left out, so money moved there counts as spent."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:221
+#: lib/spending_web/live/year_in_review_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "Most spent in a month"
 msgstr ""
@@ -4494,62 +4492,62 @@ msgstr ""
 msgid "See the full report"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:212
+#: lib/spending_web/live/year_in_review_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "Spent, without Transfers"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:312
+#: lib/spending_web/live/year_in_review_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "The age is the average of everything spent in %{days} days. A large amount counts for more than a small one."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:307
+#: lib/spending_web/live/year_in_review_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "The money that came in first is spent first. Say $100 comes in on May 1 and you spend it on May 21: that money was 20 days old."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:287
+#: lib/spending_web/live/year_in_review_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "The money you spent in the %{days} days up to then had been with you for that long, on average."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:293
+#: lib/spending_web/live/year_in_review_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "There is none for this day. It takes %{days} days of Transactions, with something spent in them."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:162
+#: lib/spending_web/live/year_in_review_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "There is nothing from %{year} to compare with."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:158
+#: lib/spending_web/live/year_in_review_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "There is nothing from the same days of %{year} to compare with."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:193
+#: lib/spending_web/live/year_in_review_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Top merchants"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:235
+#: lib/spending_web/live/year_in_review_live.ex:240
 #, elixir-autogen, elixir-format
 msgid "Went down the most"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:234
+#: lib/spending_web/live/year_in_review_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Went up the most"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:321
+#: lib/spending_web/live/year_in_review_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "What you had before your first Transaction counts as if it came on that day, %{day}. While some of it is being spent, the age is \"at least\" that."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:318
+#: lib/spending_web/live/year_in_review_live.ex:323
 #, elixir-autogen, elixir-format
 msgid "What you spend before the money for it comes in, as with a card, is 0 days old."
 msgstr ""
@@ -4565,7 +4563,6 @@ msgid "Year before"
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:125
-#: lib/spending_web/live/reports_live.ex:134
 #: lib/spending_web/live/year_in_review_live.ex:16
 #: lib/spending_web/live/year_in_review_live.ex:52
 #: lib/spending_web/live/year_in_review_live.ex:53
@@ -4578,12 +4575,12 @@ msgstr ""
 msgid "Years"
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:167
+#: lib/spending_web/live/year_in_review_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "Your Transactions only start on %{day}, so %{year} isn't complete."
 msgstr ""
 
-#: lib/spending_web/live/year_in_review_live.ex:264
+#: lib/spending_web/live/year_in_review_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "the same as before"
 msgstr ""
@@ -4643,7 +4640,7 @@ msgid "Asking your banks for something new. It shows up here by itself."
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:14
-#: lib/spending_web/components/layouts.ex:170
+#: lib/spending_web/components/layouts.ex:169
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
@@ -4659,7 +4656,7 @@ msgid "In this part"
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:67
-#: lib/spending_web/components/layouts.ex:169
+#: lib/spending_web/components/layouts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Keyboard shortcuts"
 msgstr ""
@@ -4694,7 +4691,7 @@ msgstr ""
 msgid "Undo the last change"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:184
+#: lib/spending_web/components/layouts.ex:183
 #, elixir-autogen, elixir-format
 msgid "Use these shortcuts in this browser"
 msgstr ""
@@ -4702,4 +4699,20 @@ msgstr ""
 #: lib/spending_web/components/layouts.ex:149
 #, elixir-autogen, elixir-format
 msgid "Where the page has it"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:50
+#: lib/spending_web/components/layouts.ex:145
+#, elixir-autogen, elixir-format
+msgid "Sync all banks"
+msgstr ""
+
+#: lib/spending_web/live/reports_live.ex:201
+#, elixir-autogen, elixir-format
+msgid "The PDF has only the letters of Latin alphabets, and shows empty boxes for others. The CSV files have them all."
+msgstr ""
+
+#: lib/spending_web/live/year_in_review_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "The PDF has only the letters of Latin alphabets, and shows empty boxes for others. The full report has CSV files with them all."
 msgstr ""

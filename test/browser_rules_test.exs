@@ -30,7 +30,8 @@ defmodule Spending.BrowserRulesTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("Categories")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "Categories")
     |> assert_live()
     |> click_link("Your Rules")
     |> assert_has("p", text: "no Rules yet")

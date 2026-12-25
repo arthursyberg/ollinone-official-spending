@@ -12,6 +12,8 @@ The Overview in [light](look/overview-light.png) and [dark](look/overview-dark.p
 - Color never carries meaning alone. "Over" is also written in words.
 - Text on any of the seven Category colors uses `cink`. Every text and background pair used here reaches 4.5:1 in both modes; keep it so.
 - Dark mode is its own palette (cobalt page, white outlines), not an inversion. It follows the browser, and the User can switch it.
+- The navigation has Overview, Transactions, Budgets, Bills, Goals, Forecast, Net Worth and Reports, then icons for sync, search, dark mode, keyboard shortcuts and Settings. What belongs to one of them, such as To Review and Categories to Transactions, is a line of links under it, with the current one underlined.
+- The longest names and amounts take more lines rather than leave their panel.
 - Motion is short and stops when the browser asks for reduced motion.
 
 ## Type

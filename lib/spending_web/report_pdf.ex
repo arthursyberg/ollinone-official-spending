@@ -5,12 +5,14 @@ defmodule SpendingWeb.ReportPDF do
   README there). A Category has its color and icon, as everywhere.
 
   Texts are written as numbers of glyphs, so nothing a bank says can become a command in
-  the file. What the fonts have no glyph for shows as an empty box.
+  the file. The fonts have the letters of Latin alphabets only. A name in others shows as
+  empty boxes, which `boxes?/1` knows, for pages to say. Dates and amounts are then
+  written as in English.
   """
   use Gettext, backend: SpendingWeb.Gettext
   import SpendingWeb.Components, only: [month: 1]
   alias Mudbrick.ContentStream
-  alias Spending.{Account, Accounts, Category, Money, Report, TimeZone}
+  alias Spending.{Account, Accounts, Category, Locale, Money, Report, TimeZone}
   alias SpendingWeb.{CategoryIcons, Components, Net, PathData}
 
   # US Letter, in points
@@ -26,6 +28,13 @@ defmodule SpendingWeb.ReportPDF do
   @external_resource "priv/fonts/archivo-regular.ttf"
   @external_resource "priv/fonts/archivo-bold.ttf"
   @external_resource "assets/css/app.css"
+
+  # The letters that both have
+  @letters [@regular, @bold]
+           |> Enum.map(fn font ->
+             font |> Mudbrick.OpenType.parse() |> Map.fetch!(:cmap) |> Map.keys() |> MapSet.new()
+           end)
+           |> Enum.reduce(&MapSet.intersection/2)
 
   # The colors of docs/look.md, in light mode, from where they are written down
   @colors ~r/--([a-z0-9]+): (?:light-dark\()?#(..)(..)(..)/
@@ -49,6 +58,39 @@ defmodule SpendingWeb.ReportPDF do
   @doc "The file. `address` is a `SpendingWeb.ReportAddress`, and `reports` are from `Spending.Report`."
   @spec render(Spending.User.t(), map, [Report.t()]) :: iodata
   def render(user, address, reports) do
+    locale = Locale.current()
+    if not writes?(reports), do: Locale.put("en")
+    file = draw_all(user, address, reports)
+    Locale.put(locale)
+    file
+  end
+
+  @doc "Whether the file shows a name in those reports without some of its letters."
+  @spec boxes?([Report.t()]) :: boolean
+  def boxes?(reports) do
+    names =
+      for report <- reports, row <- report.merchants ++ report.categories do
+        case row do
+          %{name: "" <> name} -> name
+          %{category: %Category{} = category} -> Category.name(category)
+          _ -> ""
+        end
+      end
+
+    not Enum.all?(names, &shows?/1)
+  end
+
+  # Whether the User's own dates and amounts can be shown
+  defp writes?(reports) do
+    days = for month <- 1..12, do: Date.new!(2026, month, 28)
+    dates = Enum.flat_map(days, &[Locale.day(&1), Locale.short_day(&1), Locale.month(&1)])
+    amounts = for r <- reports, do: Money.format(Decimal.new("-1234567890.12"), r.currency)
+    Enum.all?(dates ++ amounts, &shows?/1)
+  end
+
+  defp shows?(text), do: text |> clean() |> to_charlist() |> Enum.all?(&(&1 in @letters))
+
+  defp draw_all(user, address, reports) do
     about = about(user, address)
     title = gettext("Report")
 
@@ -286,8 +328,14 @@ defmodule SpendingWeb.ReportPDF do
     if text == "", do: page, else: %{page | on: Mudbrick.text(page.on, text, opts)}
   end
 
-  # On one line
-  defp clean(text), do: String.replace(text, ~r/[\p{Cc}\x{2028}\x{2029}]+/u, " ")
+  # On one line, without marks that say which way to read, and with the only narrow space
+  # there is
+  defp clean(text) do
+    text
+    |> String.replace(~r/[\p{Cc}\x{2028}\x{2029}]+/u, " ")
+    |> String.replace(~r/\p{Cf}+/u, "")
+    |> String.replace("\u202F", "\u00A0")
+  end
 
   defp fit(page, text, font, size, width) do
     text = clean(text)

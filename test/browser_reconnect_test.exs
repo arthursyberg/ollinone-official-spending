@@ -55,7 +55,8 @@ defmodule Spending.BrowserReconnectTest do
     again.()
 
     page
-    |> click("nav a[href='/review']")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "To Review")
     |> assert_has("#accounts a", count: 1)
     |> click("#accounts a")
     |> assert_has(".review", text: "you had here before")

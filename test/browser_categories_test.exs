@@ -23,7 +23,8 @@ defmodule Spending.BrowserCategoriesTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("Categories")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "Categories")
     |> assert_has("#categories .category", text: "Coffee")
     |> assert_live()
     |> click_button("Hide Pets")
@@ -40,7 +41,7 @@ defmodule Spending.BrowserCategoriesTest do
     |> click_button("Add")
     |> assert_has("#categories .category", text: "Sailing")
     |> assert_live()
-    |> click_link("nav a", "Transactions")
+    |> click_link("header nav a", "Transactions")
     |> assert_has("#transactions .category", text: "Groceries")
     |> screen("transactions-categories", mode)
     |> click_link("Rope")
@@ -49,7 +50,8 @@ defmodule Spending.BrowserCategoriesTest do
     |> screen("transaction-form-category", mode)
     |> click_button("Save")
     |> assert_has("#transactions .category", text: "Sailing")
-    |> click_link("Categories")
+    |> click_link("header nav a", "Transactions")
+    |> click_link(".within a", "Categories")
     |> assert_live()
     |> click_link("Change Sailing")
     |> assert_live()
@@ -60,7 +62,7 @@ defmodule Spending.BrowserCategoriesTest do
     |> click_button("Delete")
     |> assert_has("#categories")
     |> refute_has("#categories .category", text: "Sailing")
-    |> click_link("nav a", "Transactions")
+    |> click_link("header nav a", "Transactions")
     |> assert_has("#transactions .category", text: "Travel")
   end
 

@@ -37,7 +37,7 @@ defmodule Spending.BrowserSearchTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("nav a", "Transactions")
+    |> click_link("header nav a", "Transactions")
     |> assert_has("#transactions li", count: 3)
     |> screen("search", mode)
     # As it is typed, and the field keeps the focus

@@ -30,8 +30,8 @@ document.addEventListener("click", event => {
     list().querySelector("input").checked = !localStorage.getItem(off)
     list().showModal()
   }
-  // Beside it, which is on the dialog itself
-  if (event.target === list()) list().close()
+  // Its button, or beside it, which is on the dialog itself
+  if (event.target === list() || event.target.closest("#shortcuts [data-close]")) list().close()
 })
 
 document.addEventListener("change", event => {

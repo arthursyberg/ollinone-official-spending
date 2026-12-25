@@ -47,7 +47,7 @@ defmodule SpendingWeb.Layouts do
       <div class="tools">
         <.icon_button
           icon="sync"
-          label={gettext("Sync now")}
+          label={gettext("Sync all banks")}
           phx-click="sync_all"
           data-shortcut="s"
         />
@@ -142,7 +142,7 @@ defmodule SpendingWeb.Layouts do
         {gettext("Anywhere"),
          [
            {"f", gettext("Search")},
-           {"s", gettext("Sync now")},
+           {"s", gettext("Sync all banks")},
            {"d", gettext("Switch light and dark")},
            {"?", gettext("Show these shortcuts")}
          ]},
@@ -164,26 +164,24 @@ defmodule SpendingWeb.Layouts do
       aria-labelledby="shortcuts-title"
       phx-mounted={JS.ignore_attributes("open")}
     >
-      <form method="dialog">
-        <header>
-          <h2 id="shortcuts-title">{gettext("Keyboard shortcuts")}</h2>
-          <.button type="submit" autofocus>{gettext("Close")}</.button>
-        </header>
-        <div class="groups">
-          <section :for={{title, keys} <- @groups}>
-            <h3>{title}</h3>
-            <dl>
-              <div :for={{key, what} <- keys}>
-                <dt><kbd>{key}</kbd></dt>
-                <dd>{what}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-        <label class="use">
-          <input type="checkbox" data-use-shortcuts />{gettext("Use these shortcuts in this browser")}
-        </label>
-      </form>
+      <header>
+        <h2 id="shortcuts-title">{gettext("Keyboard shortcuts")}</h2>
+        <.button data-close autofocus>{gettext("Close")}</.button>
+      </header>
+      <div class="groups">
+        <section :for={{title, keys} <- @groups}>
+          <h3>{title}</h3>
+          <dl>
+            <div :for={{key, what} <- keys}>
+              <dt><kbd>{key}</kbd></dt>
+              <dd>{what}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+      <label class="use">
+        <input type="checkbox" data-use-shortcuts />{gettext("Use these shortcuts in this browser")}
+      </label>
     </dialog>
     """
   end

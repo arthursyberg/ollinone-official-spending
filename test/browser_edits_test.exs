@@ -35,7 +35,7 @@ defmodule Spending.BrowserEditsTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("nav a", "Transactions")
+    |> click_link("header nav a", "Transactions")
     |> assert_live()
     |> click("#transactions li:first-child a")
     |> assert_has("#bank", text: "SQ *BAKERY 1234")

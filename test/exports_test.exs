@@ -205,6 +205,20 @@ defmodule Spending.ExportsTest do
     assert length(String.split(pdf, "%%EOF")) == 2
   end
 
+  test "a PDF shows amounts and dates in letters it has, and pages say if it lacks some", ctx do
+    in_language = &put_req_header(ctx.conn, "accept-language", &1)
+    pdf = &(&1 |> in_language.() |> file("/reports.pdf") |> PDFText.read())
+    # The narrow space between the thousands isn't in the fonts.
+    assert pdf.("fr") =~ "4\u00A0000,00"
+    assert pdf.("de") =~ "4.000,00"
+    assert pdf.("ru") =~ "Jul 1, 2025"
+
+    pages = ["/reports", "/year-in-review"]
+    for path <- pages, do: refute(shown(ctx.conn, path) =~ "empty boxes")
+    add(ctx.conn, ctx.card, "Пекарня", "3", "2026-06-12")
+    for path <- pages, do: assert(shown(ctx.conn, path) =~ "shows empty boxes for others")
+  end
+
   test "a shared Account is exported as its viewer sees it", ctx do
     ben = sign_in(ctx.app, "ben")
     share(ctx.conn, ctx.card, "ben")
