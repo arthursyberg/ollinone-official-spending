@@ -16,6 +16,7 @@ defmodule Spending.Duplicates do
     Edits,
     Hiding,
     PossibleDuplicate,
+    Recurring,
     Refunds,
     Repo,
     Split,
@@ -143,6 +144,7 @@ defmodule Spending.Duplicates do
     add_work(gone_id, came_id)
     Refunds.move(came_id, gone_id)
     Transfers.move(came_id, gone_id)
+    Recurring.move(came_id, gone_id)
     said = Repo.one!(from t in Transaction, where: t.id == ^came_id, select: map(t, @said))
     # Its id at the bank can be used again only once it is gone.
     Repo.delete_all(from t in Transaction, where: t.id == ^came_id)

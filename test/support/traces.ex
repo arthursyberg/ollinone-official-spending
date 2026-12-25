@@ -31,7 +31,11 @@ defmodule SpendingWeb.Traces do
   @endpoint SpendingWeb.Endpoint
 
   # Pages for an id, by how the paths begin that have the ids
-  @with_id %{"/accounts/" => :account, "/transactions/" => :transaction}
+  @with_id %{
+    "/accounts/" => :account,
+    "/transactions/" => :transaction,
+    "/bills/" => :transaction
+  }
 
   # These have only what the User added themself, and raise NotFound for all else.
   @own ~w(/connections/:id/disconnect /goals/:id /possessions/:id /rules/:id /categories/:id /categories/:id/delete)

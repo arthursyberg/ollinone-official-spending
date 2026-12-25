@@ -432,6 +432,9 @@ defmodule SpendingWeb.Components do
   defp paths(%{name: "bank"} = assigns),
     do: ~H|<path d="M3 9l9-5 9 5zM5 9v9M12 9v9M19 9v9M3 20h18" />|
 
+  defp paths(%{name: "calendar"} = assigns),
+    do: ~H|<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />|
+
   defp paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
 
   defp paths(assigns), do: SpendingWeb.CategoryIcons.paths(assigns)

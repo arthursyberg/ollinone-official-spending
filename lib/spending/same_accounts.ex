@@ -28,6 +28,7 @@ defmodule Spending.SameAccounts do
     Holding,
     Matching,
     Recognizing,
+    Recurring,
     Repo,
     Rule,
     SavedFilter,
@@ -347,6 +348,7 @@ defmodule Spending.SameAccounts do
     end
 
     Goals.move_account(account.id, earlier.id)
+    Recurring.move_account(account.id, earlier.id)
 
     if feeds do
       Balance.move(account.id, earlier.id)
