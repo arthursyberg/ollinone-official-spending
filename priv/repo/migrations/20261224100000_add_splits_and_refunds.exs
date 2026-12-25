@@ -41,6 +41,11 @@ defmodule Spending.Repo.Migrations.AddSplitsAndRefunds do
     create index(:transactions, [:guessed_refund_of_id])
     create index(:transaction_edits, [:refund_of_id])
 
+    # For finding the purchases at the shop of each refund, after every change
+    create index(:transactions, [:account_id, "lower(COALESCE(merchant, description))", :date],
+             name: :transactions_shop_index
+           )
+
     # Which refund pays back which purchase, as it counts now. A purchase that its User
     # said is the same as another is that one, and one that the bank dropped is none.
     execute(
