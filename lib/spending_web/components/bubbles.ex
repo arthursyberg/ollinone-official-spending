@@ -46,35 +46,36 @@ defmodule SpendingWeb.Bubbles do
       <.link
         :for={b <- @bubbles}
         navigate={b.path}
-        aria-label={b.name <> " " <> b.exact}
         class={b.small && "small"}
       >
-        <title>{b.name <> " " <> b.exact}</title>
-        <circle class="shade" cx={b.x + 5} cy={b.y + 5} r={b.r} />
-        <circle class="bubble" cx={b.x} cy={b.y} r={b.r} style={"fill: var(--#{b.color})"} />
-        <g
-          :if={!b.small}
-          class={["sign", b.color == "track" && "plain"]}
-          transform={"translate(#{r1(b.x - b.icon_size / 2)} #{r1(b.y - b.r * 0.57)}) scale(#{Float.round(b.icon_size / 24, 3)})"}
-        >
-          <SpendingWeb.CategoryIcons.paths name={b.icon} />
+        <title>{b.label}</title>
+        <g aria-hidden="true">
+          <circle class="shade" cx={b.x + 5} cy={b.y + 5} r={b.r} />
+          <circle class="bubble" cx={b.x} cy={b.y} r={b.r} style={"fill: var(--#{b.color})"} />
+          <g
+            :if={!b.small}
+            class={["sign", b.color == "track" && "plain"]}
+            transform={"translate(#{r1(b.x - b.icon_size / 2)} #{r1(b.y - b.r * 0.57)}) scale(#{Float.round(b.icon_size / 24, 3)})"}
+          >
+            <SpendingWeb.CategoryIcons.paths name={b.icon} />
+          </g>
+          <text
+            class={["name", b.color == "track" && "plain"]}
+            x={b.x}
+            y={b.name_y}
+            font-size={b.name_size}
+          >
+            {b.short}
+          </text>
+          <text
+            class={["value", b.color == "track" && "plain"]}
+            x={b.x}
+            y={b.value_y}
+            font-size={b.value_size}
+          >
+            {b.amount}
+          </text>
         </g>
-        <text
-          class={["name", b.color == "track" && "plain"]}
-          x={b.x}
-          y={b.name_y}
-          font-size={b.name_size}
-        >
-          {b.short}
-        </text>
-        <text
-          class={["value", b.color == "track" && "plain"]}
-          x={b.x}
-          y={b.value_y}
-          font-size={b.value_size}
-        >
-          {b.amount}
-        </text>
       </.link>
     </svg>
     """
@@ -103,7 +104,6 @@ defmodule SpendingWeb.Bubbles do
       y: r1(y),
       r: r1(r),
       small: small,
-      name: name,
       short: shorten(name, trunc(room * 0.88 / (name_size * 0.55))),
       icon: icon,
       color: color,
@@ -113,9 +113,18 @@ defmodule SpendingWeb.Bubbles do
       name_y: r1(name_y),
       value_y: r1(name_y + if(small, do: 18, else: value_size + 4)),
       amount: text,
-      exact: Money.format(amount, currency),
+      label: label(name, text, amount, currency),
       path: behind(categories, selection)
     }
+  end
+
+  # As it is drawn, for who says it aloud to open it, and exactly if that is something else
+  defp label(name, text, amount, currency) do
+    exact = Money.format(amount, currency)
+
+    if exact == text or Decimal.integer?(amount),
+      do: "#{name} #{text}",
+      else: "#{name} #{text} (#{exact})"
   end
 
   # What came in without a Category pays back nothing, so it isn't taken off what went out.
@@ -152,7 +161,7 @@ defmodule SpendingWeb.Bubbles do
     end
 
     Enum.find_value(min(length(all), @bubbles)..1//-1, fn n ->
-      {items, rest} = Enum.split(all, if(length(all) > n, do: n - 1, else: n))
+      {items, rest} = split(all, n)
 
       items =
         if rest == [],
@@ -165,6 +174,15 @@ defmodule SpendingWeb.Bubbles do
       if Enum.all?(Enum.drop(placed, -1), fn {_, _, r} -> r >= @smallest end),
         do: Enum.zip(items, placed)
     end)
+  end
+
+  # The Category that is called Other goes with the rest, as there can't be two.
+  defp split(all, n) when length(all) <= n, do: {all, []}
+
+  defp split(all, n) do
+    {items, rest} = Enum.split(all, n - 1)
+    {others, items} = Enum.split_with(items, &match?({[%{key: "other"}], _}, &1))
+    {items, others ++ rest}
   end
 
   defp sum(items), do: items |> Enum.map(&elem(&1, 1)) |> Enum.reduce(&Decimal.add/2)

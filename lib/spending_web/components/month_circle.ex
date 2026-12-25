@@ -12,8 +12,8 @@ defmodule SpendingWeb.MonthCircle do
   # and the shortest and longest there are
   @inner 158
   @even 54
-  @least 7
-  @most 116
+  @least 7.0
+  @most 116.0
 
   attr :plan, LeftToSpendPlan, required: true
   attr :bills, :list, required: true, doc: "from `Spending.Recurring.list/1`"
@@ -50,24 +50,20 @@ defmodule SpendingWeb.MonthCircle do
         <circle class="shade" cx="306" cy="306" r="146" />
         <circle class="disc" cx="300" cy="300" r="146" />
         <circle :if={@limit} class="dotted" cx="300" cy="300" r={@dotted} />
-        <.link
-          :for={day <- @days}
-          navigate={day.path}
-          class="day"
-          tabindex="-1"
-          transform={"rotate(#{day.angle} 300 300)"}
-        >
-          <title>{day.title}</title>
-          <rect class="target" x="286" y="26" width="28" height="118" />
-          <rect
-            class={["bar", day.kind]}
-            x="289.5"
-            y={300 - 158 - day.length}
-            width="21"
-            height={day.length}
-            rx="3"
-          />
-        </.link>
+        <g :for={day <- @days} transform={"rotate(#{day.angle} 300 300)"}>
+          <.link navigate={day.path} class="day" tabindex="-1">
+            <title>{day.title}</title>
+            <rect class="target" x="286" y="26" width="28" height="118" />
+            <rect
+              class={["spent", day.kind]}
+              x="289.5"
+              y={142 - day.length}
+              width="21"
+              height={day.length}
+              rx="3"
+            />
+          </.link>
+        </g>
         <text :for={day <- @days} :if={day.cut} class="cut" x={day.cut.x} y={day.cut.y}>
           {day.cut.text}
         </text>
@@ -138,10 +134,11 @@ defmodule SpendingWeb.MonthCircle do
           <tr :for={day <- @days} data-day={day.day} class={day.kind}>
             <th scope="row">{short(day.day)}</th>
             <td>
-              <.link :if={day.kind != "fut"} navigate={day.path}>
-                <.amount value={day.amount} currency={@plan.currency} />
-              </.link>
-              <span :if={day.kind == "over"}>{gettext("over")}</span>
+              <.link :if={day.kind != "fut"} navigate={day.path}><.amount
+                value={day.amount}
+                currency={@plan.currency}
+              /></.link>
+              <span :if={day.kind == "over"} class="is-over">{gettext("over")}</span>
               <span :if={day.kind == "fut"}>{gettext("still to come")}</span>
             </td>
             <td>

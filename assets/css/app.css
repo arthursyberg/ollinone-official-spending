@@ -1930,7 +1930,18 @@ form + [role="status"]:not(:empty) {
 
 /* The circle takes the height it needs, and what goes to its side the rest. */
 .overview-row.wide #where {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+}
+
+#where .bubbles {
+  margin: auto;
+}
+
+/* Unless its sum or its days are open, which are long. */
+.overview-row.wide:has(.days[open], #left[aria-expanded="true"]) {
+  align-items: start;
 }
 
 .column > section > header {
@@ -1992,12 +2003,12 @@ form + [role="status"]:not(:empty) {
   fill: transparent;
 }
 
-.month-circle .bar {
+.month-circle .spent {
   stroke: var(--ink);
   stroke-width: 2.5;
 }
 
-.month-circle .day:hover .bar {
+.month-circle .day:hover .spent {
   stroke-width: 4.5;
 }
 
@@ -2359,4 +2370,10 @@ form + [role="status"]:not(:empty) {
 .arrange .drop-here {
   background: var(--acc);
   color: var(--on);
+}
+
+.days .is-over {
+  margin-left: 6px;
+  color: var(--bad);
+  font-weight: 700;
 }

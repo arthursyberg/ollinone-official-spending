@@ -135,8 +135,8 @@ defmodule SpendingWeb.OverviewLive do
     %{selection: %{period: month} = selection, totals: totals} = socket.assigns.net
     left = LeftToSpend.list(user, month, accounts, plans, totals)
 
-    currencies =
-      Enum.uniq(Enum.map(left, & &1.currency) ++ Enum.map(totals, & &1.currency))
+    counted = for account <- accounts, account.counted, do: account.currency
+    currencies = Enum.uniq(counted ++ Enum.map(left, & &1.currency))
 
     currency =
       if params["currency"] in currencies, do: params["currency"], else: List.first(currencies)
