@@ -137,7 +137,7 @@ defmodule SpendingWeb.TransactionFormLive do
           currency={@transaction.account.currency}
           signed
         />
-        <p>{day(@transaction.date)}, {@transaction.account.name}</p>
+        <p>{day(@transaction.date)}, {Account.name(@transaction.account)}</p>
         <p :if={@transaction.pending}>{gettext("Pending: your bank hasn't settled it yet.")}</p>
         <p>{gettext("This can't be changed.")}</p>
       </.panel>
@@ -148,7 +148,7 @@ defmodule SpendingWeb.TransactionFormLive do
   def render(assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
-      <.panel title={@transaction.account.name} class="form">
+      <.panel title={Account.name(@transaction.account)} class="form">
         <.form for={@form} phx-change="change" phx-submit="save">
           <.input
             field={@form[:description]}

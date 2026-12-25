@@ -125,13 +125,13 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
-#: lib/spending_web/live/account_form_live.ex:46
+#: lib/spending_web/live/account_form_live.ex:52
 #: lib/spending_web/live/category_form_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:35
+#: lib/spending_web/live/account_live.ex:82
 #: lib/spending_web/live/transaction_form_live.ex:16
 #, elixir-autogen, elixir-format
 msgid "Add a Transaction"
@@ -160,7 +160,8 @@ msgstr ""
 msgid "An Account you keep by hand"
 msgstr ""
 
-#: lib/spending_web/live/account_form_live.ex:47
+#: lib/spending_web/live/account_choices_live.ex:67
+#: lib/spending_web/live/account_form_live.ex:53
 #: lib/spending_web/live/category_delete_live.ex:53
 #: lib/spending_web/live/category_form_live.ex:79
 #: lib/spending_web/live/transaction_form_live.ex:183
@@ -178,7 +179,8 @@ msgstr ""
 msgid "Check the year"
 msgstr ""
 
-#: lib/spending/account.ex:47
+#: lib/spending/account.ex:114
+#: lib/spending/account.ex:138
 #: lib/spending/categories.ex:104
 #: lib/spending/edits.ex:106
 #: lib/spending/transaction_edit.ex:35
@@ -186,7 +188,7 @@ msgstr ""
 msgid "Choose one from the list"
 msgstr ""
 
-#: lib/spending_web/live/account_form_live.ex:36
+#: lib/spending_web/live/account_form_live.ex:42
 #, elixir-autogen, elixir-format
 msgid "Currency"
 msgstr ""
@@ -208,7 +210,8 @@ msgstr ""
 msgid "Delete this Transaction? This can't be undone."
 msgstr ""
 
-#: lib/spending/account.ex:44
+#: lib/spending/account.ex:118
+#: lib/spending/account.ex:135
 #: lib/spending/category.ex:46
 #: lib/spending/category.ex:56
 #: lib/spending/transaction.ex:55
@@ -221,11 +224,12 @@ msgstr ""
 msgid "In"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:24
+#: lib/spending_web/live/account_live.ex:35
 #, elixir-autogen, elixir-format
 msgid "Kept by hand"
 msgstr ""
 
+#: lib/spending_web/live/account_choices_live.ex:45
 #: lib/spending_web/live/account_form_live.ex:32
 #: lib/spending_web/live/category_form_live.ex:58
 #: lib/spending_web/live/transaction_form_live.ex:108
@@ -238,6 +242,7 @@ msgstr ""
 msgid "Out"
 msgstr ""
 
+#: lib/spending_web/live/account_choices_live.ex:66
 #: lib/spending_web/live/category_form_live.ex:78
 #: lib/spending_web/live/transaction_form_live.ex:127
 #: lib/spending_web/live/transaction_form_live.ex:182
@@ -245,12 +250,12 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:220
+#: lib/spending_web/components.ex:281
 #, elixir-autogen, elixir-format
 msgid "Show more"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:43
+#: lib/spending_web/live/account_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "There are none yet."
 msgstr ""
@@ -260,7 +265,9 @@ msgstr ""
 msgid "There are none yet. Open an Account to add one."
 msgstr ""
 
-#: lib/spending/account.ex:45
+#: lib/spending/account.ex:119
+#: lib/spending/account.ex:120
+#: lib/spending/account.ex:136
 #: lib/spending/category.ex:49
 #: lib/spending/transaction.ex:56
 #: lib/spending/transaction_edit.ex:77
@@ -269,14 +276,14 @@ msgid "This is too long"
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:40
-#: lib/spending_web/live/account_live.ex:29
+#: lib/spending_web/live/account_live.ex:76
 #: lib/spending_web/live/transactions_live.ex:8
 #: lib/spending_web/live/transactions_live.ex:19
 #, elixir-autogen, elixir-format
 msgid "Transactions"
 msgstr ""
 
-#: lib/spending_web/live/account_form_live.ex:41
+#: lib/spending_web/live/account_form_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "What is in it now (below zero if you owe it)"
 msgstr ""
@@ -387,6 +394,7 @@ msgstr ""
 msgid "Category"
 msgstr ""
 
+#: lib/spending_web/live/account_live.ex:32
 #: lib/spending_web/live/categories_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Change"
@@ -986,7 +994,7 @@ msgstr ""
 msgid "Connecting"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:24
+#: lib/spending_web/live/account_live.ex:35
 #, elixir-autogen, elixir-format
 msgid "From SimpleFIN"
 msgstr ""
@@ -1001,7 +1009,7 @@ msgstr ""
 msgid "Make a new setup token, and copy all of it."
 msgstr ""
 
-#: lib/spending/simplefin.ex:296
+#: lib/spending/simplefin.ex:298
 #, elixir-autogen, elixir-format
 msgid "No description"
 msgstr ""
@@ -1056,7 +1064,7 @@ msgstr ""
 msgid "SimpleFIN refused this token: someone else may have used it before you. If you haven't used it yourself, disable it at SimpleFIN to protect your bank data. Then get a new one."
 msgstr ""
 
-#: lib/spending/simplefin.ex:314
+#: lib/spending/simplefin.ex:316
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN reports a problem."
 msgstr ""
@@ -1071,7 +1079,7 @@ msgstr ""
 msgid "SimpleFIN says: %{message}"
 msgstr ""
 
-#: lib/spending/simplefin.ex:277
+#: lib/spending/simplefin.ex:279
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN sent something about %{account} that Spending can't read."
 msgstr ""
@@ -1091,7 +1099,7 @@ msgstr ""
 msgid "This isn't a SimpleFIN setup token. Copy the whole token and paste it again."
 msgstr ""
 
-#: lib/spending/simplefin.ex:259
+#: lib/spending/simplefin.ex:260
 #, elixir-autogen, elixir-format
 msgid "Unnamed Account"
 msgstr ""
@@ -1101,7 +1109,7 @@ msgstr ""
 msgid "You have already connected with this token, and each works only once. Get a new one to connect again."
 msgstr ""
 
-#: lib/spending/simplefin.ex:278
+#: lib/spending/simplefin.ex:280
 #, elixir-autogen, elixir-format
 msgid "an Account"
 msgstr ""
@@ -1109,6 +1117,97 @@ msgstr ""
 #: lib/spending_web/live/connections_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "and sign in, or make an account there."
+msgstr ""
+
+#: lib/spending_web/components.ex:188
+#, elixir-autogen, elixir-format
+msgid "Cash or something else"
+msgstr ""
+
+#: lib/spending_web/live/account_choices_live.ex:14
+#, elixir-autogen, elixir-format
+msgid "Change an Account"
+msgstr ""
+
+#: lib/spending_web/components.ex:183
+#, elixir-autogen, elixir-format
+msgid "Checking"
+msgstr ""
+
+#: lib/spending_web/components.ex:185
+#, elixir-autogen, elixir-format
+msgid "Credit card"
+msgstr ""
+
+#: lib/spending_web/live/account_choices_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "Group, if you want one"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:72
+#, elixir-autogen, elixir-format
+msgid "I don't owe it"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "I owe it"
+msgstr ""
+
+#: lib/spending_web/components.ex:211
+#, elixir-autogen, elixir-format
+msgid "In no group"
+msgstr ""
+
+#: lib/spending_web/components.ex:187
+#, elixir-autogen, elixir-format
+msgid "Investment"
+msgstr ""
+
+#: lib/spending_web/live/account_choices_live.ex:52
+#: lib/spending_web/live/account_form_live.ex:36
+#, elixir-autogen, elixir-format
+msgid "Kind"
+msgstr ""
+
+#: lib/spending_web/components.ex:186
+#, elixir-autogen, elixir-format
+msgid "Loan"
+msgstr ""
+
+#: lib/spending_web/components.ex:184
+#, elixir-autogen, elixir-format
+msgid "Savings"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "Spending isn't sure what kind of Account this is. Choose Change to say so."
+msgstr ""
+
+#: lib/spending_web/components.ex:196
+#, elixir-autogen, elixir-format
+msgid "To Review"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:49
+#, elixir-autogen, elixir-format
+msgid "Your bank calls it %{name}"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "Your bank doesn't say whether you owe this or it is in credit. Which is it?"
+msgstr ""
+
+#: lib/spending_web/components.ex:176
+#, elixir-autogen, elixir-format
+msgid "in credit"
+msgstr ""
+
+#: lib/spending_web/components.ex:176
+#, elixir-autogen, elixir-format
+msgid "owed"
 msgstr ""
 
 #: lib/spending_web/live/transactions_component.ex:42
@@ -1170,7 +1269,7 @@ msgstr ""
 msgid "Only this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:197
+#: lib/spending_web/components.ex:258
 #, elixir-autogen, elixir-format
 msgid "Select %{name}"
 msgstr ""
