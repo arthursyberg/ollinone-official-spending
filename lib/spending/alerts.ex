@@ -11,7 +11,9 @@ defmodule Spending.Alerts do
 
   As every problem comes from `Spending.Access`, nothing that is Hidden or Private to
   somebody else causes one. Only Accounts that the User counts as their own do, and a low
-  balance only in one that is theirs: a Shared Account's has what is Hidden in it.
+  balance only in one that is theirs: a Shared Account's has what is Hidden in it. A Budget
+  that is shared with them causes one only if they can see every Account it covers, as it
+  would tell of a purchase in the others when it is made.
 
   A new kind needs a place in `Spending.Alert`'s list, a `find/3` here, and its words in
   `SpendingWeb.Alerts`. It is on until its User turns it off. A `find/3` gives
@@ -125,12 +127,15 @@ defmodule Spending.Alerts do
         do: {forecast.account.id, [], %{forecast: forecast}}
   end
 
-  defp find(:budget, user, %{settings: %{budget_percent: percent}}) do
-    for plan <- Budgets.list(user),
+  defp find(:budget, user, %{settings: %{budget_percent: percent}} = now) do
+    seen = Enum.map(now.accounts, & &1.id)
+
+    for %{budget: budget} = plan <- Budgets.list(user),
+        budget.shared_by == nil or Enum.all?(budget.accounts, &(&1.account_id in seen)),
         line <- plan.lines,
         Decimal.positive?(line.spent),
         not Decimal.lt?(Decimal.mult(line.spent, 100), Decimal.mult(line.limit, percent)) do
-      {"#{plan.budget.id}:#{line.category.id}:#{plan.month.first}", [], %{plan: plan, line: line}}
+      {"#{budget.id}:#{line.category.id}:#{plan.month.first}", [], %{plan: plan, line: line}}
     end
   end
 

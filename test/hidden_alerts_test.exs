@@ -2,7 +2,7 @@ defmodule Spending.HiddenAlertsTest do
   @moduledoc "Nothing that is Hidden, or Private to somebody else, causes an Alert."
   use SpendingWeb.HiddenCase, async: true
   import SpendingWeb.AlertCase
-  import SpendingWeb.BudgetCase, only: [add_budget: 3, add_budget: 4, share_budget: 3]
+  import SpendingWeb.BudgetCase, only: [add_budget: 3, add_budget: 4, limits: 1, share_budget: 3]
 
   test "a large purchase tells only who sees it, and no longer once it is Hidden", ctx do
     buy(ctx, "ZQX RING SHOP 0042", amount: "-900")
@@ -62,6 +62,26 @@ defmodule Spending.HiddenAlertsTest do
              "Bens plan: Gifts has $5.00 left of $100.00.",
              "Home (ana's): Gifts has $5.00 left of $100.00."
            ]
+  end
+
+  test "a shared Budget over an Account they can't see tells them nothing", ctx do
+    pot = add_account(ctx.conn, name: "Pot", starting_balance: "500")
+    checking = ctx.paths["Checking"]
+    path = add_budget(ctx.conn, [pot, checking], %{"Gifts" => "100"})
+    share_budget(ctx.conn, path, "ben")
+
+    fields = [description: "Jeweller", amount: "95", category: "Gifts", date: "2026-06-13"]
+    add_transaction(ctx.conn, pot, fields)
+    assert ["Home: Gifts has $5.00 left of $100.00."] = alerts(ctx.conn, "budget")
+    assert limits(ctx.ben)["Gifts"] == "$5.00 left, $95.00 of $100.00 spent"
+    assert alerts(ctx.ben) == []
+    refute has_element?(open(ctx.ben, "/"), "#alerts-strip")
+
+    # Once he sees every Account in it, it tells him too.
+    share(ctx.conn, pot, "ben")
+    assert ["Home (ana's): Gifts has $5.00 left of $100.00."] = alerts(ctx.ben, "budget")
+    stop_sharing(ctx.conn, pot)
+    assert alerts(ctx.ben) == []
   end
 
   test "bills are told by what each sees of them", ctx do

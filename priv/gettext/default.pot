@@ -1895,14 +1895,14 @@ msgstr ""
 msgid "Percent of part %{number}"
 msgstr ""
 
-#: lib/spending_web/live/rule_form_live.ex:262
+#: lib/spending_web/live/rule_form_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Save, and change this one"
 msgid_plural "Save, and change these %{count}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/rule_form_live.ex:265
+#: lib/spending_web/live/rule_form_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "Save, only for new Transactions"
 msgstr ""
