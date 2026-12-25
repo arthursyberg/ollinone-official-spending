@@ -12,11 +12,12 @@ Needs Erlang and Elixir as in `.tool-versions`, Docker running, and for browser 
 
 | What | Command |
 |---|---|
-| Everything CI checks except the image and package | `mix check` |
+| Everything CI checks except the image, package and seam 2 | `mix check` |
 | Seam 1 tests | `mix test`, or `mix test test/notices_test.exs`. `TEST_LOG=info` shows the App's log |
 | In two processes at once | `for p in 1 2; do MIX_TEST_PARTITION=$p mix test --partitions 2 & done; wait` (compile first) |
 | Image tests | `docker build --platform linux/amd64 -t ollinone-spending:test . && mix test --only image test/image`. `SPENDING_IMAGE` names another tag |
 | Package check | `scripts/check-package.sh`, with `-previous DIR` to check it as an update (needs Go) |
+| Seam 2: contract checks on a real Hub | `scripts/seam2.sh`, or `-run TestRestriction` for one (needs Go, Node and Docker Compose; under a minute once the images are built) |
 | New migration | `MIX_ENV=dev mix ecto.gen.migration NAME` |
 | After changing text in `gettext` | `mix gettext.extract` |
 | Browser tests only | `mix test test/browser_test.exs` (builds the assets itself) |
@@ -36,7 +37,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.
 - `apps/spending/`: the App Package. `Dockerfile`, `rel/`: the image.
-- `test/support/`: the seam 1 harness. `test/image/`: image tests.
+- `test/support/`: the seam 1 harness. `test/image/`: image tests. `test/seam2/`: the App Package on a real Hub, in Go with OllinOne's harness. It drives pages over HTTP as the browser does (`page_test.go`) and sets `SPENDING_TEST_ACCESS_TOKEN_SECONDS`, which no release may. The OllinOne commit is pinned in `scripts/seam2.sh`, `scripts/check-package.sh` and `test/seam2/go.mod`: raise them together.
 
 ## Screens
 

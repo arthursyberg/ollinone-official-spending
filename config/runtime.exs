@@ -16,6 +16,10 @@ if config_env() != :test do
   app_url = "OLLINONE_APP_URL" |> env.("http://localhost:#{port}") |> String.trim_trailing("/")
   secret = env.("OLLINONE_SECRET_MAIN", String.duplicate("0", 64))
 
+  # Set only in the image test/seam2 builds, never by the Hub or a release.
+  test_access_token_s =
+    if value = System.get_env("SPENDING_TEST_ACCESS_TOKEN_SECONDS"), do: String.to_integer(value)
+
   config :spending, Spending.Config,
     app_url: app_url,
     database_url:
@@ -29,7 +33,8 @@ if config_env() != :test do
         "http://localhost:1/oidc/.well-known/openid-configuration"
       ),
     notice_key: env.("OLLINONE_NOTICE_KEY", ""),
-    secret: secret
+    secret: secret,
+    test_access_token_s: test_access_token_s
 
   uri = URI.parse(app_url)
 

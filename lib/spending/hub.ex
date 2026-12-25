@@ -119,11 +119,13 @@ defmodule Spending.Hub do
   end
 
   defp tokens(%{id: %{claims: claims}} = token, asked_at) do
+    lifetime = Instance.current().config.test_access_token_s || token.access.expires || 0
+
     %{
       sub: claims["sub"],
       username: claims["preferred_username"] || claims["sub"],
       refresh_token: token.refresh.token,
-      access_expires_at: DateTime.add(asked_at, token.access.expires || 0)
+      access_expires_at: DateTime.add(asked_at, lifetime)
     }
   end
 
