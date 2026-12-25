@@ -265,7 +265,7 @@ defmodule Spending.UserDeletion do
         name = COALESCE(chosen_name, name), chosen_name = NULL,
         guessed_kind = COALESCE(chosen_kind, guessed_kind), chosen_kind = NULL, kind_unsure = false,
         "group" = NULL, interest_rate = NULL, monthly_payment = NULL, may_be = '{}', told_apart = false,
-        complete_until = NULL
+        complete_until = NULL, closed = false
       WHERE id = ANY ($1)
       """,
       [uuids]

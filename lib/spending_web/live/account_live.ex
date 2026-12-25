@@ -34,6 +34,16 @@ defmodule SpendingWeb.AccountLive do
     {:noreply, load(socket)}
   end
 
+  def handle_event("closed", %{"closed" => closed}, socket) do
+    Accounts.save_closed!(
+      socket.assigns.current_user,
+      socket.assigns.account.id,
+      closed == "true"
+    )
+
+    {:noreply, load(socket)}
+  end
+
   def handle_event("same", %{"id" => id}, socket) do
     case SameAccounts.same(socket.assigns.current_user, socket.assigns.account.id, id) do
       {:ok, account} -> {:noreply, push_navigate(socket, to: ~p"/accounts/#{account}")}

@@ -141,7 +141,8 @@ defmodule Spending.Alerts do
 
   defp find(:low, _user, now) do
     for account <- now.accounts,
-        account.shared_by == nil and Account.kind(account) in [:checking, :savings],
+        account.shared_by == nil and not account.closed and
+          Account.kind(account) in [:checking, :savings],
         limit = AlertSettings.amount(now.settings, :low, account.currency),
         Decimal.lt?(account.balance, limit),
         do: {account.id, [], %{account: account, limit: limit}}

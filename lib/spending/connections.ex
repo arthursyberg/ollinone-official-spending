@@ -40,7 +40,15 @@ defmodule Spending.Connections do
       |> Map.new()
 
     for connection <- connections,
-        do: %{connection | transaction_count: Map.get(counts, connection.id, 0)}
+        do:
+          %{connection | transaction_count: Map.get(counts, connection.id, 0)}
+          |> without_closed(connection.accounts)
+  end
+
+  # What SimpleFIN says about an Account that its User closed is no problem.
+  defp without_closed(connection, accounts) do
+    closed = for account <- accounts, account.closed, do: account.source_id
+    %{connection | errors: Enum.reject(connection.errors, &(&1["account_id"] in closed))}
   end
 
   @doc """
@@ -125,8 +133,10 @@ defmodule Spending.Connections do
   defdelegate possible_at(connection), to: Sync
 
   @doc "The User's Connection that feeds the Account, or nil if it has none or isn't theirs."
-  def feeding(user, %{simplefin_connection_id: "" <> id}),
-    do: user |> Access.connections() |> where([c], c.id == ^id) |> Repo.one()
+  def feeding(user, %{simplefin_connection_id: "" <> id} = account) do
+    connection = user |> Access.connections() |> where([c], c.id == ^id) |> Repo.one()
+    connection && without_closed(connection, [account])
+  end
 
   def feeding(_user, _account), do: nil
 

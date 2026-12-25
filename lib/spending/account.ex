@@ -45,6 +45,9 @@ defmodule Spending.Account do
     # When a sync last brought all there was, and up to when its history is in
     field :synced_at, :utc_datetime_usec
     field :complete_until, :utc_datetime_usec
+    # That its User closed it at the bank, so SimpleFIN needn't have it any more. It is
+    # no longer closed once SimpleFIN does.
+    field :closed, :boolean, default: false
     # What is guessed. `sign_evidence` is above zero if the bank reports money owed
     # as below zero, below if as above, and 0 if that can't be told yet.
     field :guessed_kind, Ecto.Enum, values: @kinds

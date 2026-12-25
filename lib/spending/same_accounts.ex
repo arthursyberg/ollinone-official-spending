@@ -88,7 +88,8 @@ defmodule Spending.SameAccounts do
         |> Ecto.Changeset.change(
           simplefin_connection_id: connection.id,
           source_id: source_id,
-          source_connection_id: nil
+          source_connection_id: nil,
+          closed: false
         )
         |> Repo.update!()
 
@@ -102,6 +103,9 @@ defmodule Spending.SameAccounts do
 
   defp takes_over?(%{id: id}, %{simplefin_connection_id: id} = account, here),
     do: account.source_id not in here
+
+  # Whoever has it now, as the other Connection no longer does.
+  defp takes_over?(_, %{closed: true}, _), do: true
 
   defp takes_over?(connection, account, _) do
     other = Repo.get!(Connection, account.simplefin_connection_id)
@@ -374,6 +378,7 @@ defmodule Spending.SameAccounts do
           simplefin_connection_id: account.simplefin_connection_id,
           source_id: account.source_id,
           source_connection_id: account.source_connection_id,
+          closed: false,
           name: account.name,
           institution: account.institution,
           reported_balance: account.reported_balance,

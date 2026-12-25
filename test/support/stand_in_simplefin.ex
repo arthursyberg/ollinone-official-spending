@@ -85,20 +85,30 @@ defmodule Spending.StandInSimpleFIN do
         Map.new(fields)
       )
 
-    account = %{fields: account, start: Decimal.new(start), reversed: reversed, transactions: []}
+    account = %{
+      fields: account,
+      start: Decimal.new(start),
+      reversed: reversed,
+      listed: true,
+      transactions: []
+    }
+
     update(sf, &%{&1 | accounts: &1.accounts ++ [{account.fields.id, account}]})
     account.fields.id
   end
 
   @doc "Replaces fields of a protocol Account, such as its `:holdings`."
-  def update_account(sf, id, fields) do
+  def update_account(sf, id, fields),
+    do: change_account(sf, id, &%{&1 | fields: Map.merge(&1.fields, Map.new(fields))})
+
+  @doc "Whether SimpleFIN lists the account. It leaves out one that was closed."
+  def list_account(sf, id, listed), do: change_account(sf, id, &%{&1 | listed: listed})
+
+  defp change_account(sf, id, fun) do
     update(sf, fn state ->
       accounts =
-        for {account_id, account} <- state.accounts do
-          if account_id == id,
-            do: {id, %{account | fields: Map.merge(account.fields, Map.new(fields))}},
-            else: {account_id, account}
-        end
+        for {account_id, account} <- state.accounts,
+            do: {account_id, if(account_id == id, do: fun.(account), else: account)}
 
       %{state | accounts: accounts}
     end)
@@ -417,7 +427,7 @@ defmodule Spending.StandInSimpleFIN do
           do: %{code: "con.auth", msg: message, conn_id: bank.conn_id}
 
     accounts =
-      for {_, account} <- state.accounts,
+      for {_, %{listed: true} = account} <- state.accounts,
           bank = Enum.find(banks, &(&1.conn_id == account.fields.conn_id)),
           do: protocol_account(state, account, bank, params)
 

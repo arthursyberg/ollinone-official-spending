@@ -7,7 +7,7 @@ defmodule Spending.Forecast do
 
   It is about the Accounts that the User counts as their own, without loans and
   investments: what comes and goes there doesn't say what they are worth. Nor is it about
-  one of a Deleted User, where nothing changes any more.
+  one that is closed or a Deleted User's, where nothing changes any more.
   """
   import Ecto.Query
 
@@ -39,7 +39,7 @@ defmodule Spending.Forecast do
     accounts =
       Enum.filter(
         accounts,
-        &(&1.counted and Account.kind(&1) in @kinds and not Account.frozen?(&1))
+        &(&1.counted and Account.kind(&1) in @kinds and not &1.closed and not Account.frozen?(&1))
       )
 
     ids = Enum.map(accounts, & &1.id)

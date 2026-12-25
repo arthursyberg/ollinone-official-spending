@@ -451,11 +451,12 @@ defmodule Spending.Sync do
   defp own_error(code, source_id, message),
     do: %{"code" => code, "message" => message, "account_id" => source_id}
 
+  # Of one that is closed nothing is expected, unless SimpleFIN has it after all.
   defp accounts(connection),
     do:
       Repo.all(
         from a in Account,
-          where: a.simplefin_connection_id == ^connection.id,
+          where: a.simplefin_connection_id == ^connection.id and not a.closed,
           order_by: [a.inserted_at, a.id]
       )
 
@@ -526,7 +527,8 @@ defmodule Spending.Sync do
                 source_connection_id:
                   fragment("COALESCE(EXCLUDED.source_connection_id, ?)", a.source_connection_id),
                 reported_balance: fragment("EXCLUDED.reported_balance"),
-                balance_at: fragment("EXCLUDED.balance_at")
+                balance_at: fragment("EXCLUDED.balance_at"),
+                closed: false
               ]
             ]
           ),

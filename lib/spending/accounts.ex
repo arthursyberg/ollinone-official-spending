@@ -74,6 +74,17 @@ defmodule Spending.Accounts do
     |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
+  @doc "The User says whether they closed it at the bank, so that nothing is expected of SimpleFIN."
+  def save_closed!(user, id, closed) do
+    account = Access.account!(user, id, :change)
+    if Account.manual?(account), do: raise(Access.Forbidden)
+
+    account
+    |> Ecto.Changeset.change(closed: closed)
+    |> Repo.update!()
+    |> tap(fn _ -> Updates.changed(user.id) end)
+  end
+
   @doc "The names of the User's groups."
   def groups(user) do
     from([account: a] in Access.accounts(user, :change),

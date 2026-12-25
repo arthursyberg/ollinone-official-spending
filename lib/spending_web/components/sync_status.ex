@@ -34,6 +34,7 @@ defmodule SpendingWeb.SyncStatus do
   @doc "What the last sync reported, each with what to do about it."
   attr :errors, :list, required: true
   attr :accounts, :list, required: true, doc: "to name the one an error is about"
+  attr :link, :boolean, default: true, doc: "to the page of an Account where its User can answer"
 
   def reported(assigns) do
     ~H"""
@@ -46,10 +47,20 @@ defmodule SpendingWeb.SyncStatus do
             {gettext("Open SimpleFIN in a new tab")}
           </.link>
         </p>
+        <p :if={account = @link && missing(error, @accounts)}>
+          {gettext("If you closed it at your bank, say so on its page:")}
+          <.link navigate={~p"/accounts/#{account}"}>{Account.name(account)}</.link>
+        </p>
       </li>
     </ul>
     """
   end
+
+  # The Account that SimpleFIN no longer has, if the error says so of one.
+  defp missing(%{"code" => "own.missing", "account_id" => id}, accounts),
+    do: Enum.find(accounts, &(&1.source_id == id))
+
+  defp missing(_, _), do: nil
 
   @doc "One error in words. `accounts` are to name the one it is about."
   def said(%{"code" => "own." <> _, "message" => message}, _), do: message
@@ -113,11 +124,26 @@ defmodule SpendingWeb.SyncStatus do
       <.reported
         errors={Enum.filter(@connection.errors, &Connection.error_about?(&1, @account))}
         accounts={[@account]}
+        link={false}
       />
+      <div :if={Enum.any?(@connection.errors, &missing(&1, [@account]))} class="actions">
+        <.button phx-click="closed" phx-value-closed="true">{gettext("It is closed")}</.button>
+      </div>
     <% end %>
+    <div :if={@account.closed && !@account.shared_by} id="closed">
+      <p>
+        {gettext(
+          "You said that this Account is closed. It stays as it is, and goes on by itself if SimpleFIN has it again."
+        )}
+      </p>
+      <div class="actions">
+        <.button phx-click="closed" phx-value-closed="false">{gettext("It isn't closed")}</.button>
+      </div>
+    </div>
     <.gaps :if={!(@connection && still_coming?(@connection))} account={@account} user={@user} />
     <p :if={
-      !Account.manual?(@account) && !@account.simplefin_connection_id && !Account.frozen?(@account)
+      !Account.manual?(@account) && !@account.simplefin_connection_id &&
+        !Account.frozen?(@account) && !(@account.closed && !@account.shared_by)
     }>
       {gettext("SimpleFIN is disconnected, so this no longer updates.")}
       <.link :if={@account.user_id == @user.id} navigate={~p"/connections"}>
