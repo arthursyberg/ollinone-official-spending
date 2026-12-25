@@ -91,7 +91,11 @@ defmodule SpendingWeb.GoalsLive do
         </p>
         <p :if={@goals == []}>{gettext("You have no Goals yet.")}</p>
         <ol :if={@goals != []} class="rules" id="goals">
-          <li :for={{plan, n} <- Enum.with_index(@goals, 1)}>
+          <li
+            :for={{plan, n} <- Enum.with_index(@goals, 1)}
+            :key={plan.goal.id}
+            id={"goal-#{plan.goal.id}"}
+          >
             <span class="number" aria-hidden="true">{n}</span>
             <div class="rule">
               <h3>{plan.goal.name}</h3>

@@ -2,6 +2,7 @@ defmodule Spending.LiveUpdatesTest do
   @moduledoc "Open pages update by themselves, for each User only by what they can see."
   use SpendingWeb.HiddenCase, async: true
   import SpendingWeb.BudgetCase, only: [add_budget: 3, share_budget: 3]
+  import SpendingWeb.ReceiptCase, only: [attach: 3, png: 0]
 
   @wait 1_000
 
@@ -70,6 +71,21 @@ defmodule Spending.LiveUpdatesTest do
     shows(list, "Cash")
   end
 
+  test "receipts come and go on the open page of their Transaction, and what is typed there stays",
+       ctx do
+    path = page(ctx.conn, "Bookshop")
+    [own, bens] = for conn <- [ctx.conn, ctx.ben], do: open(conn, path)
+    own |> form("#edit", edit: %{note: "Half typed"}) |> render_change()
+
+    attach(ctx.conn, path, png())
+    for view <- [own, bens], do: shows(view, "Photo")
+    assert render(own) =~ "Half typed"
+
+    ctx.conn |> open(path) |> element("#receipts li button") |> render_click()
+    for view <- [own, bens], do: until(fn -> not has_element?(view, "#receipts li") end)
+    assert render(own) =~ "Half typed"
+  end
+
   test "nothing Private causes an update, nor what is only in a balance or a Budget", ctx do
     own = add_account(ctx.conn, name: "Pot", starting_balance: "5")
     budget = add_budget(ctx.conn, [own | Map.values(ctx.paths)], %{"Other" => "400"})
@@ -103,6 +119,7 @@ defmodule Spending.LiveUpdatesTest do
       fn ->
         ctx.conn |> open(path) |> form("#edit", edit: %{name: "Novels"}) |> render_submit()
       end,
+      fn -> attach(ctx.conn, path, png()) end,
       fn -> hide(ctx, path) end,
       fn -> hide(ctx, path, false) end,
       fn ->

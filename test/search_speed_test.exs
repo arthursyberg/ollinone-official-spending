@@ -45,4 +45,19 @@ defmodule Spending.SearchSpeedTest do
       end
     end
   end
+
+  test "so does finding out what to tell the open pages of whoever sees much", ctx do
+    path = add_transaction(ctx.ana, hd(ctx.accounts), description: "Kiosk")
+    {:ok, view, _} = live(ctx.ben, path)
+
+    # A change, telling Ben, and his page that loads again
+    change = fn ->
+      note = "Note #{System.unique_integer([:positive])}"
+      {:ok, own, _} = live(ctx.ana, path)
+      own |> form("#transaction", transaction: %{description: note}) |> render_submit()
+      until(fn -> render(view) =~ note end)
+    end
+
+    assert quick?(ctx.app, @most, change)
+  end
 end

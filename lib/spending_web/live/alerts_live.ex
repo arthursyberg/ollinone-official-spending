@@ -68,7 +68,7 @@ defmodule SpendingWeb.AlertsLive do
       <.panel title={gettext("Your Alerts")}>
         <p :if={@alerts == []}>{gettext("Nothing needs your attention.")}</p>
         <ul :if={@alerts != []} class="rows" id="alerts">
-          <li :for={alert <- @alerts} data-kind={alert.kind}>
+          <li :for={alert <- @alerts} :key={alert.id} id={"alert-#{alert.id}"} data-kind={alert.kind}>
             <.link navigate={Words.path(alert)}>
               <span>
                 <b>{Words.text(alert)}</b>

@@ -125,7 +125,7 @@ defmodule SpendingWeb.ReceiptsComponent do
     <div id={@id} class="receipts">
       <.panel title={gettext("Receipts")} class="form">
         <ul :if={@receipts != []} class="rows">
-          <li :for={receipt <- @receipts} id={"receipt-#{receipt.id}"}>
+          <li :for={receipt <- @receipts} :key={receipt.id} id={"receipt-#{receipt.id}"}>
             <.receipt receipt={receipt} user={@current_user} />
             <.button
               phx-click="take_away"

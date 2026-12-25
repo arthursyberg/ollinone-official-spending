@@ -20,7 +20,8 @@ defmodule SpendingWeb.Traces do
       fails every test here, until it is in one of the lists below.
     * A file is read as it is, and a PDF as the text in it.
     * What appears only after something is typed or chosen goes in `asks/2`.
-    * What pages are told while open is covered by `watch/1`.
+    * What pages are told while open is covered by `watch/1`. `assert_untold/1` also
+      fails if one was told anything at all, even if it looks the same after.
     * A new way for a Transaction to show in something else, such as a budget, a bill or
       a receipt, needs its case in `test/hidden_links_test.exs`.
   """

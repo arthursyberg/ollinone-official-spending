@@ -31,7 +31,7 @@ defmodule Spending.BrowserUpdatesTest do
       |> visit(ctx.app.url <> "/transactions?text=k")
       |> assert_live()
       |> check("Select Kiosk 30", exact: true)
-      |> fill_in("New name", with: "Newsstand")
+      |> fill_in("New name", with: "Kettle")
       # The server isn't told of this one before it is sent.
       |> fill_in("Name to save this filter by", with: "Kio")
       |> evaluate("document.activeElement.blur()")
@@ -51,11 +51,11 @@ defmodule Spending.BrowserUpdatesTest do
     |> assert_has("#transactions li", text: "Kiosk New")
     |> is("Math.abs(row.getBoundingClientRect().top - top0) < 2", true)
     |> is("document.activeElement === row && row.innerText.includes('Kiosk 25')", true)
-    |> is("document.querySelector('[name=\"bulk[name]\"]').value", "Newsstand")
+    |> is("document.querySelector('[name=\"bulk[name]\"]').value", "Kettle")
     |> is("document.querySelector('[name=\"saved[name]\"]').value", "Kio")
     |> is("document.querySelectorAll('#transactions input:checked').length", 1)
     |> click_button("Change them")
-    |> assert_has("#transactions li", text: "Newsstand", count: 1)
+    |> assert_has("#transactions li", text: "Kettle", count: 1)
   end
 
   test "what is typed in a form that is only sent whole stays, and so does an open table", ctx do
@@ -110,7 +110,7 @@ defmodule Spending.BrowserUpdatesTest do
       |> visit(ctx.app.url <> "/transactions?text=k")
       |> assert_live()
       |> check("Select Kiosk 30", exact: true)
-      |> fill_in("New name", with: "Newsstand")
+      |> fill_in("New name", with: "Kettle")
 
     cut_off(ctx.app, fn ->
       assert_has(page, "[data-phx-main]:not(.phx-connected)")
@@ -121,7 +121,7 @@ defmodule Spending.BrowserUpdatesTest do
     page
     |> assert_has("#transactions li", text: "Kiosk New", timeout: 60_000)
     |> assert_live()
-    |> is("document.querySelector('[name=\"bulk[name]\"]').value", "Newsstand")
+    |> is("document.querySelector('[name=\"bulk[name]\"]').value", "Kettle")
     |> is("document.querySelectorAll('#transactions input:checked').length", 1)
 
     # And from then on, it is told again.
@@ -130,7 +130,7 @@ defmodule Spending.BrowserUpdatesTest do
     page
     |> assert_has("#transactions li", text: "Kiosk Newer")
     |> click_button("Change them")
-    |> assert_has("#transactions li", text: "Newsstand", count: 1)
+    |> assert_has("#transactions li", text: "Kettle", count: 1)
   end
 
   test "one of another User loses what they no longer see while it is cut off", ctx do
