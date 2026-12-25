@@ -17,6 +17,7 @@ defmodule Spending.Duplicates do
     Edits,
     Hiding,
     PossibleDuplicate,
+    Receipts,
     Recurring,
     Refunds,
     Repo,
@@ -91,6 +92,7 @@ defmodule Spending.Duplicates do
 
       if Repo.exists?(pair) do
         add_work(gone.id, came.id)
+        Receipts.lend(came.id, gone.id)
         swap(gone.id, came.id)
         # The bank may bring the other back.
         Hiding.hide_alike([gone.id, came.id])
@@ -143,6 +145,7 @@ defmodule Spending.Duplicates do
   @doc "For `Spending.Sync`, which is sure: makes the two one, and forgets the other."
   def merge(gone_id, came_id) do
     add_work(gone_id, came_id)
+    Receipts.move(came_id, gone_id)
     Refunds.move(came_id, gone_id)
     Transfers.move(came_id, gone_id)
     Recurring.move(came_id, gone_id)
@@ -263,6 +266,7 @@ defmodule Spending.Duplicates do
 
     for other <- now.same -- same do
       swap(id, other)
+      Receipts.move_back(other, id)
       set(other, dropped_at: nil, duplicate_of_id: nil)
     end
 

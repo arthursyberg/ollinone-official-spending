@@ -5,14 +5,16 @@ defmodule SpendingWeb.SharedTransaction do
   another name.
   """
   use SpendingWeb, :html
-  alias Spending.{Account, Refunds, Transaction, Transfers}
+  alias Spending.{Account, Receipts, Refunds, Transaction, Transfers}
 
-  @doc "What it is linked to, as far as the User can see that too."
+  @doc "What it is linked to, as far as the User can see that too, and its receipts."
   def links(user, transaction) do
     %{
       other: Transfers.other(user, transaction),
       purchase: transaction.refund && Refunds.purchase(user, transaction),
-      refunds: Refunds.refunds(user, transaction)
+      refunds: Refunds.refunds(user, transaction),
+      receipts: Receipts.list(user, transaction.id),
+      user: user
     }
   end
 
@@ -53,6 +55,14 @@ defmodule SpendingWeb.SharedTransaction do
       <p :for={refund <- @links.refunds} class="paid-back">
         {gettext("Paid back by:")} <.transaction_line transaction={refund} />
       </p>
+      <div :if={@links.receipts != []} id="receipts" class="receipts">
+        <p>{gettext("Receipts:")}</p>
+        <ul class="rows">
+          <li :for={receipt <- @links.receipts}>
+            <SpendingWeb.ReceiptsComponent.receipt receipt={receipt} user={@links.user} />
+          </li>
+        </ul>
+      </div>
       <p>
         {gettext("Only %{owner} can change this.", owner: @transaction.account.shared_by)}
       </p>

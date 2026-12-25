@@ -22,6 +22,7 @@ defmodule Spending.Edits do
     Find,
     Hiding,
     LastChange,
+    Receipts,
     Refunds,
     Repo,
     Split,
@@ -244,6 +245,7 @@ defmodule Spending.Edits do
         if changed != [] do
           forget(user)
           for rows <- Enum.chunk_every(changed, @chunk), do: Repo.insert_all(LastChange, rows)
+          Receipts.forget_removed(user)
         end
 
         Categorizing.forget(
@@ -259,25 +261,33 @@ defmodule Spending.Edits do
 
   defp finish(user, result) do
     Categorizing.run(user.id)
+    Receipts.clean_up()
     result
   end
 
   # A sync may hide one after this change, which undoing it must not show. So whether it
   # was Hidden is kept only if that was the change.
-  defp changed(%{edit: %{hidden: hidden}} = before, %{edit: %{hidden: hidden}}),
-    do: %{before | edit: Map.delete(before.edit, :hidden)}
+  defp changed(before, now) do
+    edit =
+      if before.edit.hidden == now.edit.hidden,
+        do: Map.delete(before.edit, :hidden),
+        else: before.edit
 
-  defp changed(before, _now), do: before
+    # A sync may also add receipts, of a duplicate, which undoing it must not take away.
+    %{before | edit: edit, receipts: Receipts.difference(before.receipts, now.receipts)}
+  end
 
   defp states(transactions) do
-    answers = transactions |> Enum.map(& &1.id) |> Duplicates.answers()
-    Map.new(transactions, &{&1.id, state(&1, answers[&1.id])})
+    ids = Enum.map(transactions, & &1.id)
+    {answers, receipts} = {Duplicates.answers(ids), Receipts.kept_by(ids)}
+    Map.new(transactions, &{&1.id, state(&1, answers[&1.id], receipts[&1.id] || [])})
   end
 
   # All that a User can change about one. What a bank says isn't in it.
-  defp state(transaction, answers) do
+  defp state(transaction, answers, receipts) do
     %{
       answers: answers,
+      receipts: receipts,
       edit: Map.take(transaction.edit || %TransactionEdit{}, @edited),
       splits:
         for(
@@ -318,6 +328,7 @@ defmodule Spending.Edits do
       restore(before)
       Categorizing.forget(user.id, Enum.map(hidden(before), &elem(&1, 0)))
       forget(user)
+      Receipts.forget_removed(user)
       {:ok, map_size(before)}
     end
     |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
@@ -379,6 +390,7 @@ defmodule Spending.Edits do
     write_edits(hidden, [:hidden])
 
     restore_splits(before, there)
+    for {_, before} <- before, do: Receipts.restore(before["receipts"])
     for {id, before} <- before, do: Duplicates.restore(id, before["answers"])
 
     for {id, %{"typed" => %{} = typed}} <- before do

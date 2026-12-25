@@ -40,6 +40,10 @@ _Avoid_: Tag, label, group
 Parts of one **Transaction** that its **User** gave other **Categories**. What they leave keeps the **Transaction**'s own, so together they always come to its amount.
 _Avoid_: Sub-transaction, allocation
 
+**Receipt**:
+A photo or PDF that a **User** added to one of their **Transactions**. Whoever can see the **Transaction** can open it.
+_Avoid_: Attachment, document, upload
+
 **Refund**:
 A **Credit** that pays back a purchase, a **Debit** of the same **User**, and is linked to it. It still counts as money in, and lowers the total of the purchase's **Category**.
 _Avoid_: Return, chargeback, reversal

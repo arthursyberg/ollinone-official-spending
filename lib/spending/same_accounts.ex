@@ -29,6 +29,7 @@ defmodule Spending.SameAccounts do
     Hiding,
     Holding,
     Matching,
+    Receipts,
     Recognizing,
     Recurring,
     Repo,
@@ -432,6 +433,7 @@ defmodule Spending.SameAccounts do
         {:ok, {account, viewers}}
       end)
 
+    Receipts.clean_up()
     # Without it, another may be the only other side of a Transfer that fits.
     Categorizing.run(account.user_id)
 

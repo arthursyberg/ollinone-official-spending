@@ -878,6 +878,49 @@ main {
   text-decoration: underline;
 }
 
+/* Receipts */
+
+.receipts .panel > * + *,
+.receipts form p {
+  margin-top: 12px;
+}
+
+.receipts .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.receipts .rows a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.receipts input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+  font: inherit;
+}
+
+.receipts input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 8px 15px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.receipts input[type="file"]::file-selector-button:hover {
+  background: var(--acc);
+  color: var(--on);
+}
+
 /* Tags */
 
 .rows a > span:first-child {

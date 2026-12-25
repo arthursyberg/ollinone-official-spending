@@ -79,6 +79,7 @@ defmodule SpendingWeb.Router do
     get "/transactions.csv", ExportController, :transactions
     get "/reports.csv", ExportController, :report_csv
     get "/reports.pdf", ExportController, :report_pdf
+    get "/receipts/:id", ReceiptController, :show
   end
 
   scope "/", SpendingWeb do

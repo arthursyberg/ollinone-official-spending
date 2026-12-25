@@ -73,8 +73,7 @@ defmodule Spending.ImageTest do
     until(fn -> status(ctx, "/healthz") == 200 end)
     refute docker(~w(logs #{ctx.app})) =~ "database migrated"
 
-    docker(~w(run -d --name #{ctx.postgres} --network #{ctx.network} --network-alias postgres
-         -e POSTGRES_USER=spending -e POSTGRES_PASSWORD=spending postgres:17-alpine))
+    start_postgres(ctx)
 
     until(fn -> docker(~w(logs #{ctx.app})) =~ "database migrated" end)
 
@@ -124,6 +123,42 @@ defmodule Spending.ImageTest do
     [_, pdf] = Regex.run(~r/PDF:(\S+)/, made)
     text = pdf |> Base.decode64!() |> Spending.PDFText.read()
     for part <- ["Łódź Café", "−$9.00", "Jun 1, 2026 to Jun 30, 2026"], do: assert(text =~ part)
+  end
+
+  # As above, but with a database, and through all that adding one does.
+  @receipt """
+  Application.put_env(:spending, SpendingWeb.Endpoint, server: false)
+  {:ok, _} = Application.ensure_all_started(:spending)
+  alias Spending.{Accounts, Instance, Receipts, Repo, User}
+  true = Instance.await_ready(Instance.current(), 60_000)
+  now = Spending.Clock.now()
+  user = Repo.insert!(%User{sub: "ana", username: "ana", signed_in_at: now, inserted_at: now})
+  {:ok, account} = Accounts.create(user, %{"name" => "Wallet", "currency" => "USD", "starting_balance_text" => "1"})
+  today = DateTime.to_date(now)
+  {:ok, transaction} = Accounts.save_transaction(user, Accounts.new_transaction!(user, account.id, today),
+    %{"description" => "Kettle", "amount_text" => "40", "direction" => "debit", "date" => to_string(today)})
+  File.write!("/tmp/kettle", "%PDF-1.4 kettle")
+  {:ok, id} = Receipts.add(user, transaction.id, "/tmp/kettle")
+  [receipt] = Receipts.list(user, transaction.id)
+  IO.puts("KEPT:" <> id <> ":" <> File.read!(Receipts.path(receipt)))
+  """
+
+  test "keeps a receipt in its storage, which outlives the container", ctx do
+    start_postgres(ctx)
+    until(fn -> docker(~w(logs #{ctx.app})) =~ "database migrated" end)
+    kept = docker(["exec", ctx.app, "bin/spending", "eval", @receipt])
+    [_, id] = Regex.run(~r/KEPT:([0-9a-f-]{36}):%PDF-1.4 kettle/, kept)
+
+    docker(~w(rm -f #{ctx.app}))
+    start_app(ctx)
+    assert docker(~w(exec #{ctx.app} cat #{@receipts}/#{id})) == "%PDF-1.4 kettle"
+    # Only its owner may read it.
+    assert docker(~w(exec #{ctx.app} stat -c %a:%u #{@receipts})) == "700:65534"
+  end
+
+  defp start_postgres(ctx) do
+    docker(~w(run -d --name #{ctx.postgres} --network #{ctx.network} --network-alias postgres
+         -e POSTGRES_USER=spending -e POSTGRES_PASSWORD=spending postgres:17-alpine))
   end
 
   defp port(ctx) do
