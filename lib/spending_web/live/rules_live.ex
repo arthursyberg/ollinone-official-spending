@@ -65,7 +65,7 @@ defmodule SpendingWeb.RulesLive do
         </p>
         <p :if={@rules == []}>{gettext("You have no Rules yet.")}</p>
         <ol :if={@rules != []} class="rules" id="rules">
-          <li :for={{rule, n} <- Enum.with_index(@rules, 1)} id={"rule-#{rule.id}"}>
+          <li :for={{rule, n} <- Enum.with_index(@rules, 1)} :key={rule.id} id={"rule-#{rule.id}"}>
             <span class="number" aria-hidden="true">{n}</span>
             <div class="rule">
               <p>{gettext("If %{what}", what: matches(rule, @currency))}</p>

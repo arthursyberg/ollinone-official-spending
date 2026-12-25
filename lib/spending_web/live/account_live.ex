@@ -328,7 +328,7 @@ defmodule SpendingWeb.AccountLive do
         )}
       </p>
       <ul class="rows">
-        <li :for={account <- @earlier}>
+        <li :for={account <- @earlier} :key={account.id} id={"earlier-#{account.id}"}>
           <.link navigate={~p"/accounts/#{account}"}>
             <span>
               <b>{Account.name(account)}</b> {account.institution}

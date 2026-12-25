@@ -16,11 +16,11 @@ defmodule Spending.UserDeletionSharedTest do
     assert page(ctx.ben, ctx.lunch) =~ "Eating out"
 
     for path <- ["/", "/transactions", ctx.joint, ctx.lunch] do
-      assert page(ctx.ben, path) =~ "Deleted user", path
+      assert page(ctx.ben, path) =~ "Deleted User", path
       refute page(ctx.ben, path) =~ "ana", path
     end
 
-    assert ctx.ben |> get("/transactions.csv") |> response(200) =~ "Joint (Deleted user)"
+    assert ctx.ben |> get("/transactions.csv") |> response(200) =~ "Joint (Deleted User)"
 
     for path <- ~w(/edit /delete /share /transactions/new),
         do: assert(look(ctx.ben, ctx.joint <> path) == Forbidden)
@@ -82,7 +82,7 @@ defmodule Spending.UserDeletionSharedTest do
     assert erase(ctx) == 204
 
     strip = fn texts ->
-      Enum.map(texts, &String.replace(&1, ["(ana's)", "(Deleted user)"], ""))
+      Enum.map(texts, &String.replace(&1, ["(ana's)", "(Deleted User)"], ""))
     end
 
     assert strip.(see.()) == strip.(before)

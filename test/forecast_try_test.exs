@@ -1,5 +1,5 @@
 defmodule Spending.ForecastTryTest do
-  @moduledoc "A one-off cost or income is tried without changing anything, and the forecast stays the same."
+  @moduledoc "A one-off cost, or money coming in, is tried without changing anything, and the forecast stays the same."
   use SpendingWeb.ForecastCase, async: true
 
   test "the same data gives the same forecast, also after a restart", ctx do
@@ -12,7 +12,7 @@ defmodule Spending.ForecastTryTest do
     assert points(open(sign_in(app, "ana"), "/forecast")) == before
   end
 
-  test "a one-off cost or income is tried without saving it", ctx do
+  test "a one-off cost, or money coming in, is tried without saving it", ctx do
     ctx = quiet(ctx, "100")
     add_account(ctx.conn, name: "Yen", currency: "JPY", starting_balance: "5000")
     view = open(ctx.conn, path(ctx))
@@ -32,7 +32,7 @@ defmodule Spending.ForecastTryTest do
     assert render(view) =~ "With a cost of $150.00 on Aug 5, 2026"
 
     # Another takes its place
-    try_out(view, way: "income", amount_text: "25", date: "2026-06-16")
+    try_out(view, way: "credit", amount_text: "25", date: "2026-06-16")
     assert %{"Jun 16, 2026" => ["$125.00", "$100.00"]} = points(view)
 
     # Nobody else's page has it, nor this one when it is opened again

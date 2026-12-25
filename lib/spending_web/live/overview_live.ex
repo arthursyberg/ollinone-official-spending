@@ -349,6 +349,7 @@ defmodule SpendingWeb.OverviewLive do
       <ol class="arrange" id="sections" phx-hook=".Arrange">
         <li
           :for={{{section, shown}, n} <- Enum.with_index(@sections, 1)}
+          :key={section}
           id={"section-#{section}"}
           data-section={section}
           draggable="true"
@@ -542,7 +543,7 @@ defmodule SpendingWeb.OverviewLive do
       </:aside>
       <p :if={@latest == []}>{gettext("There are no Transactions yet.")}</p>
       <ul class="rows">
-        <li :for={transaction <- @latest}>
+        <li :for={transaction <- @latest} :key={transaction.id} id={"latest-#{transaction.id}"}>
           <.link navigate={~p"/transactions/#{transaction}"}>
             <.sign transaction={transaction} />
             <span>

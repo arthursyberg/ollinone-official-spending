@@ -101,7 +101,7 @@ defmodule Spending.Accounts do
   defp with_balances(accounts) do
     sums =
       from(t in Transaction,
-        where: t.account_id in ^Enum.map(accounts, & &1.id),
+        where: t.account_id in ^Enum.map(accounts, & &1.id) and is_nil(t.dropped_at),
         join: a in assoc(t, :account),
         group_by: a.id,
         select: {a.id, a.starting_balance + sum(t.amount)}

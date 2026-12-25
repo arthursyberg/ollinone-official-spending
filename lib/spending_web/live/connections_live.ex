@@ -173,7 +173,7 @@ defmodule SpendingWeb.ConnectionsLive do
       />
       <SyncStatus.reported errors={@connection.errors} accounts={@connection.accounts} />
       <ul :if={@connection.accounts != []} class="rows">
-        <li :for={account <- @connection.accounts}>
+        <li :for={account <- @connection.accounts} :key={account.id} id={"account-#{account.id}"}>
           <.link navigate={~p"/accounts/#{account}"}>
             <span><b>{Account.name(account)}</b></span>
             <span><SyncStatus.updated account={account} user={@user} /></span>

@@ -58,7 +58,7 @@ defmodule SpendingWeb.SharedTransaction do
       <div :if={@links.receipts != []} id="receipts" class="receipts">
         <p>{gettext("Receipts:")}</p>
         <ul class="rows">
-          <li :for={receipt <- @links.receipts}>
+          <li :for={receipt <- @links.receipts} :key={receipt.id} id={"shared-receipt-#{receipt.id}"}>
             <SpendingWeb.ReceiptsComponent.receipt receipt={receipt} user={@links.user} />
           </li>
         </ul>

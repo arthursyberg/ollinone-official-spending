@@ -91,7 +91,7 @@ defmodule Spending.Account do
   def frozen?(%__MODULE__{user_id: id}), do: id == nil
 
   @doc "What stands for the name of its User then."
-  def deleted_user, do: gettext("Deleted user")
+  def deleted_user, do: gettext("Deleted User")
 
   def kinds, do: @kinds
 

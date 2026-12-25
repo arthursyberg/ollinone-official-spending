@@ -83,7 +83,7 @@ defmodule SpendingWeb.PossessionLive do
       </.panel>
       <.panel title={gettext("What it was worth")} class="form">
         <ul id="values" class="rows values">
-          <li :for={value <- @possession.values}>
+          <li :for={value <- @possession.values} :key={value.id} id={"value-#{value.id}"}>
             <span>{gettext("Since %{day}", day: day(value.date))}</span>
             <.amount value={value.amount} currency={@possession.currency} />
             <.button

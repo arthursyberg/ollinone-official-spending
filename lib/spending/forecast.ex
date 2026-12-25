@@ -84,7 +84,7 @@ defmodule Spending.Forecast do
         do: forecast
   end
 
-  @doc "A one-off cost or income to try in one of the forecasts, which is never stored."
+  @doc "A one-off cost, or money coming in, to try in one of the forecasts, which is never stored."
   @spec change([ForecastPlan.t()], map) :: Ecto.Changeset.t()
   def change(forecasts, params \\ %{}), do: OneOff.changeset(%OneOff{}, params, forecasts)
 

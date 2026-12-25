@@ -45,10 +45,15 @@ defmodule SpendingWeb.CategoriesLive do
           {gettext("Everyone in the household uses this list. What you hide is hidden only for you.")}
         </p>
         <ul class="categories" id="categories">
-          <li :for={top <- @shown}>
+          <li :for={top <- @shown} :key={top.id} id={"shown-#{top.id}"}>
             <.row category={top} user={@current_user} />
             <ul :if={Enum.any?(top.subcategories, &(!&1.hidden))}>
-              <li :for={sub <- top.subcategories} :if={!sub.hidden}>
+              <li
+                :for={sub <- top.subcategories}
+                :if={!sub.hidden}
+                :key={sub.id}
+                id={"shown-#{sub.id}"}
+              >
                 <.row category={sub} user={@current_user} />
               </li>
             </ul>
@@ -57,10 +62,10 @@ defmodule SpendingWeb.CategoriesLive do
       </.panel>
       <.panel :if={@hidden != []} title={gettext("Hidden from your list")}>
         <ul class="categories" id="hidden">
-          <li :for={category <- @hidden}>
+          <li :for={category <- @hidden} :key={category.id} id={"hidden-#{category.id}"}>
             <.row category={category} user={@current_user} />
             <ul :if={own(category, @current_user) != []}>
-              <li :for={sub <- own(category, @current_user)}>
+              <li :for={sub <- own(category, @current_user)} :key={sub.id} id={"hidden-#{sub.id}"}>
                 <.row category={sub} user={@current_user} />
               </li>
             </ul>

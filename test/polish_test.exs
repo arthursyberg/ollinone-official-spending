@@ -23,6 +23,12 @@ defmodule Spending.PolishTest do
            ["Lunch", "Cems", "Bread", "Plants", "green", "food", "With Ben", "Tea", "Back"] ++
            ["receipt.png", "Duplicate", "Ruled Store", "Fund", "USD", "EUR"]
 
+  @rows Enum.map_join(
+          ~w(.rows .cards .limits .bars .rules .categories .coming-up),
+          ", ",
+          &"#{&1} li:has(a, button)"
+        )
+
   @read ~w(aria-label aria-description title placeholder alt label)
 
   setup do
@@ -38,10 +44,24 @@ defmodule Spending.PolishTest do
       paths = Screens.addresses(user, unquote(size))
       conn = put_req_header(user.conn, "accept-language", "en-XA")
 
-      wrong =
+      screens =
         for path <- paths,
             {:ok, view, html} = live(conn, path),
             html <- [html | opened(view)],
+            do: {path, html}
+
+      # Without one, a click is lost when the list changes under it.
+      without_id =
+        for {path, html} <- screens,
+            row <- html |> LazyHTML.from_document() |> LazyHTML.query(@rows),
+            LazyHTML.attribute(row, "id") == [],
+            uniq: true,
+            do: "#{path}: #{row |> LazyHTML.text() |> String.split() |> Enum.join(" ")}"
+
+      assert without_id == [], "Rows without an id:\n" <> Enum.join(without_id, "\n")
+
+      wrong =
+        for {path, html} <- screens,
             text <- texts(html),
             what = wrong(text),
             uniq: true,

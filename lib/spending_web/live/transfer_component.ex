@@ -108,7 +108,7 @@ defmodule SpendingWeb.TransferComponent do
           {gettext("There is no such Transaction in your other Accounts.")}
         </p>
         <ul :if={@found != []} class="rows" id="other-sides">
-          <li :for={other <- @found}>
+          <li :for={other <- @found} :key={other.id} id={"found-side-#{other.id}"}>
             <span id={"other-#{other.id}"}><.transaction_line transaction={other} /></span>
             <.button
               phx-click="link"

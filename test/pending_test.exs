@@ -82,4 +82,15 @@ defmodule Spending.PendingTest do
     assert_work(ctx, "-$20.00")
     assert length(rows(ctx.conn)) == 1
   end
+
+  test "one that the bank dropped is no longer among those of its Connection", ctx do
+    id = hold(ctx, "Corner Bistro", "-20")
+    connect(ctx)
+    counted = fn -> ctx.conn |> open("/connections") |> element("main") |> render() end
+    [before] = Regex.run(~r/(\d+) Transaction/, counted.(), capture: :all_but_first)
+    remove(ctx, id)
+    sync(ctx)
+    [now] = Regex.run(~r/(\d+) Transaction/, counted.(), capture: :all_but_first)
+    assert String.to_integer(now) == String.to_integer(before) - 1
+  end
 end

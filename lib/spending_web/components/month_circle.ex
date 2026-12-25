@@ -120,7 +120,7 @@ defmodule SpendingWeb.MonthCircle do
       <span :if={@plan.days > 0}><i class="fut"></i>{gettext("Days still to come")}</span>
     </div>
     <div id="left-sum" hidden={!@open}><.sum :if={@open} plan={@plan} today={@today} /></div>
-    <details class="days">
+    <details id="left-days" class="days" phx-mounted={JS.ignore_attributes("open")}>
       <summary>{gettext("The days as a table")}</summary>
       <table class="numbers">
         <thead>

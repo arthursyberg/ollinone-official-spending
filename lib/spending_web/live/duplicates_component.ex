@@ -42,11 +42,16 @@ defmodule SpendingWeb.DuplicatesComponent do
             "Your bank no longer lists a purchase, and Spending isn't sure whether it became another one. All of them count until you say."
           )}
         </p>
-        <section :for={{gone, came} <- @questions} class="duplicate">
+        <section
+          :for={{gone, came} <- @questions}
+          :key={gone.id}
+          id={"asked-#{gone.id}"}
+          class="duplicate"
+        >
           <h3 id={"gone-#{gone.id}"}>{gettext("What became of this one?")}</h3>
           <p><.purchase transaction={gone} /></p>
           <ul class="rows">
-            <li :for={other <- came}>
+            <li :for={other <- came} :key={other.id} id={"asked-#{gone.id}-#{other.id}"}>
               <span id={"came-#{gone.id}-#{other.id}"}><.purchase transaction={other} /></span>
               <.button
                 phx-click="same"

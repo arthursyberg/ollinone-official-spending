@@ -113,7 +113,7 @@ defmodule SpendingWeb.RefundComponent do
           {gettext("There is no such purchase.")}
         </p>
         <ul :if={@found != []} class="rows" id="purchases">
-          <li :for={purchase <- @found}>
+          <li :for={purchase <- @found} :key={purchase.id} id={"found-purchase-#{purchase.id}"}>
             <span id={"purchase-#{purchase.id}"}><.transaction_line transaction={purchase} /></span>
             <.button
               phx-click="choose"
@@ -129,7 +129,9 @@ defmodule SpendingWeb.RefundComponent do
       </.panel>
       <.panel :if={@refunds != []} title={gettext("Refunds")} class="form">
         <ul class="rows" id="refunds">
-          <li :for={refund <- @refunds}><span><.transaction_line transaction={refund} /></span></li>
+          <li :for={refund <- @refunds} :key={refund.id} id={"refund-#{refund.id}"}>
+            <span><.transaction_line transaction={refund} /></span>
+          </li>
         </ul>
         <p id="cost">
           {gettext("What it really cost: %{amount}",

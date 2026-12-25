@@ -1,5 +1,5 @@
 defmodule Spending.OneOff do
-  @moduledoc "A cost or an income that a User tries in the forecast. It has no table, so it can't be stored."
+  @moduledoc "A cost, or money coming in, that a User tries in the forecast. It has no table, so it can't be stored."
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
@@ -9,7 +9,7 @@ defmodule Spending.OneOff do
 
   @primary_key false
   embedded_schema do
-    field :way, Ecto.Enum, values: [:cost, :income], default: :cost
+    field :way, Ecto.Enum, values: [:cost, :credit], default: :cost
     field :amount_text, :string
     field :amount, :decimal
     field :date, :date

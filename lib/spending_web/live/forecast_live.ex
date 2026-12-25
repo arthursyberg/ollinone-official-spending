@@ -1,7 +1,7 @@
 defmodule SpendingWeb.ForecastLive do
   @moduledoc """
   What each of the User's Accounts may come to in the next 12 months, one of them as a
-  chart, and trying a one-off cost or income there. What is tried is only in this open
+  chart, and trying a one-off cost or money coming in there. What is tried is only in this open
   page, and gone once it is closed.
   """
   use SpendingWeb, :live_view
@@ -113,7 +113,11 @@ defmodule SpendingWeb.ForecastLive do
       <.panel :if={@forecasts != []} title={gettext("Your Accounts")}>
         <:aside><span class="tag">{gettext("Estimate")}</span></:aside>
         <ul class="rows costs" id="forecasts">
-          <li :for={forecast <- @tried}>
+          <li
+            :for={forecast <- @tried}
+            :key={forecast.account.id}
+            id={"forecast-#{forecast.account.id}"}
+          >
             <.link
               patch={path(forecast.account.id)}
               aria-current={forecast.account.id == @chosen && "true"}
@@ -137,14 +141,18 @@ defmodule SpendingWeb.ForecastLive do
         </ul>
         <.outside />
       </.panel>
-      <.panel :if={@forecasts != []} title={gettext("Try a one-off cost or income")} class="form">
+      <.panel
+        :if={@forecasts != []}
+        title={gettext("Try a one-off cost or money coming in")}
+        class="form"
+      >
         <p>{gettext("See what it would change. It isn't saved, and is gone when you leave.")}</p>
         <.form for={@form} phx-submit="try">
           <.input
             field={@form[:way]}
             type="radio"
             label={gettext("What it is")}
-            options={[{gettext("A cost"), "cost"}, {gettext("An income"), "income"}]}
+            options={[{gettext("A cost"), "cost"}, {gettext("Money coming in"), "credit"}]}
           />
           <.input
             field={@form[:amount_text]}
@@ -219,7 +227,7 @@ defmodule SpendingWeb.ForecastLive do
 
     if one_off.way == :cost,
       do: gettext("With a cost of %{amount} on %{day}", values),
-      else: gettext("With an income of %{amount} on %{day}", values)
+      else: gettext("With %{amount} coming in on %{day}", values)
   end
 
   defp warning(%{below: today, today: today}), do: gettext("It is below zero now.")

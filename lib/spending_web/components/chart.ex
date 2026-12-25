@@ -299,7 +299,7 @@ defmodule SpendingWeb.Chart do
 
     ~H"""
     <ul class="bars">
-      <li :for={row <- @rows}>
+      <li :for={row <- @rows} :key={bar_id(row, @way)} id={bar_id(row, @way)}>
         <.link navigate={Selection.path(row.selection)}>
           <span class="what"><.what row={row} /></span>
           <span class="bar" aria-hidden="true">
@@ -329,6 +329,9 @@ defmodule SpendingWeb.Chart do
     </ul>
     """
   end
+
+  # By what it leads to, as a Category or merchant may be in both ways and currencies.
+  defp bar_id(row, way), do: "#{way}-#{:erlang.phash2(Selection.path(row.selection))}"
 
   attr :row, Report.Row, required: true
 

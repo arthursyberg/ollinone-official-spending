@@ -39,7 +39,11 @@ defmodule SpendingWeb.Recurring do
         <path d={wave(@count)} />
       </svg>
       <ol>
-        <li :for={{day, plan} <- @coming}>
+        <li
+          :for={{day, plan} <- @coming}
+          :key={{day, plan.transaction.id}}
+          id={"coming-#{day}-#{plan.transaction.id}"}
+        >
           <.link navigate={path(plan)}>
             <span class="spot">
               <span
@@ -182,7 +186,7 @@ defmodule SpendingWeb.Recurring do
   def rows(assigns) do
     ~H"""
     <ul class="rows costs" id={@id}>
-      <li :for={plan <- @plans}>
+      <li :for={plan <- @plans} :key={plan.transaction.id} id={"#{@id}-#{plan.transaction.id}"}>
         <.link navigate={path(plan)}>
           <span>
             <b class="name">{plan.name}</b>

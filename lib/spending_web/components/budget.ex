@@ -19,7 +19,12 @@ defmodule SpendingWeb.Budget do
 
     ~H"""
     <ul class="limits">
-      <li :for={line <- @lines} data-category={Category.full_name(line.category)}>
+      <li
+        :for={line <- @lines}
+        :key={line.category.id}
+        id={"limit-#{@plan.budget.id}-#{line.category.id}"}
+        data-category={Category.full_name(line.category)}
+      >
         <.link :if={!@plan.budget.shared_by} navigate={behind(@plan, line)}>
           <.limit line={line} currency={@plan.budget.currency} />
         </.link>

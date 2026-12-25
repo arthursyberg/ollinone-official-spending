@@ -62,7 +62,11 @@ defmodule SpendingWeb.NetWorthLive do
           {gettext("Add your home, a car or anything else that is worth something.")}
         </p>
         <ul :if={@possessions != []} id="possessions" class="rows">
-          <li :for={possession <- @possessions}>
+          <li
+            :for={possession <- @possessions}
+            :key={possession.id}
+            id={"possession-#{possession.id}"}
+          >
             <.link navigate={~p"/possessions/#{possession}"}>
               <span>
                 <b>{possession.name}</b>

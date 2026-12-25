@@ -87,7 +87,7 @@ defmodule SpendingWeb.AccountShareLive do
       <.panel title={gettext("Who can see it")} class="form">
         <p :if={@viewers == []}>{gettext("Only you.")}</p>
         <ul :if={@viewers != []} class="rows viewers" id="viewers">
-          <li :for={viewer <- @viewers}>
+          <li :for={viewer <- @viewers} :key={viewer.id} id={"viewer-#{viewer.id}"}>
             <b>{viewer.username}</b>
             <.button
               phx-click="stop"

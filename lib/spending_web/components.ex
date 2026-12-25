@@ -241,7 +241,7 @@ defmodule SpendingWeb.Components do
       <section :for={{name, accounts} <- @groups}>
         <h3 :if={name}>{name}</h3>
         <ul class="cards">
-          <li :for={{account, n} <- accounts}>
+          <li :for={{account, n} <- accounts} :key={account.id} id={"card-#{account.id}"}>
             <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
               <span class="name">{Account.name(account)} <.icon name={kind_icon(account)} /></span>
               <span :if={account.shared_by} class="owner">

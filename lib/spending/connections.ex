@@ -33,6 +33,7 @@ defmodule Spending.Connections do
       from(t in Transaction,
         join: a in assoc(t, :account),
         where: a.simplefin_connection_id in ^Enum.map(connections, & &1.id),
+        where: is_nil(t.dropped_at),
         group_by: a.simplefin_connection_id,
         select: {a.simplefin_connection_id, count()}
       )
