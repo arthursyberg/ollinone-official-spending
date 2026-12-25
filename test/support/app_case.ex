@@ -35,7 +35,7 @@ defmodule SpendingWeb.AppCase do
 
       use SpendingWeb, :verified_routes
       import Plug.Conn
-      import Phoenix.ConnTest
+      import Phoenix.ConnTest, except: [assert_error_sent: 2]
       import Phoenix.LiveViewTest
       import SpendingWeb.AppCase
       alias Spending.{StandInHub, StandInSimpleFIN, TestBrowser, TestClock, TestDatabase}
@@ -127,6 +127,17 @@ defmodule SpendingWeb.AppCase do
 
   @doc "Stops Spending as a restart would. Its database stays until the test ends."
   def stop_spending(app), do: stop_supervised!(app.id)
+
+  @doc """
+  As in `Phoenix.ConnTest`, but in a process of its own. That one takes any message like
+  a response for the response, and an open page of the test that is just redirected, as
+  what it is about is gone, sends one.
+  """
+  def assert_error_sent(status, request) do
+    fn -> Phoenix.ConnTest.assert_error_sent(status, request) end
+    |> Task.async()
+    |> Task.await(:infinity)
+  end
 
   @doc """
   Cuts every connection to an app started with `serve: true`, runs `meanwhile`, and

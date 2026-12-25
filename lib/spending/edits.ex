@@ -302,10 +302,10 @@ defmodule Spending.Edits do
   def last(user) do
     query = last_changed(user)
 
-    with count when count > 0 <- query |> exclude(:preload) |> Repo.aggregate(:count) do
-      %{count: count, name: query |> limit(1) |> Repo.one() |> Transaction.name()}
-    else
-      0 -> nil
+    # A sync may take it away between the two.
+    if one = query |> limit(1) |> Repo.one() do
+      count = query |> exclude(:preload) |> Repo.aggregate(:count)
+      %{count: max(count, 1), name: Transaction.name(one)}
     end
   end
 
