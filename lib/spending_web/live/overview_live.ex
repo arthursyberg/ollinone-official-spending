@@ -106,7 +106,9 @@ defmodule SpendingWeb.OverviewLive do
   defp load(socket) do
     user = socket.assigns.current_user
     accounts = Accounts.list(user)
-    socket = assign(socket, loaded: true, accounts: accounts, alerts: Alerts.check(user))
+    plans = Recurring.list(user)
+    alerts = Alerts.check(user, plans)
+    socket = assign(socket, loaded: true, accounts: accounts, plans: plans, alerts: alerts)
 
     if accounts == [] do
       socket
@@ -116,7 +118,6 @@ defmodule SpendingWeb.OverviewLive do
       socket
       |> assign(
         today: SpendingWeb.Today.date(socket),
-        plans: Recurring.list(user),
         budgets: Budgets.list(user),
         net_worth: NetWorth.now(user, accounts),
         latest: latest,
