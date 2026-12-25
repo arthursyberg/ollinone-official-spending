@@ -2,7 +2,7 @@ module github.com/arthursyberg/ollinone-official-spending/test/seam2
 
 go 1.24.7
 
-require github.com/arthursyberg/OllinOne v0.1.2-0.20261212023113-a6c05a09759a
+require github.com/arthursyberg/OllinOne v0.1.2-0.20261212023113-9acb55da52bd
 
 require (
 	dario.cat/mergo v1.0.0 // indirect

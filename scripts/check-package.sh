@@ -9,7 +9,7 @@
 set -euo pipefail
 
 # OllinOne has no released checker binary; pin the module by commit.
-CHECKER="github.com/arthursyberg/OllinOne/cmd/ollinone-package-check@a6c05a09759a"
+CHECKER="github.com/arthursyberg/OllinOne/cmd/ollinone-package-check@9acb55da52bd"
 IMAGE="${IMAGE:-ghcr.io/arthursyberg/ollinone-spending@sha256:0000000000000000000000000000000000000000000000000000000000000000}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

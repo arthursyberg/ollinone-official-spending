@@ -14,7 +14,7 @@
 set -euo pipefail
 
 # Keep in step with scripts/check-package.sh and test/seam2/go.mod.
-OLLINONE_COMMIT="a6c05a09759aeb59f302ccc6bcbca41d73dd0ba2"
+OLLINONE_COMMIT="9acb55da52bd1024e03c1624c8f352b86e9c1c31"
 OLLINONE_REPO="${OLLINONE_REPO:-https://github.com/arthursyberg/OllinOne}"
 OLLINONE_DIR="${OLLINONE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/ollinone-spending/ollinone-${OLLINONE_COMMIT:0:12}}"
 
