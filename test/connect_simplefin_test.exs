@@ -425,7 +425,9 @@ defmodule Spending.ConnectSimpleFINTest do
     transaction = list |> element("#transactions a") |> render() |> href()
     {:ok, view, html} = live(conn, transaction)
     assert text(html) =~ "−$500.00"
-    refute has_element?(view, "form")
+
+    for field <- ["amount", "date", "description", "direction"],
+        do: refute(has_element?(view, "[name*=#{field}]"))
 
     changed = %{
       "description" => "Mine",

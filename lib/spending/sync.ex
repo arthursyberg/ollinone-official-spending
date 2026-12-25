@@ -16,7 +16,7 @@ defmodule Spending.Sync do
     unique: [period: :infinity, states: :incomplete]
 
   import Ecto.Query
-  alias Spending.{Account, Clock, Connection, Connections, Repo, SimpleFIN, Transaction}
+  alias Spending.{Account, Clock, Connection, Connections, Merchant, Repo, SimpleFIN, Transaction}
 
   @history_days 365
   @most_empty 3
@@ -115,7 +115,8 @@ defmodule Spending.Sync do
         for transactions <- Enum.chunk_every(source.transactions, 1000) do
           Repo.insert_all(Transaction, Enum.map(transactions, &row(&1, account.id, now)),
             on_conflict:
-              {:replace, [:date, :amount, :description, :pending, :posted_at, :transacted_at]},
+              {:replace,
+               [:date, :amount, :description, :merchant, :pending, :posted_at, :transacted_at]},
             conflict_target: [:account_id, :source_id]
           )
         end
@@ -130,6 +131,7 @@ defmodule Spending.Sync do
       date: DateTime.to_date(transaction.transacted_at || transaction.posted_at || now),
       amount: transaction.amount,
       description: transaction.description,
+      merchant: Merchant.name(transaction.payee || transaction.description),
       pending: transaction.pending,
       posted_at: transaction.posted_at,
       transacted_at: transaction.transacted_at,

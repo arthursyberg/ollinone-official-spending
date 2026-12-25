@@ -1,0 +1,163 @@
+defmodule SpendingWeb.TransactionsComponent do
+  @moduledoc """
+  A User's Transactions, or those in one `account`, to open, to change many at
+  once, and to undo the last change. `none` says that there are none. The page is sent `:transactions_changed`
+  after either, for what else it shows. It loads again whenever the page draws it anew.
+  """
+  use SpendingWeb, :live_component
+  alias Spending.{Accounts, Categories, Edits}
+
+  @step 100
+
+  @impl true
+  def mount(socket) do
+    {:ok,
+     socket
+     |> assign(account: nil, limit: @step, selected: MapSet.new(), said: nil)
+     |> put_form(Edits.change_many())}
+  end
+
+  @impl true
+  def update(assigns, socket), do: {:ok, socket |> assign(assigns) |> load()}
+
+  @impl true
+  def handle_event("more", _params, socket),
+    do: {:noreply, socket |> update(:limit, &(&1 + @step)) |> load()}
+
+  def handle_event("select", params, socket) do
+    socket = select(socket, List.wrap(params["ids"]))
+    if bulk = params["bulk"], do: {:noreply, put_form(socket, bulk)}, else: {:noreply, socket}
+  end
+
+  def handle_event("select_all", _params, socket),
+    do: {:noreply, select(socket, Enum.map(socket.assigns.transactions, & &1.id))}
+
+  def handle_event("select_none", _params, socket), do: {:noreply, select(socket, [])}
+
+  def handle_event("save", params, socket) do
+    %{current_user: user, selected: selected} = socket.assigns
+
+    case Edits.save_many(user, MapSet.to_list(selected), params["bulk"] || %{}) do
+      {:ok, count} ->
+        said = ngettext("1 Transaction changed.", "%{count} Transactions changed.", count)
+
+        {:noreply,
+         socket |> select([]) |> put_form(Edits.change_many()) |> assign(said: said) |> changed()}
+
+      {:error, changeset} ->
+        {:noreply, put_form(socket, changeset)}
+    end
+  end
+
+  def handle_event("undo", _params, socket) do
+    count = Edits.undo(socket.assigns.current_user)
+    said = if count > 0, do: gettext("Undone."), else: gettext("There is nothing to undo.")
+    {:noreply, socket |> assign(said: said) |> changed()}
+  end
+
+  defp select(socket, ids) do
+    had = socket.assigns.selected
+    selected = MapSet.new(ids)
+
+    socket =
+      if Enum.empty?(had) and not Enum.empty?(selected),
+        do: assign(socket, :categories, Categories.choices(socket.assigns.current_user)),
+        else: socket
+
+    assign(socket, selected: selected, said: nil)
+  end
+
+  defp put_form(socket, %Ecto.Changeset{} = changeset),
+    do: assign(socket, :form, to_form(changeset, as: :bulk, id: "bulk"))
+
+  # What is wrong is said once they are to be changed.
+  defp put_form(socket, params), do: put_form(socket, Edits.change_many(params))
+
+  defp changed(socket) do
+    send(self(), :transactions_changed)
+    load(socket)
+  end
+
+  defp load(socket) do
+    %{current_user: user, account: account, limit: limit} = socket.assigns
+    {transactions, more} = Accounts.list_transactions(user, limit, account: account)
+    assign(socket, transactions: transactions, more: more, last: Edits.last(user))
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="transactions">
+      <p :if={@transactions == []}>{@none}</p>
+      <div class="actions">
+        <.button
+          :if={@transactions != []}
+          phx-click="select_all"
+          phx-target={@myself}
+        >
+          {gettext("Select all shown")}
+        </.button>
+        <.button :if={@last} id="undo" phx-click="undo" phx-target={@myself}>
+          <%= if @last.count == 1 do %>
+            {gettext("Undo the change to %{name}", name: @last.name)}
+          <% else %>
+            {gettext("Undo the change to %{count} Transactions", count: @last.count)}
+          <% end %>
+        </.button>
+        <p role="status">{@said}</p>
+      </div>
+      <.form
+        :if={@transactions != []}
+        for={@form}
+        id="bulk"
+        phx-change="select"
+        phx-submit="save"
+        phx-target={@myself}
+      >
+        <fieldset :if={!Enum.empty?(@selected)} class="bulk">
+          <legend>
+            {ngettext(
+              "Change 1 Transaction",
+              "Change %{count} Transactions",
+              MapSet.size(@selected)
+            )}
+          </legend>
+          <.input
+            field={@form[:category_id]}
+            type="select"
+            label={gettext("Category")}
+            options={[{gettext("As it is"), ""}, {gettext("None"), "none"} | @categories]}
+          />
+          <.input
+            field={@form[:name]}
+            label={gettext("New name")}
+            maxlength="200"
+            autocomplete="off"
+          />
+          <.input
+            field={@form[:add_tags]}
+            label={gettext("Add tags, with commas between")}
+            autocomplete="off"
+          />
+          <.input
+            field={@form[:remove_tags]}
+            label={gettext("Take tags away")}
+            autocomplete="off"
+          />
+          <div class="actions">
+            <.button type="submit">{gettext("Change them")}</.button>
+            <.button phx-click="select_none" phx-target={@myself}>{gettext("Select none")}</.button>
+          </div>
+        </fieldset>
+        <.transaction_list
+          transactions={@transactions}
+          more={@more}
+          show_account={@account == nil}
+          selected={@selected}
+          target={@myself}
+        />
+      </.form>
+    </div>
+    """
+  end
+end

@@ -3,22 +3,16 @@ defmodule SpendingWeb.AccountLive do
   use SpendingWeb, :live_view
   alias Spending.{Account, Accounts}
 
-  @step 100
-
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     account = Accounts.get!(socket.assigns.current_user, id)
-    {:ok, socket |> assign(page_title: account.name, account: account) |> load(@step)}
+    {:ok, assign(socket, page_title: account.name, account: account)}
   end
 
   @impl true
-  def handle_event("more", _params, socket),
-    do: {:noreply, load(socket, socket.assigns.limit + @step)}
-
-  defp load(socket, limit) do
+  def handle_info(:transactions_changed, socket) do
     %{current_user: user, account: account} = socket.assigns
-    {transactions, more} = Accounts.list_transactions(user, limit, account: account)
-    assign(socket, limit: limit, transactions: transactions, more: more)
+    {:noreply, assign(socket, :account, Accounts.get!(user, account.id))}
   end
 
   @impl true
@@ -41,12 +35,12 @@ defmodule SpendingWeb.AccountLive do
             {gettext("Add a Transaction")}
           </.button>
         </:aside>
-        <p :if={@transactions == []}>{gettext("There are none yet.")}</p>
-        <.transaction_list
-          :if={@transactions != []}
-          transactions={@transactions}
-          more={@more}
-          show_account={false}
+        <.live_component
+          module={SpendingWeb.TransactionsComponent}
+          id="account-transactions"
+          current_user={@current_user}
+          account={@account}
+          none={gettext("There are none yet.")}
         />
       </.panel>
     </Layouts.app>

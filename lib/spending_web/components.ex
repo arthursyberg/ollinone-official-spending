@@ -11,7 +11,7 @@ defmodule SpendingWeb.Components do
     router: SpendingWeb.Router,
     statics: SpendingWeb.static_paths()
 
-  alias Spending.{Category, Money}
+  alias Spending.{Category, Money, Transaction}
 
   @doc "A flat block with a thick outline and a hard shadow."
   attr :title, :string, required: true
@@ -57,8 +57,8 @@ defmodule SpendingWeb.Components do
 
   @doc """
   A labelled field of a form, with what is wrong with it. `type` is that of an
-  `<input>`, `"select"` or `"radio"`; the last two take `options`, as
-  `{text, value}`.
+  `<input>`, `"textarea"`, `"select"` or `"radio"`; the last two take `options`,
+  as `{text, value}`.
   """
   attr :field, Phoenix.HTML.FormField, required: true
   attr :label, :string, required: true
@@ -105,8 +105,16 @@ defmodule SpendingWeb.Components do
       >
         {Phoenix.HTML.Form.options_for_select(@options, @field.value)}
       </select>
+      <textarea
+        :if={@type == "textarea"}
+        id={@field.id}
+        name={@field.name}
+        aria-invalid={@wrong}
+        aria-describedby={@described}
+        {@rest}
+      >{Phoenix.HTML.Form.normalize_value("textarea", @field.value)}</textarea>
       <input
-        :if={@type != "select"}
+        :if={@type not in ["select", "textarea"]}
         type={@type}
         id={@field.id}
         name={@field.name}
@@ -166,24 +174,40 @@ defmodule SpendingWeb.Components do
 
   @doc """
   Transactions as rows, each leading to its own page, as
-  `Spending.Access.transactions/1` loads them. `more` offers the next ones, with the event `"more"`.
+  `Spending.Access.transactions/2` loads them. `more` offers the next ones, with
+  the event `"more"`. With the ids that are `selected`, in a form, each has a checkbox.
   """
   attr :transactions, :list, required: true
   attr :more, :boolean, default: false
   attr :show_account, :boolean, default: true
+  attr :selected, MapSet, default: nil
+  attr :target, :any, default: nil, doc: "the component that gets the event"
 
   def transaction_list(assigns) do
     ~H"""
     <ul class="rows" id="transactions">
       <li :for={transaction <- @transactions}>
+        <label :if={@selected} class="select">
+          <input
+            type="checkbox"
+            id={"select-#{transaction.id}"}
+            name="ids[]"
+            value={transaction.id}
+            checked={transaction.id in @selected}
+            aria-label={gettext("Select %{name}", name: Transaction.name(transaction))}
+          />
+        </label>
         <.link navigate={~p"/transactions/#{transaction}"}>
           <span>
-            <b>{transaction.description}</b>
+            <b>{Transaction.name(transaction)}</b>
             <small>
               {if @show_account,
                 do: "#{day(transaction.date)}, #{transaction.account.name}",
                 else: day(transaction.date)}
             </small>
+          </span>
+          <span :if={transaction.edit && transaction.edit.tags not in [nil, []]} class="tags">
+            <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
           </span>
           <.category
             :if={transaction.edit && transaction.edit.category}
@@ -193,7 +217,7 @@ defmodule SpendingWeb.Components do
         </.link>
       </li>
     </ul>
-    <.button :if={@more} phx-click="more">{gettext("Show more")}</.button>
+    <.button :if={@more} phx-click="more" phx-target={@target}>{gettext("Show more")}</.button>
     """
   end
 

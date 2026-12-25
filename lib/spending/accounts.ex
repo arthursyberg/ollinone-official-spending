@@ -1,7 +1,7 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
-  alias Spending.{Access, Account, Clock, Repo, Transaction}
+  alias Spending.{Access, Account, Clock, Edits, Repo, Transaction}
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
   def list(user) do
@@ -81,10 +81,10 @@ defmodule Spending.Accounts do
   @doc "Adds the Transaction, or changes the one that is there."
   def save_transaction(user, %Transaction{} = transaction, params) do
     if transaction.id do
-      user
-      |> transaction_by_hand!(transaction.id)
-      |> Transaction.manual_changeset(params)
-      |> Repo.update()
+      Edits.record(user, [transaction.id], fn [transaction] ->
+        by_hand!(transaction.account)
+        transaction |> Transaction.manual_changeset(params) |> Repo.update()
+      end)
     else
       account = by_hand!(Access.account!(user, transaction.account_id, :change))
 

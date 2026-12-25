@@ -51,6 +51,7 @@ defmodule Spending.SimpleFIN do
           id: String.t(),
           amount: Decimal.t(),
           description: String.t(),
+          payee: String.t() | nil,
           pending: boolean,
           posted_at: DateTime.t() | nil,
           transacted_at: DateTime.t() | nil
@@ -293,6 +294,7 @@ defmodule Spending.SimpleFIN do
         description:
           text(transaction["description"], 500) || text(transaction["payee"], 500) ||
             gettext("No description"),
+        payee: text(transaction["payee"], 500),
         pending: transaction["pending"] == true or posted_at == nil,
         posted_at: posted_at,
         transacted_at: time(transaction["transacted_at"])

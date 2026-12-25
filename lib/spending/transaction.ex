@@ -21,6 +21,8 @@ defmodule Spending.Transaction do
     field :date, :date
     field :amount, :decimal
     field :description, :string
+    # From a bank: the readable name Spending made of its text
+    field :merchant, :string
     # From SimpleFIN: its id within the Account, and the times the bank sent
     field :source_id, :string
     field :pending, :boolean, default: false
@@ -33,6 +35,13 @@ defmodule Spending.Transaction do
     belongs_to :account, Account
     has_one :edit, TransactionEdit, on_replace: :update
   end
+
+  @doc "What to call it: the name its User gave it, or else the readable one."
+  def name(%__MODULE__{edit: %TransactionEdit{merchant: name}}) when name != nil, do: name
+  def name(%__MODULE__{} = transaction), do: default_name(transaction)
+
+  @doc "What it is called when its User hasn't renamed it."
+  def default_name(transaction), do: transaction.merchant || transaction.description
 
   @doc "What a User types for one in a Manual Account, whose `account` is loaded."
   def manual_changeset(transaction, params) do
