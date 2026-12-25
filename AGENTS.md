@@ -33,7 +33,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/endpoint.ex`: `/healthz` and `/ollinone/notices` are plugs here (`plugs/`), before sessions and body parsing. Everything else is in `router.ex`.
 - `lib/spending/hub.ex`: all talk with the Hub (sign-in, renewal). `sessions.ex`: who a browser belongs to.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
-- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3` or `transaction!/3`, saying `:see` or `:change`. Anything else raises a 404.
+- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3`, `transaction!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403).
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
 - `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component. `transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`; what the source said is never overwritten by it.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.

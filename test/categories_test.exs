@@ -97,15 +97,37 @@ defmodule Spending.CategoriesTest do
 
     housing = "/categories/" <> category_id(ana, "Housing")
 
-    for {conn, path} <- [{ben, category}, {ana, housing}, {ana, "/categories/nonsense"}],
-        path <- [path, path <> "/delete"] do
-      assert_error_sent 404, fn -> get(conn, path) end
+    # Everyone sees them, so it says no rather than that there is nothing.
+    for {conn, path} <- [{ben, category}, {ana, housing}], path <- [path, path <> "/delete"] do
+      assert {403, _, html} = assert_error_sent(403, fn -> get(conn, path) end)
+      assert html =~ "This isn&#39;t yours to change", path
+    end
+
+    for id <- ["nonsense", Ecto.UUID.generate()], path <- ["/categories/#{id}"] do
+      for path <- [path, path <> "/delete"],
+          do: assert_error_sent(404, fn -> get(ana, path) end)
     end
 
     {:ok, view, _} = live(ben, "/categories")
     refute has_element?(view, ~s(a[href="#{category}"]))
     {:ok, view, _} = live(ana, "/categories")
     assert has_element?(view, ~s(a[href="#{category}"]))
+  end
+
+  test "a page can't be made to change another Category than the one it shows", ctx do
+    %{ana: ana, ben: ben} = ctx
+    id = ana |> add_category(name: "Sailing") |> Path.basename()
+    bens = add_category(ben, name: "Chess")
+
+    {:ok, view, _} = live(ben, bens)
+    fields = %{"id" => id, "name" => "Taken", "color" => "1", "icon" => "gift"}
+    render_submit(view, "save", %{"id" => id, "category" => fields})
+    {:ok, view, _} = live(ben, bens <> "/delete")
+    to = option(view, "Other")
+    render_submit(view, "delete", %{"id" => id, "delete" => %{"id" => id, "to" => to}})
+
+    assert "Sailing" in names(ana)
+    refute "Taken" in names(ana)
   end
 
   test "a Transaction shows the Category its User gave it, which can change", %{ana: ana} do
@@ -230,7 +252,15 @@ defmodule Spending.CategoriesTest do
     {:ok, view, _} = live(ben, "/categories")
     refute has_element?(view, ~s(button[aria-label="Hide Sailing"]))
     Process.flag(:trap_exit, true)
-    catch_exit(render_click(view, "hide", %{"id" => Path.basename(category)}))
+
+    hide = fn id ->
+      {:ok, view, _} = live(ben, "/categories")
+      {{error, _stack}, _call} = catch_exit(render_click(view, "hide", %{"id" => id}))
+      Plug.Exception.status(error)
+    end
+
+    assert hide.(Path.basename(category)) == 403
+    assert hide.(Ecto.UUID.generate()) == 404
     assert "Sailing" in names(ben)
   end
 end

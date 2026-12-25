@@ -9,7 +9,9 @@ defmodule Spending.Access do
 
   Lists start from the queries `accounts/1` and `transactions/1`. One Account or
   Transaction is fetched with what it is for, `:see` or `:change`, and raises
-  `NotFound`, a 404, for a User who may not know it exists.
+  `NotFound`, a 404, for a User who may not know it exists. To `:change` one that they
+  can see but not change raises `Forbidden`, a 403. In a live event either one
+  ends the page, which the browser then loads again.
 
   Categories are the household's, so every User sees them all. One is changed only
   by the User who added it, or by anyone once that User was deleted; a ready-made
@@ -21,6 +23,11 @@ defmodule Spending.Access do
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
     defexception message: "not found", plug_status: 404
+  end
+
+  defmodule Forbidden do
+    @moduledoc "This User can see it, but not change it."
+    defexception message: "not theirs to change", plug_status: 403
   end
 
   @type purpose :: :see | :change
@@ -53,9 +60,12 @@ defmodule Spending.Access do
     do: user |> transactions() |> where([transaction: t], t.id == ^uuid!(id)) |> one!()
 
   @spec category!(User.t(), String.t(), purpose) :: Category.t()
-  def category!(user, id, purpose) when purpose in [:see, :change] do
-    category = one!(from c in Category, where: c.id == ^uuid!(id))
-    if purpose == :see or may_change?(user, category), do: category, else: raise(NotFound)
+  def category!(user, id, purpose) when purpose in [:see, :change],
+    do: from(c in Category, where: c.id == ^uuid!(id)) |> one!() |> permit!(user, purpose)
+
+  # What the User can see, if they may also do with it what it is for.
+  defp permit!(record, user, purpose) do
+    if purpose == :see or may_change?(user, record), do: record, else: raise(Forbidden)
   end
 
   @doc "Whether the User may rename and delete the Category."

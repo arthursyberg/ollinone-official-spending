@@ -105,7 +105,7 @@ defmodule Spending.Categories do
   @doc "Hides a ready-made Category from this User's list only."
   def hide!(user, id) do
     category = Access.category!(user, id, :see)
-    if !category.key, do: raise(Access.NotFound)
+    if !category.key, do: raise(Access.Forbidden)
 
     Repo.insert_all(@hidden, [row(user, category)], on_conflict: :nothing)
     :ok

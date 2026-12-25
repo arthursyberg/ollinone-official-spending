@@ -25,6 +25,7 @@ msgstr ""
 
 #: lib/spending_web/error_html.ex:8
 #: lib/spending_web/error_html.ex:17
+#: lib/spending_web/error_html.ex:26
 #, elixir-autogen, elixir-format
 msgid "Back to Spending"
 msgstr ""
@@ -45,7 +46,7 @@ msgstr ""
 msgid "It may have taken too long, or been started in another browser."
 msgstr ""
 
-#: lib/spending_web/error_html.ex:16
+#: lib/spending_web/error_html.ex:25
 #, elixir-autogen, elixir-format
 msgid "Nothing you did is lost. Try again in a moment."
 msgstr ""
@@ -73,7 +74,7 @@ msgstr ""
 msgid "Sign-in required"
 msgstr ""
 
-#: lib/spending_web/error_html.ex:15
+#: lib/spending_web/error_html.ex:24
 #, elixir-autogen, elixir-format
 msgid "Something went wrong"
 msgstr ""
@@ -894,4 +895,14 @@ msgstr ""
 #: lib/spending_web/live/category_form_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "Yellow"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:15
+#, elixir-autogen, elixir-format
+msgid "This isn't yours to change"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:16
+#, elixir-autogen, elixir-format
+msgid "You can see it, but not change or delete it."
 msgstr ""
