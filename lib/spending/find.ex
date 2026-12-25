@@ -16,6 +16,14 @@ defmodule Spending.Find do
     end
   end
 
+  @doc """
+  What merchant it is from, by the bank's name for it: two from one place are alike in
+  this, whatever their User or a Rule calls them.
+  """
+  defmacro merchant(t) do
+    quote do: fragment("lower(?)", coalesce(unquote(t).merchant, unquote(t).description))
+  end
+
   @doc "Those with that in the name their User sees, or of that amount, whichever way it went."
   def by_text(query, search) do
     case Locale.parse(search) do

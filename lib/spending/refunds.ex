@@ -8,7 +8,7 @@ defmodule Spending.Refunds do
   a Transfer (`Spending.Transfers`) pays back nothing until its User says it is none.
   """
   import Ecto.Query
-  require Spending.Find
+  import Spending.Find, only: [merchant: 1]
   alias Spending.{Access, Edits, Find, GuessedLinks, Refund, Repo}
   alias Spending.{Transaction, TransactionEdit, Transfer, User}
 
@@ -39,8 +39,8 @@ defmodule Spending.Refunds do
       join: p in Transaction,
       on:
         p.account_id == t.account_id and p.amount < 0 and is_nil(p.dropped_at) and
-          fragment("lower(?)", coalesce(p.merchant, p.description)) ==
-            fragment("lower(?)", coalesce(t.merchant, t.description)),
+          merchant(p) ==
+            merchant(t),
       where: a.user_id == ^user_id and t.amount > 0 and is_nil(t.dropped_at),
       where: is_nil(e.refund_chosen) or not e.refund_chosen,
       where: t.id not in subquery(from x in Transfer, where: x.chosen, select: x.transaction_id),
@@ -52,7 +52,7 @@ defmodule Spending.Refunds do
       select: %{
         id: t.id,
         amount: t.amount,
-        name: fragment("lower(?)", coalesce(t.merchant, t.description)),
+        name: merchant(t),
         purchase: %{id: p.id, amount: -p.amount}
       }
     )

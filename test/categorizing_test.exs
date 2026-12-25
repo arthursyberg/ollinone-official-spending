@@ -174,6 +174,32 @@ defmodule Spending.CategorizingTest do
     assert [{_, "Coffee"} | _] = rows(ctx.ana, account)
   end
 
+  test "a correction settles the older ones from there that aren't sure, and undoing it asks again",
+       ctx do
+    account = add_account(ctx.ana)
+    [first, _, _] = for _ <- 1..3, do: add(ctx, ctx.ana, account, "Zorblax")
+    all = &List.duplicate({"Zorblax", &1}, 3)
+    assert rows(ctx.ana, "/review") == all.("Other?")
+
+    choose(ctx, first, "Travel")
+    assert rows(ctx.ana, "/review") == []
+    assert rows(ctx.ana) == all.("Travel")
+    ctx.ana |> open("/transactions") |> element("#undo") |> render_click()
+    assert rows(ctx.ana, "/review") == all.("Other?")
+
+    # Nor does the mistake stay in the others.
+    choose(ctx, first, "Travel")
+    choose(ctx, first, "Gifts")
+    assert rows(ctx.ana) == all.("Gifts")
+    choose(ctx, first, "Let Spending choose: Other")
+    assert rows(ctx.ana, "/review") == all.("Other?")
+
+    add(ctx, ctx.ana, account, "Zorblax", category: "Travel")
+    assert rows(ctx.ana, "/review") == []
+    ctx.ana |> open("/transactions") |> element("#undo") |> render_click()
+    assert rows(ctx.ana, "/review") == all.("Other?")
+  end
+
   test "changing many teaches too", ctx do
     account = add_account(ctx.ana)
     add(ctx, ctx.ana, account, "Zorblax")

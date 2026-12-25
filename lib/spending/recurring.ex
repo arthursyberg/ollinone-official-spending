@@ -11,7 +11,7 @@ defmodule Spending.Recurring do
   an Account says about one (`Spending.RecurringChoice`) counts for all who see it.
   """
   import Ecto.Query
-  import Spending.Find, only: [called: 2]
+  import Spending.Find, only: [called: 2, merchant: 1]
 
   alias Spending.{
     Access,
@@ -86,7 +86,7 @@ defmodule Spending.Recurring do
       date: t.date,
       amount: t.amount,
       name: called(t, e),
-      bank_name: fragment("lower(?)", coalesce(t.merchant, t.description))
+      bank_name: merchant(t)
     })
     |> Repo.all()
   end

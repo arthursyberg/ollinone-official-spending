@@ -241,6 +241,7 @@ defmodule Spending.Edits do
       with {:ok, ids, change} <- prepare.(),
            transactions = Access.transactions!(user, ids, :change),
            before = states(transactions),
+           was = chosen(ids),
            {:ok, result} <- change.(transactions) do
         now = states(Access.transactions!(user, ids, :change))
 
@@ -256,10 +257,28 @@ defmodule Spending.Edits do
           for(%{before: %{edit: %{hidden: _}}} = c <- changed, do: c.transaction_id)
         )
 
+        corrected(user, was, chosen(ids))
+
         {:ok, result}
       end
     end
     |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
+  end
+
+  defp corrected(user, before, now) do
+    were = for {id, was} <- before, was != now[id], into: %{}, do: {id, was}
+    Categorizing.corrected(user.id, were)
+  end
+
+  # The Categories their User chose, by Transaction
+  defp chosen(ids) do
+    from(t in Transaction,
+      left_join: e in assoc(t, :edit),
+      where: t.id in ^ids,
+      select: {t.id, e.category_id}
+    )
+    |> Repo.all()
+    |> Map.new()
   end
 
   @doc "Runs `insert`, which adds one Transaction of the User's at that time, as their last change."
@@ -271,6 +290,8 @@ defmodule Spending.Edits do
         keep(user, [
           %{user_id: user.id, transaction_id: transaction.id, before: %{added: true}}
         ])
+
+        corrected(user, %{transaction.id => nil}, chosen([transaction.id]))
 
         {:ok, transaction}
       end
@@ -381,14 +402,19 @@ defmodule Spending.Edits do
       # deleted has then given its place to another, so they are read again.
       user |> before() |> categories() |> keep_categories()
       before = before(user)
+      ids = Map.keys(before)
+      now = chosen(ids)
       {whole, edited} = Enum.split_with(before, fn {_, b} -> b["added"] || b["deleted"] end)
       restore(Map.new(edited))
-      for {id, %{"added" => true}} <- whole, do: Repo.delete_all(one(id))
+      added = for {id, %{"added" => true}} <- whole, do: id
+      corrected(user, Map.take(now, added), %{})
+      Repo.delete_all(from t in Transaction, where: t.id in ^added)
 
-      for {id, %{"deleted" => true}} <- whole,
-          do: Repo.update_all(one(id), set: [dropped_at: nil])
+      deleted = for {id, %{"deleted" => true}} <- whole, do: id
+      Repo.update_all(from(t in Transaction, where: t.id in ^deleted), set: [dropped_at: nil])
 
       Categorizing.forget(user.id, Enum.map(hidden(before), &elem(&1, 0)))
+      corrected(user, now, chosen(ids))
       forget(user)
       Receipts.forget_removed(user)
       {:ok, map_size(before)}
@@ -396,8 +422,6 @@ defmodule Spending.Edits do
     |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
     |> then(fn {:ok, count} -> count end)
   end
-
-  defp one(id), do: from(t in Transaction, where: t.id == ^id)
 
   defp hidden(before),
     do: for({id, %{"edit" => %{"hidden" => hidden}}} <- before, do: {id, hidden})

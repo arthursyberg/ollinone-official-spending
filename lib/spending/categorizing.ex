@@ -10,12 +10,14 @@ defmodule Spending.Categorizing do
   What is learned is read from the User's own choices: the latest for a merchant
   counts. So undoing one, or deleting its Category, needs nothing done here. Nothing
   is learned from a Hidden one, as others would see it at the next purchase there;
-  `forget/2` makes guesses again that came from one.
+  `forget/2` makes guesses again that came from one. A sure guess stays when something else
+  is learned, but one that wasn't sure follows the User's choice (`corrected/2`).
 
   A refund takes the Category of what it pays back over the guessed one, so
   `Spending.Refunds` guesses after this, and `Spending.Transfers` after that.
   """
   import Ecto.Query
+  import Spending.Find, only: [merchant: 1]
 
   alias Spending.{
     Categories,
@@ -86,7 +88,7 @@ defmodule Spending.Categorizing do
         select: %{
           id: t.id,
           name: coalesce(t.merchant, t.description),
-          merchant: fragment("lower(?)", coalesce(t.merchant, t.description)),
+          merchant: merchant(t),
           description: t.description,
           amount: t.amount
         }
@@ -110,10 +112,10 @@ defmodule Spending.Categorizing do
         join: a in assoc(t, :account),
         where: a.user_id == ^user_id and not is_nil(e.category_id),
         where: t.id not in subquery(from h in HiddenTransaction, select: h.transaction_id),
-        where: fragment("lower(?)", coalesce(t.merchant, t.description)) in ^merchants,
-        distinct: fragment("lower(?)", coalesce(t.merchant, t.description)),
+        where: merchant(t) in ^merchants,
+        distinct: merchant(t),
         order_by: [desc_nulls_last: e.category_at, desc: t.date, desc: t.id],
-        select: {fragment("lower(?)", coalesce(t.merchant, t.description)), e.category_id}
+        select: {merchant(t), e.category_id}
     )
     |> Map.new()
   end
@@ -129,16 +131,69 @@ defmodule Spending.Categorizing do
     names =
       from t in Transaction,
         where: t.id in ^ids,
-        select: fragment("lower(?)", coalesce(t.merchant, t.description))
+        select: merchant(t)
 
     from(t in Transaction,
       join: a in assoc(t, :account),
       where: a.user_id == ^user_id and not t.category_by_rule,
-      where: fragment("lower(?)", coalesce(t.merchant, t.description)) in subquery(names)
+      where: merchant(t) in subquery(names)
     )
     |> Repo.update_all(set: [guessed_from: nil])
 
     :ok
+  end
+
+  @doc """
+  Before `run/1`, once the User chose or took back the Category of these Transactions, each
+  with the one they had chosen before, or nil: guesses again what else is from the same
+  merchants and wasn't sure, or had its Category from that choice.
+  """
+  @spec corrected(user_id :: String.t(), %{String.t() => String.t() | nil}) :: :ok
+  def corrected(_user_id, were) when were == %{}, do: :ok
+
+  def corrected(user_id, were) do
+    merchants =
+      from(t in Transaction, where: t.id in ^Map.keys(were), select: {t.id, merchant(t)})
+      |> Repo.all()
+      |> Enum.group_by(fn {_, merchant} -> merchant end, fn {id, _} -> were[id] end)
+
+    keys =
+      for {id, key} <- Repo.all(from c in Category, select: {c.id, c.key}),
+          into: %{},
+          do: {id, key}
+
+    again =
+      from(t in Transaction,
+        join: a in assoc(t, :account),
+        left_join: e in assoc(t, :edit),
+        where: a.user_id == ^user_id and not t.category_by_rule and is_nil(e.category_id),
+        where: merchant(t) in ^Map.keys(merchants),
+        select: %{
+          id: t.id,
+          merchant: merchant(t),
+          name: coalesce(t.merchant, t.description),
+          description: t.description,
+          amount: t.amount,
+          guessed: t.guessed_category_id,
+          unsure: t.category_unsure
+        }
+      )
+      |> Repo.all()
+      |> Enum.filter(fn t ->
+        t.unsure or
+          (t.guessed in merchants[t.merchant] and
+             not match?({_, :sure}, listed(t, keys[t.guessed])))
+      end)
+
+    for ids <- again |> Enum.map(& &1.id) |> Enum.chunk_every(@chunk),
+        do: Repo.update_all(from(t in Transaction, where: t.id in ^ids), set: [guessed_from: nil])
+
+    :ok
+  end
+
+  # What the built-in list says, if it is that Category
+  defp listed(transaction, key) do
+    with {^key, sure} <- MerchantList.category(transaction), do: {key, sure}, else: (_ -> nil)
   end
 
   defp guess(transaction, learned, categories) do
