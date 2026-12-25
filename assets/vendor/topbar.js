@@ -55,6 +55,8 @@
     },
     createCanvas = function () {
       canvas = document.createElement("canvas");
+      // Added for Spending: it says nothing, and is in no part of the page.
+      canvas.setAttribute("aria-hidden", "true");
       var style = canvas.style;
       style.position = "fixed";
       style.top = style.left = style.right = style.margin = style.padding = 0;

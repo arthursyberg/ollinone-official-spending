@@ -189,6 +189,9 @@ defmodule SpendingWeb.ConnectionsLive do
         <.button :if={@connection.accounts != []} navigate={~p"/transactions"}>
           {gettext("See your Accounts")}
         </.button>
+        <.button class="delete" navigate={~p"/connections/#{@connection}/disconnect"}>
+          {gettext("Disconnect")}
+        </.button>
       </div>
     </.panel>
     """

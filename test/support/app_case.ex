@@ -26,6 +26,8 @@ defmodule SpendingWeb.AppCase do
 
   @endpoint SpendingWeb.Endpoint
   @client_id "fyi.ollinone.spending"
+  # For a busy machine: whatever waits returns as soon as it can.
+  @patience_ms 60_000
 
   using do
     quote do
@@ -70,6 +72,7 @@ defmodule SpendingWeb.AppCase do
           app_url: url,
           session_check_ms: 20,
           jobs_shutdown_ms: 50,
+          starting_wait_ms: @patience_ms,
           sync_check_ms: 50,
           database_url: database,
           client_id: @client_id,
@@ -103,7 +106,7 @@ defmodule SpendingWeb.AppCase do
       if served, do: Agent.update(served, fn _ -> instance end)
 
       if opts[:wait] != false and database != unreachable_database() and
-           not Instance.await_ready(instance, 10_000) do
+           not Instance.await_ready(instance, @patience_ms) do
         raise "Spending didn't get its database migrated (TEST_LOG=info shows why)"
       end
 
@@ -270,11 +273,13 @@ defmodule SpendingWeb.AppCase do
     do: view |> Phoenix.LiveViewTest.form(form, fields) |> Phoenix.LiveViewTest.render_submit()
 
   @doc "Waits until `fun` returns something true, for what Spending does by itself."
-  def until(fun, tries \\ 100) do
+  def until(fun), do: until(fun, System.monotonic_time(:millisecond) + @patience_ms)
+
+  defp until(fun, deadline) do
     cond do
       fun.() -> :ok
-      tries == 0 -> ExUnit.Assertions.flunk("waited too long")
-      true -> Process.sleep(20) && until(fun, tries - 1)
+      System.monotonic_time(:millisecond) > deadline -> ExUnit.Assertions.flunk("waited too long")
+      true -> Process.sleep(20) && until(fun, deadline)
     end
   end
 

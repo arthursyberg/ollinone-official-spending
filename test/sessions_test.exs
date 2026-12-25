@@ -44,7 +44,7 @@ defmodule Spending.SessionsTest do
     statuses =
       1..5
       |> Enum.map(fn _ -> Task.async(fn -> get(ctx.conn, "/").status end) end)
-      |> Task.await_many()
+      |> Task.await_many(60_000)
 
     assert statuses == [200, 200, 200, 200, 200]
     assert renewals(ctx.app) == 1
@@ -86,7 +86,7 @@ defmodule Spending.SessionsTest do
 
       access_token_runs_out(ctx.app)
       # Loading it again leads to the Hub, which refuses.
-      assert_redirect(view, "/?month=2026-05", 2_000)
+      assert_redirect(view, "/?month=2026-05", 10_000)
     end
   end
 

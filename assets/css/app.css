@@ -526,7 +526,8 @@ main {
   list-style: none;
 }
 
-.review + .actions {
+.review + .actions,
+.review + .duplicate {
   margin-top: 12px;
 }
 

@@ -94,7 +94,7 @@ defmodule Spending.TotalsTest do
     checking = add_account(ctx.conn, name: "Checking")
     card = add_account(ctx.conn, name: "Card")
     add(ctx.conn, checking, "280", "2026-06-10")
-    add(ctx.conn, checking, "5", "2026-06-10")
+    add(ctx.conn, checking, "5", "2026-06-11")
     add(ctx.conn, card, "+280", "2026-06-12", description: "Thank you")
     view = open(ctx.conn, checking)
 

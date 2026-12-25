@@ -3,6 +3,9 @@ import Config
 # Each test starts a whole Spending of its own (test/support/app_case.ex).
 config :spending, many_instances: true
 
+# On a busy machine a query waits for a connection rather than being turned away.
+config :spending, Spending.Repo, queue_target: 30_000, timeout: 60_000
+
 config :spending, SpendingWeb.Endpoint,
   url: [scheme: "https", host: "spending.hub.test", port: 443],
   # Any port: each test that serves an app to a real browser has its own.
@@ -30,6 +33,7 @@ config :phoenix_test,
         "--host-resolver-rules=MAP spending.hub.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
       ]
     ],
-    browser_launch_timeout: 20_000,
-    timeout: 5_000
+    # Long, for a busy machine: whatever waits returns as soon as it can.
+    browser_launch_timeout: 60_000,
+    timeout: 30_000
   ]

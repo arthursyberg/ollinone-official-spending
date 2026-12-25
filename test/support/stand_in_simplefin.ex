@@ -133,6 +133,36 @@ defmodule Spending.StandInSimpleFIN do
   def remove_transaction(sf, account, id),
     do: update_transactions(sf, account, &Enum.reject(&1, fn t -> t.id == id end))
 
+  @doc """
+  SimpleFIN gives the account and all in it other ids, as it may for a new setup
+  token. Returns the account's. Fields replace others; `ids: :account` keeps those of
+  Transactions.
+  """
+  def renew_ids(sf, id, fields \\ []) do
+    {ids, fields} = Keyword.pop(fields, :ids, :all)
+    new = fields[:id] || unique("ACT")
+
+    update(sf, fn state ->
+      accounts =
+        for {account_id, account} <- state.accounts do
+          if account_id == id do
+            transactions =
+              for t <- account.transactions,
+                  do: if(ids == :all, do: %{t | id: unique("TRN")}, else: t)
+
+            fields = account.fields |> Map.merge(Map.new(fields)) |> Map.put(:id, new)
+            {new, %{account | fields: fields, transactions: transactions}}
+          else
+            {account_id, account}
+          end
+        end
+
+      %{state | accounts: accounts}
+    end)
+
+    new
+  end
+
   @doc "What the bank says is in the account, for comparing with what Spending shows."
   def balance(sf, account),
     do: read(sf, fn state -> state |> account(account) |> bank_balance() end)
@@ -149,6 +179,14 @@ defmodule Spending.StandInSimpleFIN do
   @doc "The bank needs a new sign-in at SimpleFIN: it reports `message` and no new data. `nil` fixes it."
   def break_bank(sf, bank, message \\ "You must reauthenticate."),
     do: update(sf, &put_in(&1.banks[bank].error, message))
+
+  @doc "Replaces fields of `add_bank/3`."
+  def update_bank(sf, bank, fields),
+    do:
+      update(
+        sf,
+        &%{&1 | banks: Map.update!(&1.banks, bank, fn b -> Map.merge(b, Map.new(fields)) end)}
+      )
 
   @doc """
   What a User copies from SimpleFIN. `:banks` lists what it gives access to,

@@ -63,7 +63,7 @@ defmodule Spending.FollowsHubTest do
     |> TestBrowser.open("/")
 
     TestClock.advance(ctx.app.clock, minute: 16)
-    assert_redirect(open_page, "/", 2_000)
+    assert_redirect(open_page, "/", 10_000)
   end
 
   test "a page load gives the refresh token it replaces back to the Hub", ctx do

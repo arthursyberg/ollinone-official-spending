@@ -53,6 +53,10 @@ defmodule Spending.Account do
     field :chosen_kind, Ecto.Enum, values: @kinds
     field :chosen_owed_as, Ecto.Enum, values: [:negative, :positive]
     field :group, :string
+    # Ids of earlier Accounts that this one may be, coming under a new id, unless its
+    # User said that it is none (`Spending.SameAccounts`)
+    field :may_be, {:array, :binary_id}, default: []
+    field :told_apart, :boolean, default: false
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
     belongs_to :simplefin_connection, Connection
@@ -80,9 +84,10 @@ defmodule Spending.Account do
 
   @doc """
   What the App guessed and isn't sure of, which marks the Account To Review:
-  `:kind`, and `:owed` for whether its balance is owed or in credit.
+  `:kind`, `:owed` for whether its balance is owed or in credit, and `:same` for
+  whether it is an earlier one.
   """
-  @spec to_review(t) :: [:kind | :owed]
+  @spec to_review(t) :: [:kind | :owed | :same]
   def to_review(%__MODULE__{} = account) do
     kind = account.chosen_kind == nil and account.kind_unsure
 
@@ -90,7 +95,7 @@ defmodule Spending.Account do
       not manual?(account) and owing?(account) and account.chosen_owed_as == nil and
         account.sign_evidence == 0 and Decimal.positive?(account.reported_balance)
 
-    if(kind, do: [:kind], else: []) ++ if(owed, do: [:owed], else: [])
+    for {what, true} <- [same: account.may_be != [], kind: kind, owed: owed], do: what
   end
 
   @doc "The bank's balance, with money owed below zero."

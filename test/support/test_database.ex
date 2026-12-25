@@ -63,7 +63,12 @@ defmodule Spending.TestDatabase do
   @impl true
   def handle_call(:server, _from, nil) do
     url = System.get_env("TEST_DATABASE_URL") || start_container()
-    {:ok, admin} = Postgrex.start_link([pool_size: 4] ++ connection_options(url))
+
+    {:ok, admin} =
+      Postgrex.start_link(
+        [pool_size: 4, queue_target: 30_000, timeout: 60_000] ++ connection_options(url)
+      )
+
     template = name("template")
     Postgrex.query!(admin, "CREATE DATABASE #{template}", [])
     migrate(%{URI.parse(url) | path: "/" <> template} |> URI.to_string())

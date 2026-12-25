@@ -214,6 +214,105 @@ defmodule Spending.TransfersTest do
     assert other(conn, "Out") == "In"
   end
 
+  defp disconnect(ctx) do
+    view = open(ctx.conn, "/connections")
+    [path] = view |> query("a.delete") |> LazyHTML.attribute("href") |> Enum.take(1)
+    ctx.conn |> open(path) |> element("button", "Disconnect") |> render_click()
+    TestClock.advance(ctx.app.clock, minute: 1)
+  end
+
+  test "what the User said, and their month, outlive connecting again", ctx do
+    for {name, amount, days} <- [
+          {"With Fee", "-283", 9},
+          {"Refused", "-50", 9},
+          {"Rent", "-9", 2}
+        ],
+        do: buy(ctx.checking, name, amount: amount, on: day(ctx, days))
+
+    for {name, amount, days} <- [
+          {"Thanks", "280", 8},
+          {"Not From There", "50", 8},
+          {"Tea", "-3", 2}
+        ],
+        do: buy(ctx.card, name, amount: amount, on: day(ctx, days))
+
+    connect(ctx)
+    link(ctx.conn, "With Fee", "thanks")
+    click(ctx.conn, "Refused", "It isn't a Transfer")
+    settings = open(ctx.conn, "/settings")
+    settings |> form("#settings", settings: %{month_start: "14"}) |> render_submit()
+    disconnect(ctx)
+
+    for id <- [ctx.checking.account, ctx.card.account],
+        do: StandInSimpleFIN.renew_ids(ctx.simplefin, id)
+
+    connect(ctx)
+
+    for _ <- 1..2 do
+      assert length(rows(ctx.conn)) == 6
+      assert other(ctx.conn, "With Fee") == "Thanks"
+      assert other(ctx.conn, "Refused") == nil
+      assert shown(ctx.conn, "/") =~ "Jun 14, 2026 to Jul 13, 2026"
+      sync_now(ctx)
+    end
+  end
+
+  test "two Accounts that become one keep a Transfer with another, but none between them", ctx do
+    for {name, amount, days} <- [{"Autopay", "-283", 9}, {"Out", "-50", 4}, {"In", "45", 3}],
+        do: buy(ctx.checking, name, amount: amount, on: day(ctx, days))
+
+    StandInSimpleFIN.add_transaction(ctx.simplefin, ctx.card.account, description: "Tea")
+    connect(ctx)
+    disconnect(ctx)
+    StandInSimpleFIN.renew_ids(ctx.simplefin, ctx.checking.account, name: "Everyday")
+    connect(ctx)
+    view = open(ctx.conn, "/")
+    {:error, {_, %{to: new}}} = view |> element("#accounts a", "Everyday") |> render_click()
+    # What each Account has of its own to link
+    jar = add_account(ctx.conn, name: "Jar")
+    add_transaction(ctx.conn, jar, description: "Thanks", amount: "280", direction: "credit")
+    row = fn path, name -> Enum.find(rows(ctx.conn, path), &(&1.name == name)).path end
+
+    choose = fn path, search, other ->
+      view = open(ctx.conn, path)
+      view |> form("#transfer", transfer: %{search: search}) |> render_change()
+
+      view
+      |> element("#other-sides [phx-value-other='#{Path.basename(other)}']")
+      |> render_click()
+    end
+
+    choose.(row.(new, "Autopay"), "thanks", row.(jar, "Thanks"))
+    view = open(ctx.conn, "/")
+    {:error, {_, %{to: earlier}}} = view |> element("#accounts a", "Checking") |> render_click()
+    choose.(row.(earlier, "Out"), "in", row.(new, "In"))
+
+    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    assert other(ctx.conn, "Autopay") == "Thanks"
+    assert other(ctx.conn, "Out") == nil
+    # So that it can be another's.
+    add_transaction(ctx.conn, jar,
+      description: "Saved",
+      amount: "50",
+      direction: "credit",
+      date: day(ctx, 3)
+    )
+
+    assert other(ctx.conn, "Out") == "Saved"
+  end
+
+  test "deleting an Account that made one unsure links it", %{conn: conn} do
+    [wallet, jar, box] = for name <- ["Wallet", "Jar", "Box"], do: add_account(conn, name: name)
+    add_transaction(conn, wallet, description: "Out", amount: "5")
+
+    for {account, name} <- [{jar, "Jarred"}, {box, "Boxed"}],
+        do: add_transaction(conn, account, description: name, amount: "5", direction: "credit")
+
+    assert other(conn, "Out") == nil
+    conn |> open(box <> "/delete") |> element("button", "Delete") |> render_click()
+    assert other(conn, "Out") == "Jarred"
+  end
+
   test "a User who has one Account isn't asked, and nobody can link another's", ctx do
     conn = ctx.conn
     wallet = add_account(conn, name: "Wallet")

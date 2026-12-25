@@ -25,6 +25,13 @@ defmodule Spending.BrowserTest do
     |> screenshot("overview-light.png")
   end
 
+  test "the bar that shows while a page is slow is nothing to a screen reader", ctx do
+    ctx.page
+    |> evaluate("dispatchEvent(new Event('phx:page-loading-start'))")
+    |> assert_has("canvas")
+    |> assert_accessible()
+  end
+
   @tag :dark
   test "dark mode follows the browser", %{page: page} do
     page

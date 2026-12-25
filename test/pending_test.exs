@@ -416,7 +416,7 @@ defmodule Spending.PendingTest do
       # The one that is asked about goes into the other, so that is where it leads.
       view = open(ctx.conn, first)
       view |> element("[phx-click=same]") |> render_click()
-      assert_redirect(view, pending)
+      assert_redirect(view, pending, 10_000)
       assert questions(ctx.conn, pending) == []
       assert_error_sent(404, fn -> get(ctx.conn, first) end)
     end

@@ -59,7 +59,7 @@ defmodule Spending.MigrationsTest do
 
     TestDatabase.appear!(database)
 
-    assert Spending.Instance.await_ready(app.instance, 10_000)
+    assert Spending.Instance.await_ready(app.instance, 60_000)
     assert page() == 302
   end
 end

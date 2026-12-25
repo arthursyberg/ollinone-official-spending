@@ -235,6 +235,19 @@ defmodule Spending.Transfers do
     )
   end
 
+  @doc """
+  For `Spending.SameAccounts`: takes away what the User said was a Transfer between
+  two Accounts that are now this one.
+  """
+  def forget_within(account_id) do
+    within = from t in Transaction, where: t.account_id == ^account_id, select: t.id
+
+    from(e in TransactionEdit,
+      where: e.transaction_id in subquery(within) and e.transfer_to_id in subquery(within)
+    )
+    |> Repo.update_all(set: [transfer_to_id: nil])
+  end
+
   @doc "For `Spending.Duplicates.merge/2`: what became the one now became the other."
   def move(from, to) do
     Repo.update_all(from(t in Transaction, where: t.guessed_transfer_to_id == ^from),

@@ -40,9 +40,11 @@ defmodule SpendingWeb.Router do
       live "/review", ReviewLive
       live "/transactions/:id", TransactionFormLive, :edit
       live "/connections", ConnectionsLive
+      live "/connections/:id/disconnect", DisconnectLive
       live "/accounts/new", AccountFormLive
       live "/accounts/:id", AccountLive
       live "/accounts/:id/edit", AccountChoicesLive
+      live "/accounts/:id/delete", AccountDeleteLive
       live "/accounts/:id/transactions/new", TransactionFormLive, :new
       live "/settings", SettingsLive
       live "/categories", CategoriesLive
