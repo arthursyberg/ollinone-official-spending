@@ -158,7 +158,8 @@ func spendingSource(t testing.TB, image string) string {
 	for _, args := range [][]string{
 		{"init", "--quiet", dir},
 		{"-C", dir, "add", "-A"},
-		{"-C", dir, "-c", "user.name=Spending Tests", "-c", "user.email=tests@ollinone.invalid", "commit", "--quiet", "-m", "Publish Spending"},
+		// Without maintenance, which would go on in the background while the modes are set.
+		{"-C", dir, "-c", "maintenance.auto=false", "-c", "user.name=Spending Tests", "-c", "user.email=tests@ollinone.invalid", "commit", "--quiet", "-m", "Publish Spending"},
 	} {
 		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
