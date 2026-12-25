@@ -126,7 +126,11 @@ defmodule SpendingWeb.AppCase do
   def use_app(app), do: Instance.put(app.instance)
 
   @doc "Stops Spending as a restart would. Its database stays until the test ends."
-  def stop_spending(app), do: stop_supervised!(app.id)
+  def stop_spending(app) do
+    # Open pages may go down with it, while they read the database.
+    Process.flag(:trap_exit, true)
+    stop_supervised!(app.id)
+  end
 
   @doc """
   As in `Phoenix.ConnTest`, but in a process of its own. That one takes any message like
