@@ -142,6 +142,8 @@ defmodule SpendingWeb.ReportAddress do
       |> Selection.change([])
       |> then(&Selection.read(user, &1))
 
+    # The Accounts of a Budget there isn't
+    if selection[:accounts] == [], do: raise(Spending.Access.NotFound)
     selection && %__MODULE__{selection: selection, before: before(user, period, get)}
   end
 

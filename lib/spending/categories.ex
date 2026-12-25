@@ -5,6 +5,7 @@ defmodule Spending.Categories do
 
   alias Spending.{
     Access,
+    Budgets,
     Category,
     Edits,
     Repo,
@@ -115,7 +116,8 @@ defmodule Spending.Categories do
 
       with {:ok, to} <- Ecto.UUID.cast(to),
            true <- to != category.id,
-           %Category{} <- Repo.one(from c in Category, where: c.id == ^to, lock: "FOR KEY SHARE") do
+           %Category{} = other <-
+             Repo.one(from c in Category, where: c.id == ^to, lock: "FOR KEY SHARE") do
         for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule] do
           Repo.update_all(from(x in table, where: x.category_id == ^category.id),
             set: [category_id: to]
@@ -129,6 +131,7 @@ defmodule Spending.Categories do
 
         SavedFilters.move(Category, category.id, to)
         Edits.move_category(category.id, to)
+        Budgets.move_category(category.id, other)
         Repo.delete(category, allow_stale: true)
       else
         _ -> {:error, wrong_choice()}

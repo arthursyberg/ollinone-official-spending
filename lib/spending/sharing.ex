@@ -8,7 +8,7 @@ defmodule Spending.Sharing do
   open pages load again.
   """
   import Ecto.Query
-  alias Spending.{Access, Clock, Repo, Share, User}
+  alias Spending.{Access, BudgetAccount, BudgetShare, Clock, Repo, Share, User}
 
   @doc "Whom the User shares their Account with, by name."
   @spec viewers(User.t(), String.t()) :: [User.t()]
@@ -30,9 +30,14 @@ defmodule Spending.Sharing do
   """
   @spec share(User.t(), String.t(), String.t()) ::
           {:ok, User.t()} | {:error, :empty | :unknown | :self | :already}
-  def share(%User{id: id} = user, account_id, username) do
+  def share(user, account_id, username) do
     account = Access.account!(user, account_id, :change)
+    with {:ok, viewer} <- find(user, username), do: insert(account, viewer)
+  end
 
+  @doc "The one of that username, for the User to share something with."
+  @spec find(User.t(), String.t()) :: {:ok, User.t()} | {:error, :empty | :unknown | :self}
+  def find(%User{id: id}, username) do
     # The Hub has them in lowercase only.
     case username |> String.trim() |> String.downcase() do
       "" ->
@@ -42,7 +47,7 @@ defmodule Spending.Sharing do
         case named(username) do
           nil -> {:error, :unknown}
           %User{id: ^id} -> {:error, :self}
-          viewer -> insert(account, viewer)
+          viewer -> {:ok, viewer}
         end
     end
   end
@@ -103,9 +108,22 @@ defmodule Spending.Sharing do
     tell([user.id])
   end
 
-  @doc "The ids of all an Account is shared with, to `tell/1` once it is gone."
-  def viewer_ids(account_id),
-    do: Repo.all(from s in Share, where: s.account_id == ^account_id, select: s.user_id)
+  @doc """
+  The ids of all who see something of an Account, to `tell/1` once that is gone: whom it is
+  shared with, and whom a Budget is that covers it.
+  """
+  def viewer_ids(account_id) do
+    budgets =
+      from s in BudgetShare,
+        join: c in BudgetAccount,
+        on: c.budget_id == s.budget_id,
+        where: c.account_id == ^account_id,
+        select: s.user_id
+
+    Repo.all(
+      from s in Share, where: s.account_id == ^account_id, select: s.user_id, union: ^budgets
+    )
+  end
 
   @doc "This process gets `:access_lost` from here on, whenever the User can see less than before."
   def subscribe(user), do: Phoenix.PubSub.subscribe(Spending.PubSub, topic(user.id))

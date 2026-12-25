@@ -181,7 +181,12 @@ defmodule Spending.ReportsTest do
       assert get(ctx.conn, path <> query).status == 200
     end
 
-    for query <- ["?period=days&from=nonsense", "?compare=lots", "?category=1"],
+    for query <- [
+          "?period=days&from=nonsense",
+          "?compare=lots",
+          "?category=1",
+          "?account=budget:1"
+        ],
         file <- ["/reports.csv", "/reports.pdf"],
         do: assert_error_sent(404, fn -> get(ctx.conn, file <> query) end)
 

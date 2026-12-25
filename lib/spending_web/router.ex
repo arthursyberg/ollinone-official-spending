@@ -52,6 +52,10 @@ defmodule SpendingWeb.Router do
       live "/possessions/:id", PossessionLive
       live "/bills", RecurringLive
       live "/bills/:id", RecurringOneLive
+      live "/budgets", BudgetsLive
+      live "/budgets/new", BudgetFormLive, :new
+      live "/budgets/:id", BudgetFormLive, :edit
+      live "/budgets/:id/share", BudgetShareLive
       live "/goals", GoalsLive
       live "/goals/new", GoalFormLive, :new
       live "/goals/:id", GoalFormLive, :edit

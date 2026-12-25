@@ -130,6 +130,40 @@ defmodule Spending.Totals do
     |> Enum.map(&{&1.key, totals(&1)})
   end
 
+  @doc """
+  The totals of a selection by the Category of each part of a Transaction, by currency:
+  `{category id, totals}`, with nil for what has none. What a Category has in it, such as
+  Coffee in Eating out, is apart. A refund is money `in` of what it pays back. The
+  selection has no `:categories`.
+
+  With `shown_to`, they are what others may know of the User's totals
+  (`Spending.Access.shown/3`): one other User, or `:others` for whoever it may be.
+  """
+  @spec by_category(User.t(), selection, nil | :others | User.t()) :: [{String.t() | nil, t}]
+  def by_category(user, selection, shown_to \\ nil) do
+    {transfers, parts} =
+      case shown_to do
+        %User{} -> {Access.transfers(user, shown_to), Access.parts(user, shown_to)}
+        _ -> {Access.transfers(user), Access.parts(user)}
+      end
+
+    moved = from x in transfers, select: x.transaction_id
+    query = user |> Access.transactions() |> exclude(:preload) |> only(user, selection)
+    query = if shown_to, do: Access.shown(query, user, shown_to), else: query
+
+    from([transaction: t, account: a] in query,
+      join: p in subquery(parts),
+      on: p.transaction_id == t.id,
+      select: %{
+        key: p.category_id,
+        currency: a.currency,
+        amount: p.amount,
+        moved: t.id in subquery(moved)
+      }
+    )
+    |> grouped()
+  end
+
   defp add_up(each) do
     from t in subquery(each),
       group_by: t.currency,

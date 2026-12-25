@@ -1,14 +1,22 @@
 defmodule Spending.SearchSpeedTest do
-  @moduledoc "Search with ten years of Transactions, some of them split, paid back, tagged or Hidden."
+  @moduledoc "Search and Budgets with ten years of Transactions, some of them split, paid back, tagged or Hidden."
   use SpendingWeb.SpeedCase, async: true
+  import SpendingWeb.BudgetCase, only: [add_budget: 4, share_budget: 3]
 
   # Each search, with the page loaded twice, takes about ten times the work it is compared
   # with. One that looks through all Transactions for each of them takes far more.
   @most 40
 
   test "stays quick, for who the Accounts belong to and for who they are shared with",
-       %{ana: ana} = ctx do
-    for conn <- [ana, ctx.ben] do
+       %{ana: ana, ben: ben} = ctx do
+    fields = [rolls: "true", kind: "all"]
+    budget = add_budget(ana, ctx.accounts, %{"Groceries" => "100", "Gifts" => "50"}, fields)
+    share_budget(ana, budget, "ben")
+    # As if they had been there all along
+    for {table, field} <- [{"budgets", "rolls_since"}, {"budget_limits", "since"}],
+        do: TestDatabase.query!(ctx.app.database, "UPDATE #{table} SET #{field} = '2016-06-01'")
+
+    for conn <- [ana, ben] do
       {:ok, view, _} = live(conn, "/transactions")
       view |> element("button", "More filters") |> render_click()
       groceries = option(view, "Groceries")
@@ -29,6 +37,11 @@ defmodule Spending.SearchSpeedTest do
         assert has_element?(view, "#transactions li") == found, search
         page = fn -> {:ok, _, _} = live(conn, "/transactions" <> search) end
         assert quick?(ctx.app, @most, page), search <> " is slow"
+      end
+
+      for path <- ["/budgets", "/budgets/new"] do
+        page = fn -> {:ok, _, _} = live(conn, path) end
+        assert quick?(ctx.app, @most, page), path <> " is slow"
       end
     end
   end

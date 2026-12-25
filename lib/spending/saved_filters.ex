@@ -24,7 +24,8 @@ defmodule Spending.SavedFilters do
         do: user |> Access.accounts() |> Repo.all() |> MapSet.new(& &1.id)
 
     Enum.flat_map(filters, fn %{settings: settings} = filter ->
-      with %{"account" => ids} when ids not in ["all", "counted"] <- settings do
+      with %{"account" => ids} when ids not in ["all", "counted"] <- settings,
+           false <- String.starts_with?(ids, "budget:") do
         case ids |> String.split("\n") |> Enum.uniq() |> Enum.filter(&(&1 in seen)) do
           [] -> []
           ids -> [%{filter | settings: %{settings | "account" => Enum.join(ids, "\n")}}]

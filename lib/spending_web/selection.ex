@@ -5,13 +5,14 @@ defmodule SpendingWeb.Selection do
   what the form there searches by, and what `Spending.SavedFilters` keeps.
 
   An address has one or several Accounts, or `all` that the User can see, or else
-  those in their own totals (`counted`, or nothing). It may have several Categories,
-  merchants and tags too, one on each line (`join/1`). No Category is `none`.
+  those in their own totals (`counted`, or nothing). Those that a Budget of the User's
+  covers are `{:budget, id}` for `path/1`. It may have several Categories, merchants and
+  tags too, one on each line (`join/1`). No Category is `none`.
   """
   use SpendingWeb, :verified_routes
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Access, Money}
+  alias Spending.{Access, Budgets, Money}
 
   @ways %{"in" => :in, "out" => :out}
   @moved %{"yes" => true, "no" => false}
@@ -45,6 +46,7 @@ defmodule SpendingWeb.Selection do
       case selection[:accounts] do
         nil -> nil
         :seen -> "all"
+        {:budget, id} -> "budget:" <> id
         ids -> join(ids)
       end
 
@@ -178,6 +180,7 @@ defmodule SpendingWeb.Selection do
 
   defp accounts(_user, "counted"), do: nil
   defp accounts(_user, "all"), do: :seen
+  defp accounts(user, "budget:" <> id), do: Budgets.account_ids(user, id)
   defp accounts(user, ids), do: for(id <- split(ids), do: Access.account!(user, id, :see).id)
 
   defp category(_user, "none"), do: nil

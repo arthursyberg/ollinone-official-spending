@@ -148,7 +148,10 @@ defmodule SpendingWeb.TransactionsLive do
         do: [{gettext("Those in my totals"), "counted"}],
         else: []
 
-    [{gettext("All Accounts"), "all"} | counted] ++
+    budget =
+      if match?("budget:" <> _, chosen), do: [{gettext("Those of the Budget"), chosen}], else: []
+
+    [{gettext("All Accounts"), "all"} | counted ++ budget] ++
       for(a <- accounts, do: {Account.label(a), a.id})
   end
 
