@@ -62,6 +62,65 @@ defmodule Spending.Totals do
     end)
   end
 
+  @doc """
+  The totals of a selection by the Category of each part of a Transaction, by currency:
+  `{category id, totals}`, with nil for what has none. What a Category has in it, such as
+  Coffee in Eating out, is apart. A refund is money `in` of what it pays back.
+
+  With `shown_to`, they are what others may know of the User's totals
+  (`Spending.Access.shown/3`): one other User, or `:others` for whoever it may be.
+  """
+  @spec by_category(User.t(), selection, nil | :others | User.t()) :: [{String.t() | nil, t}]
+  def by_category(user, selection, shown_to \\ nil) do
+    {transfers, parts} =
+      case shown_to do
+        %User{} -> {Access.transfers(user, shown_to), Access.parts(user, shown_to)}
+        _ -> {Access.transfers(user), Access.parts(user)}
+      end
+
+    moved = from x in transfers, select: x.transaction_id
+    query = user |> Access.transactions() |> exclude(:preload) |> only(user, selection)
+    query = if shown_to, do: Access.shown(query, user, shown_to), else: query
+
+    each =
+      from [transaction: t, account: a] in query,
+        join: p in subquery(parts),
+        on: p.transaction_id == t.id,
+        select: %{
+          category_id: p.category_id,
+          currency: a.currency,
+          amount: p.amount,
+          moved: t.id in subquery(moved)
+        }
+
+    from(t in subquery(each),
+      group_by: [t.category_id, t.currency],
+      order_by: [t.currency, t.category_id],
+      select: %{
+        category_id: t.category_id,
+        currency: t.currency,
+        net: sum(t.amount),
+        in: coalesce(filter(sum(t.amount), t.amount > 0), 0),
+        in_moved: coalesce(filter(sum(t.amount), t.amount > 0 and t.moved), 0),
+        in_rest: coalesce(filter(sum(t.amount), t.amount > 0 and not t.moved), 0),
+        out: coalesce(filter(sum(-t.amount), t.amount < 0), 0),
+        out_moved: coalesce(filter(sum(-t.amount), t.amount < 0 and t.moved), 0),
+        out_rest: coalesce(filter(sum(-t.amount), t.amount < 0 and not t.moved), 0)
+      }
+    )
+    |> Repo.all()
+    |> Enum.map(&{&1.category_id, totals(&1)})
+  end
+
+  defp totals(sums) do
+    %__MODULE__{
+      currency: sums.currency,
+      net: sums.net,
+      in: %{all: sums.in, moved: sums.in_moved, rest: sums.in_rest},
+      out: %{all: sums.out, moved: sums.out_moved, rest: sums.out_rest}
+    }
+  end
+
   @doc "Keeps the selected ones in a query of `Spending.Access.transactions/2` for the same User."
   @spec only(Ecto.Query.t(), User.t(), selection) :: Ecto.Query.t()
   def only(query, user, %{period: period} = selection) do

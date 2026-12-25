@@ -28,6 +28,8 @@ defmodule Spending.Access do
 
   alias Spending.{
     Account,
+    Budget,
+    BudgetShare,
     Category,
     Connection,
     Duplicates,
@@ -145,6 +147,49 @@ defmodule Spending.Access do
           p.with_purchase == p.purchase_id in subquery(seen_ids(user))
   end
 
+  @doc """
+  What is left of the User's Transactions, in a query of `transactions/2` for them, once
+  others see what it comes to. For `:others` that is all but the Hidden ones, whosever
+  they are. For another User, it is also only what is the User's own or in an Account that
+  this one sees: whoever shared one with the User didn't share it with them.
+  """
+  @spec shown(Ecto.Query.t(), User.t(), :others | User.t()) :: Ecto.Query.t()
+  def shown(query, _user, :others) do
+    from [transaction: t] in query,
+      where: t.id not in subquery(from h in HiddenTransaction, select: h.transaction_id)
+  end
+
+  def shown(query, user, %User{} = viewer) do
+    theirs = from [account: a] in exclude(accounts(viewer), :select), select: a.id
+
+    from [transaction: t, account: a] in shown(query, user, :others),
+      where: a.user_id == ^user.id or a.id in subquery(theirs)
+  end
+
+  @doc """
+  As `transfers/1` and `parts/1` for the User, but without what would tell `viewer`, who
+  sees one side of a link in an Account that is shared with them, of another side that they
+  can't see. Of what they see no side of, only sums ever reach them.
+  """
+  @spec transfers(User.t(), User.t()) :: Ecto.Query.t()
+  def transfers(user, viewer) do
+    from x in transfers(user),
+      where:
+        x.transaction_id not in subquery(seen_ids(viewer)) or
+          x.other_id in subquery(seen_ids(viewer))
+  end
+
+  @spec parts(User.t(), User.t()) :: Ecto.Query.t()
+  def parts(user, viewer) do
+    from p in TransactionPart,
+      where:
+        is_nil(p.purchase_id) or
+          p.with_purchase ==
+            (p.purchase_id in subquery(seen_ids(user)) and
+               (p.transaction_id not in subquery(seen_ids(viewer)) or
+                  p.purchase_id in subquery(seen_ids(viewer))))
+  end
+
   defp seen_ids(user), do: from([transaction: t] in seen(user), select: t.id)
 
   @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."
@@ -174,6 +219,36 @@ defmodule Spending.Access do
 
   @spec goal!(User.t(), String.t()) :: Goal.t()
   def goal!(user, id), do: user |> goals() |> where([g], g.id == ^uuid!(id)) |> one!()
+
+  @doc """
+  The Budgets a User can see: their own, and with `shared_by`, its owner's name, those
+  that are shared with them. Of such a one they may know its limits and what those come
+  to for them (`Spending.Budgets.list/1`), and nothing else: not which Accounts it covers.
+  """
+  @spec budgets(User.t()) :: Ecto.Query.t()
+  def budgets(%User{id: id}) do
+    from b in Budget,
+      as: :budget,
+      left_join: s in BudgetShare,
+      on: s.budget_id == b.id and s.user_id == ^id,
+      join: o in User,
+      on: o.id == b.user_id,
+      where: b.user_id == ^id or not is_nil(s.user_id),
+      select_merge: %{
+        shared_by:
+          fragment("CASE WHEN ? <> ? THEN ? END", o.id, type(^id, :binary_id), o.username)
+      }
+  end
+
+  @doc "A Budget to change, which only its owner may."
+  @spec budget!(User.t(), String.t()) :: Budget.t()
+  def budget!(user, id),
+    do:
+      user
+      |> budgets()
+      |> where([budget: b], b.id == ^uuid!(id))
+      |> one!()
+      |> permit!(user, :change)
 
   @doc """
   What was said about Recurring Transactions in the Accounts the User can see. What the
@@ -241,8 +316,10 @@ defmodule Spending.Access do
   end
 
   @doc "Whether the User may change and delete it."
-  @spec may_change?(User.t(), Account.t() | Transaction.t() | Category.t()) :: boolean
+  @spec may_change?(User.t(), Account.t() | Transaction.t() | Category.t() | Budget.t()) ::
+          boolean
   def may_change?(%User{id: id}, %Account{} = account), do: account.user_id == id
+  def may_change?(%User{id: id}, %Budget{} = budget), do: budget.user_id == id
   def may_change?(user, %Transaction{account: account}), do: may_change?(user, account)
 
   def may_change?(%User{id: id}, %Category{} = category),

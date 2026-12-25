@@ -39,6 +39,7 @@ defmodule SpendingWeb.Layouts do
       {:overview, ~p"/", "home", gettext("Overview")},
       {:transactions, ~p"/transactions", "lines", gettext("Transactions")},
       {:review, ~p"/review", "check", gettext("To Review")},
+      {:budgets, ~p"/budgets", "clock", gettext("Budgets")},
       {:categories, ~p"/categories", "tag", gettext("Categories")},
       {:net_worth, ~p"/net-worth", "bank", gettext("Net Worth")},
       {:recurring, ~p"/bills", "calendar", gettext("Bills")},

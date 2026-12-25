@@ -432,6 +432,9 @@ defmodule SpendingWeb.Components do
   defp paths(%{name: "bank"} = assigns),
     do: ~H|<path d="M3 9l9-5 9 5zM5 9v9M12 9v9M19 9v9M3 20h18" />|
 
+  defp paths(%{name: "clock"} = assigns),
+    do: ~H|<circle cx="12" cy="12" r="9" /><path d="M12 3v9l7 5" />|
+
   defp paths(%{name: "calendar"} = assigns),
     do: ~H|<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />|
 

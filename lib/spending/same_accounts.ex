@@ -16,6 +16,7 @@ defmodule Spending.SameAccounts do
     Access,
     Account,
     Balance,
+    Budgets,
     Categories,
     Categorizing,
     Clock,
@@ -345,6 +346,7 @@ defmodule Spending.SameAccounts do
     |> Repo.update_all(set: [account_id: earlier.id])
 
     Goals.move_account(account.id, earlier.id)
+    Budgets.move_account(account.id, earlier.id)
     Recurring.move_account(account.id, earlier.id)
 
     if feeds do

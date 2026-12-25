@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:17
-#: lib/spending_web/components/layouts.ex:58
+#: lib/spending_web/components/layouts.ex:59
 #: lib/spending_web/components/layouts/root.html.heex:7
 #, elixir-autogen, elixir-format
 msgid "Spending"
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Spending signs you in through your Hub, which isn't answering. It may be starting."
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:74
+#: lib/spending_web/components/layouts.ex:75
 #, elixir-autogen, elixir-format
 msgid "Switch light and dark"
 msgstr ""
@@ -128,6 +128,7 @@ msgid "Accounts"
 msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:52
+#: lib/spending_web/live/budget_form_live.ex:263
 #: lib/spending_web/live/category_form_live.ex:78
 #: lib/spending_web/live/goal_form_live.ex:116
 #: lib/spending_web/live/possession_form_live.ex:54
@@ -143,6 +144,7 @@ msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:10
 #: lib/spending_web/live/account_form_live.ex:29
+#: lib/spending_web/live/budget_form_live.ex:156
 #: lib/spending_web/live/goal_form_live.ex:66
 #: lib/spending_web/live/overview_live.ex:26
 #: lib/spending_web/live/transactions_live.ex:64
@@ -168,6 +170,7 @@ msgstr ""
 #: lib/spending_web/live/account_choices_live.ex:81
 #: lib/spending_web/live/account_delete_live.ex:35
 #: lib/spending_web/live/account_form_live.ex:53
+#: lib/spending_web/live/budget_form_live.ex:265
 #: lib/spending_web/live/category_delete_live.ex:53
 #: lib/spending_web/live/category_form_live.ex:79
 #: lib/spending_web/live/disconnect_live.ex:36
@@ -195,7 +198,8 @@ msgstr ""
 
 #: lib/spending/account.ex:156
 #: lib/spending/account.ex:211
-#: lib/spending/categories.ex:126
+#: lib/spending/budget.ex:58
+#: lib/spending/categories.ex:129
 #: lib/spending/edits.ex:134
 #: lib/spending/goal.ex:59
 #: lib/spending/possession.ex:29
@@ -210,6 +214,7 @@ msgid "Choose one from the list"
 msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:42
+#: lib/spending_web/live/budget_form_live.ex:171
 #: lib/spending_web/live/goal_form_live.ex:80
 #: lib/spending_web/live/possession_form_live.ex:43
 #, elixir-autogen, elixir-format
@@ -223,6 +228,7 @@ msgstr ""
 
 #: lib/spending_web/live/account_choices_live.ex:83
 #: lib/spending_web/live/account_delete_live.ex:34
+#: lib/spending_web/live/budget_form_live.ex:272
 #: lib/spending_web/live/category_delete_live.ex:52
 #: lib/spending_web/live/category_form_live.ex:85
 #: lib/spending_web/live/goal_form_live.ex:124
@@ -240,6 +246,7 @@ msgstr ""
 
 #: lib/spending/account.ex:160
 #: lib/spending/account.ex:208
+#: lib/spending/budget.ex:47
 #: lib/spending/category.ex:46
 #: lib/spending/category.ex:56
 #: lib/spending/goal.ex:42
@@ -249,6 +256,7 @@ msgstr ""
 #: lib/spending/split.ex:35
 #: lib/spending/transaction.ex:141
 #: lib/spending_web/live/account_share_live.ex:42
+#: lib/spending_web/live/budget_share_live.ex:42
 #, elixir-autogen, elixir-format
 msgid "Fill this in"
 msgstr ""
@@ -284,6 +292,7 @@ msgid "Out"
 msgstr ""
 
 #: lib/spending_web/live/account_choices_live.ex:80
+#: lib/spending_web/live/budget_form_live.ex:263
 #: lib/spending_web/live/category_form_live.ex:78
 #: lib/spending_web/live/goal_form_live.ex:116
 #: lib/spending_web/live/possession_live.ex:104
@@ -315,6 +324,7 @@ msgstr ""
 #: lib/spending/account.ex:161
 #: lib/spending/account.ex:162
 #: lib/spending/account.ex:209
+#: lib/spending/budget.ex:49
 #: lib/spending/category.ex:49
 #: lib/spending/goal.ex:43
 #: lib/spending/possession.ex:39
@@ -434,7 +444,7 @@ msgstr ""
 msgid "Car repairs"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:42
+#: lib/spending_web/components/layouts.ex:43
 #: lib/spending_web/live/categories_live.ex:8
 #: lib/spending_web/live/categories_live.ex:34
 #, elixir-autogen, elixir-format
@@ -450,6 +460,7 @@ msgid "Category"
 msgstr ""
 
 #: lib/spending_web/live/account_live.ex:100
+#: lib/spending_web/live/budgets_live.ex:72
 #: lib/spending_web/live/categories_live.ex:104
 #: lib/spending_web/live/goals_live.ex:141
 #: lib/spending_web/live/rules_live.ex:106
@@ -457,6 +468,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
+#: lib/spending_web/live/budgets_live.ex:70
 #: lib/spending_web/live/categories_live.ex:102
 #: lib/spending_web/live/goals_live.ex:139
 #, elixir-autogen, elixir-format
@@ -997,6 +1009,7 @@ msgid "Add your banks there."
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:82
+#: lib/spending_web/live/budget_share_live.ex:87
 #: lib/spending_web/live/transaction_form_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Back"
@@ -1459,7 +1472,7 @@ msgstr ""
 msgid "See its SimpleFIN Connection"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:46
+#: lib/spending_web/components/layouts.ex:47
 #: lib/spending_web/live/settings_live.ex:8
 #: lib/spending_web/live/settings_live.ex:37
 #: lib/spending_web/live/settings_live.ex:38
@@ -2138,11 +2151,13 @@ msgid "%{account} (%{owner}'s)"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:23
+#: lib/spending_web/live/budget_share_live.ex:23
 #, elixir-autogen, elixir-format
 msgid "%{name} can see it now."
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:37
+#: lib/spending_web/live/budget_share_live.ex:37
 #, elixir-autogen, elixir-format
 msgid "%{name} can't see it any more."
 msgstr ""
@@ -2153,6 +2168,7 @@ msgid "%{owner} shares this with you. You can look, but not change anything."
 msgstr ""
 
 #: lib/spending_web/components.ex:245
+#: lib/spending_web/live/budgets_live.ex:56
 #, elixir-autogen, elixir-format
 msgid "%{owner}'s"
 msgstr ""
@@ -2208,6 +2224,7 @@ msgid "Only %{owner} can change this."
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:88
+#: lib/spending_web/live/budget_share_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Only you."
 msgstr ""
@@ -2235,11 +2252,15 @@ msgstr ""
 
 #: lib/spending_web/live/account_live.ex:99
 #: lib/spending_web/live/account_share_live.ex:81
+#: lib/spending_web/live/budget_share_live.ex:86
+#: lib/spending_web/live/budgets_live.ex:64
 #, elixir-autogen, elixir-format
 msgid "Share"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:66
+#: lib/spending_web/live/budget_share_live.ex:66
+#: lib/spending_web/live/budgets_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Share %{name}"
 msgstr ""
@@ -2260,21 +2281,25 @@ msgid "Shared with you"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:47
+#: lib/spending_web/live/budget_share_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "Spending doesn't know anyone of that name. Check the username they have on your Hub. If it is right, they must open Spending once before you can share with them."
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:97
+#: lib/spending_web/live/budget_share_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Stop sharing"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:95
+#: lib/spending_web/live/budget_share_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Stop sharing with %{name}"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:43
+#: lib/spending_web/live/budget_share_live.ex:43
 #, elixir-autogen, elixir-format
 msgid "This is your own username."
 msgstr ""
@@ -2290,17 +2315,20 @@ msgid "This pays back:"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:75
+#: lib/spending_web/live/budget_share_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "Username of the one to share it with"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:87
+#: lib/spending_web/live/budget_share_live.ex:92
 #: lib/spending_web/live/transaction_form_live.ex:233
 #, elixir-autogen, elixir-format
 msgid "Who can see it"
 msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:44
+#: lib/spending_web/live/budget_share_live.ex:44
 #, elixir-autogen, elixir-format
 msgid "You already share it with them."
 msgstr ""
@@ -2398,7 +2426,7 @@ msgstr ""
 msgid "Name, such as Home"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:43
+#: lib/spending_web/components/layouts.ex:44
 #: lib/spending_web/live/net_worth_live.ex:13
 #: lib/spending_web/live/net_worth_live.ex:23
 #: lib/spending_web/live/net_worth_live.ex:24
@@ -2571,11 +2599,14 @@ msgstr ""
 msgid "Choose a day still to come"
 msgstr ""
 
+#: lib/spending/budget.ex:71
 #: lib/spending/goal.ex:83
 #, elixir-autogen, elixir-format
 msgid "Choose at least one Account"
 msgstr ""
 
+#: lib/spending/budget.ex:44
+#: lib/spending/budget.ex:48
 #: lib/spending/goal.ex:38
 #, elixir-autogen, elixir-format
 msgid "Choose from the list"
@@ -2596,7 +2627,7 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:45
+#: lib/spending_web/components/layouts.ex:46
 #: lib/spending_web/live/goals_live.ex:8
 #, elixir-autogen, elixir-format
 msgid "Goals"
@@ -2697,7 +2728,7 @@ msgstr ""
 msgid "Whoever you share the Account with"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:44
+#: lib/spending_web/components/layouts.ex:45
 #: lib/spending_web/live/recurring_live.ex:17
 #: lib/spending_web/live/recurring_live.ex:68
 #, elixir-autogen, elixir-format
@@ -2905,4 +2936,176 @@ msgstr ""
 #: lib/spending_web/live/recurring_one_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "next on %{day}"
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:21
+#, elixir-autogen, elixir-format
+msgid "%{amount} is still to assign."
+msgstr ""
+
+#: lib/spending_web/components/budget.ex:73
+#, elixir-autogen, elixir-format
+msgid "%{amount} left"
+msgstr ""
+
+#: lib/spending_web/components/budget.ex:72
+#, elixir-autogen, elixir-format
+msgid "%{amount} over"
+msgstr ""
+
+#: lib/spending_web/components/budget.ex:77
+#, elixir-autogen, elixir-format
+msgid "%{spent} of %{limit} spent"
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "A Budget says what may go to each Category in a month. What you move between your own Accounts doesn't count, and what you get back does."
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:192
+#, elixir-autogen, elixir-format
+msgid "Accounts it covers"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:16
+#: lib/spending_web/live/budgets_live.ex:37
+#, elixir-autogen, elixir-format
+msgid "Add a Budget"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "Add an Account first, for the money you spend."
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:27
+#, elixir-autogen, elixir-format
+msgid "All your money is assigned."
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:227
+#, elixir-autogen, elixir-format
+msgid "An amount counts for all that is in the Category. Leave out those you don't want to plan."
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Assign all my money"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:42
+#: lib/spending_web/live/budgets_live.ex:11
+#, elixir-autogen, elixir-format
+msgid "Budgets"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:16
+#, elixir-autogen, elixir-format
+msgid "Change a Budget"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:270
+#, elixir-autogen, elixir-format
+msgid "Delete this Budget? Your Transactions stay as they are."
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:232
+#, elixir-autogen, elixir-format
+msgid "Fill in what I spent before"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:177
+#, elixir-autogen, elixir-format
+msgid "How you want to plan"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:179
+#, elixir-autogen, elixir-format
+msgid "Limits for some Categories"
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "Others see this Budget too. What you hid from them counts here, but not in what they see."
+msgstr ""
+
+#: lib/spending_web/live/budget_share_live.ex:12
+#, elixir-autogen, elixir-format
+msgid "Share a Budget"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:234
+#, elixir-autogen, elixir-format
+msgid "That is the average of up to three past months, without what you hid."
+msgstr ""
+
+#: lib/spending/budget.ex:99
+#, elixir-autogen, elixir-format
+msgid "The Category it is in has an amount already"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:219
+#, elixir-autogen, elixir-format
+msgid "What is left, or was too much, goes on to the next month"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:225
+#, elixir-autogen, elixir-format
+msgid "What may go to each Category in a month"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:163
+#, elixir-autogen, elixir-format
+msgid "What to call it"
+msgstr ""
+
+#: lib/spending_web/live/budget_share_live.ex:73
+#, elixir-autogen, elixir-format
+msgid "Where only one purchase counts for a limit, that is what it cost. What you hide on a Transaction's page is left out of all they see."
+msgstr ""
+
+#: lib/spending_web/live/budget_share_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They see no Transaction, not which Accounts it covers, and can't change anything."
+msgstr ""
+
+#: lib/spending/budget.ex:86
+#, elixir-autogen, elixir-format
+msgid "Write an amount for at least one Category"
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:24
+#, elixir-autogen, elixir-format
+msgid "You assigned %{amount} more than there is so far."
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:184
+#, elixir-autogen, elixir-format
+msgid "You give all that comes in to Categories, and see what is still to assign. What you spend on anything without an amount comes out of that."
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "You have no Budgets yet."
+msgstr ""
+
+#: lib/spending_web/live/budgets_live.ex:35
+#, elixir-autogen, elixir-format
+msgid "Your Budgets"
+msgstr ""
+
+#: lib/spending_web/live/budget_form_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "about %{amount} a month"
+msgstr ""
+
+#: lib/spending_web/components/budget.ex:86
+#, elixir-autogen, elixir-format
+msgid "less %{amount} that was over before"
+msgstr ""
+
+#: lib/spending_web/components/budget.ex:83
+#, elixir-autogen, elixir-format
+msgid "with %{amount} left from before"
 msgstr ""
