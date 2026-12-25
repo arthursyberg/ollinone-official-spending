@@ -6,8 +6,10 @@ defmodule Spending.Totals do
 
   Every Credit and Debit counts, whatever it was for (`docs/adr/0002`). `net` is
   the main number. `in` and `out`, both above zero, are each split into what was
-  `moved` between the User's own Accounts and the `rest`. A side is moved only if
-  the User can see the other side too.
+  `moved` between the User's own Accounts and the `rest`. A side is moved only if the
+  other one is in an Account that is the User's own, that is shared with them and they
+  count, or that the selection names. What went to another Shared Account is spent for
+  them, as it left what they add up.
 
   A selection says which Transactions, by all that is in it:
 
@@ -172,7 +174,7 @@ defmodule Spending.Totals do
         _ -> {Access.transfers(user), Access.parts(user)}
       end
 
-    moved = from x in transfers, select: x.transaction_id
+    moved = from x in moved(transfers, user, selection), select: x.transaction_id
     query = user |> Access.transactions() |> exclude(:preload) |> only(user, selection)
     query = if shown_to, do: Access.shown(query, user, shown_to), else: query
 
@@ -217,7 +219,10 @@ defmodule Spending.Totals do
   @doc "Keeps the selected ones in a query of `Spending.Access.transactions/2` for the same User."
   @spec only(Ecto.Query.t(), User.t(), selection) :: Ecto.Query.t()
   def only(query, user, selection) do
-    moved = from x in Access.transfers(user), distinct: true, select: %{id: x.transaction_id}
+    moved =
+      from x in moved(Access.transfers(user), user, selection),
+        distinct: true,
+        select: %{id: x.transaction_id}
 
     query =
       from [transaction: t] in query,
@@ -229,6 +234,17 @@ defmodule Spending.Totals do
       if selection[:accounts], do: query, else: where(query, [account: a], a.counted)
 
     Enum.reduce(selection, query, &narrow(&2, user, &1))
+  end
+
+  # Those whose other side is in what the User adds up
+  defp moved(transfers, _user, %{accounts: :seen}), do: transfers
+
+  defp moved(transfers, user, selection) do
+    from x in transfers,
+      join: o in assoc(x, :other),
+      join: a in subquery(Access.accounts(user)),
+      on: a.id == o.account_id,
+      where: a.counted or a.id in ^(selection[:accounts] || [])
   end
 
   defp narrow(query, user, what) do

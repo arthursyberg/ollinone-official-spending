@@ -137,6 +137,9 @@ defmodule Spending.SharedPrivacyTest do
     share(ctx.conn, secret, "ben")
     assert row(ctx.ben, "Sent") =~ "Moved"
     assert shown(ctx.ben, out) =~ "Arrived"
+    # In his totals it moved only once the other Account counts there too.
+    assert moved.(ctx.ben) == "$0.00"
+    ctx.ben |> open(secret) |> element("button", "Count it in my totals") |> render_click()
     assert moved.(ctx.ben) == "$9.00"
   end
 

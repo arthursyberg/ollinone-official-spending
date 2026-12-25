@@ -152,6 +152,29 @@ defmodule Spending.LeftToSpendTest do
     assert text(query(view, "#month")) =~ "This month hasn't begun yet."
   end
 
+  test "what went to a Shared Account that they don't count is spent", ctx do
+    ben = sign_in(ctx.app, "ben")
+    savings = add_account(ctx.conn, name: "Savings")
+    add(ctx, "+900", "2026-06-01", description: "Sold the piano")
+    add(ctx, "500", "2026-06-05", description: "Put away")
+    add(ctx, "+500", "2026-06-05", description: "Set aside", account: savings)
+    for path <- [ctx.account, savings], do: share(ctx.conn, path, "ben")
+    count = &(ben |> open(&1) |> element("button", "Count it in my totals") |> render_click())
+
+    count.(ctx.account)
+    view = open(ben, "/")
+    assert %{"in" => "+$900.00", "spent" => "−$500.00", "left" => "$400.00"} = sum(view)
+    assert behind(ben, view, "[data-part=spent] a") == {"$500.00", ["Put away"]}
+    assert %{"spent" => "$0.00", "left" => "$900.00"} = sum(open(ctx.conn, "/"))
+
+    # A search of all he can see has both sides in it.
+    assert text(query(open(ben, "/transactions?account=all&moved=yes"), "#transactions")) =~
+             "Put away"
+
+    count.(savings)
+    assert %{"in" => "+$900.00", "left" => "$900.00"} = sum(open(ben, "/"))
+  end
+
   test "only the Accounts that the User counts as their own are in it", ctx do
     ben = sign_in(ctx.app, "ben")
     add(ctx, "+100", "2026-06-01")
