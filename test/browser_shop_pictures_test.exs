@@ -9,7 +9,7 @@ defmodule Spending.BrowserShopPicturesTest do
   """
   use SpendingWeb.BrowserCase, async: true
   import Phoenix.ConnTest, only: [get: 2, html_response: 2]
-  import Phoenix.LiveViewTest, only: [form: 3, live: 2, render_submit: 1]
+  import Phoenix.LiveViewTest, only: [form: 3, render_submit: 1]
   import SpendingWeb.BudgetCase, only: [add_budget: 4]
   alias SpendingWeb.{AppCase, SyncCase}
 
@@ -200,14 +200,14 @@ defmodule Spending.BrowserShopPicturesTest do
         ] do
       savings = Path.basename(accounts["Rainy Day Savings"])
       goal = %{name: name, amount_text: amount, account_ids: [savings]}
-      {:ok, view, _} = live(maya, "/goals/new")
+      view = once(maya, "/goals/new")
       goal = if date, do: Map.put(goal, :date, date), else: goal
       view |> form("#goal", goal: goal) |> render_submit()
     end
   end
 
   defp categorize(conn, path, category) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
     id = AppCase.option(view, category)
     view |> form("#edit", edit: %{category_id: id}) |> render_submit()
   end

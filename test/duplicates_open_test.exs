@@ -20,14 +20,14 @@ defmodule Spending.DuplicatesOpenTest do
       [first, _] = for row <- rows(ctx.conn), not row.pending, do: row.path
 
       ctx.conn
-      |> open(first)
+      |> once(first)
       |> form("#edit", edit: %{tags_text: "ben, june", note: "Tip in cash"})
       |> render_submit()
 
       say(ctx, first, :same)
       [row] = Enum.filter(rows(ctx.conn), &(&1.name == "Lunch"))
       assert row.tags == ["holiday", "ben", "june"]
-      note = ctx.conn |> open(row.path) |> element("textarea") |> render()
+      note = ctx.conn |> once(row.path) |> element("textarea") |> render()
       assert note =~ "With Ben"
       assert note =~ "Tip in cash"
     end

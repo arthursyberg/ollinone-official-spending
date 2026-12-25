@@ -13,7 +13,7 @@ defmodule Spending.RecurringBanksTest do
   defp dismiss(ctx, name),
     do:
       ctx.conn
-      |> open(bill(ctx.conn, name).path)
+      |> once(bill(ctx.conn, name).path)
       |> element("button", "Not recurring")
       |> render_click()
 
@@ -22,13 +22,13 @@ defmodule Spending.RecurringBanksTest do
 
     path =
       ctx.conn
-      |> open("/transactions")
+      |> once("/transactions")
       |> render()
       |> query("#transactions a")
       |> LazyHTML.attribute("href")
       |> hd()
 
-    ctx.conn |> open(path) |> form("#edit", edit: %{name: "Climbing"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{name: "Climbing"}) |> render_submit()
     assert %{next: "Jul 10, 2026"} = bill(ctx.conn, "Climbing")
     assert length(bills(ctx.conn)) == 1
   end
@@ -68,7 +68,7 @@ defmodule Spending.RecurringBanksTest do
     end
 
     dismiss(ctx, "City Gym")
-    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
     until(fn -> match?([{_, ^earlier}], accounts(ctx.conn)) end)
     assert bills(ctx.conn) == []
     assert shown(ctx.conn, "/bills") =~ "City Gym"

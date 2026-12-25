@@ -53,7 +53,7 @@ defmodule Spending.HiddenTest do
   test "undoing hides and shows it like saying so", ctx do
     ring(ctx)
     path = page(ctx.conn, "ZQX Ring Shop")
-    undo = fn -> ctx.conn |> open("/transactions") |> element("#undo") |> render_click() end
+    undo = fn -> ctx.conn |> once("/transactions") |> element("#undo") |> render_click() end
 
     hide(ctx, path)
     undo.()
@@ -67,7 +67,7 @@ defmodule Spending.HiddenTest do
     assert_no_trace(ctx.ben, [id(path) | @words])
 
     # Undoing something else about it leaves it Hidden.
-    ctx.conn |> open(path) |> form("#edit", edit: %{note: "Blue box"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{note: "Blue box"}) |> render_submit()
     undo.()
     assert_no_trace(ctx.ben, [id(path) | @words])
   end

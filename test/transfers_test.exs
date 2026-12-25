@@ -18,7 +18,7 @@ defmodule Spending.TransfersTest do
     do: view |> render() |> LazyHTML.from_document() |> LazyHTML.query(selector)
 
   defp rows(conn, path \\ "/transactions") do
-    for row <- conn |> open(path) |> query("#transactions li") do
+    for row <- conn |> once(path) |> query("#transactions li") do
       %{
         name: row |> LazyHTML.query("a b") |> Enum.at(0) |> text(),
         categories: for(c <- LazyHTML.query(row, ".category"), do: text(c)),
@@ -32,7 +32,7 @@ defmodule Spending.TransfersTest do
 
   # The name on the other side, as the page of that one says.
   defp other(conn, name) do
-    case conn |> open(page(conn, name)) |> query("#other-side a") |> Enum.to_list() do
+    case conn |> once(page(conn, name)) |> query("#other-side a") |> Enum.to_list() do
       [link] -> text(link)
       [] -> nil
     end
@@ -49,7 +49,7 @@ defmodule Spending.TransfersTest do
     view |> element("#other-sides button") |> render_click()
   end
 
-  defp undo(conn), do: conn |> open("/transactions") |> element("#undo") |> render_click()
+  defp undo(conn), do: conn |> once("/transactions") |> element("#undo") |> render_click()
   defp day(ctx, n), do: ctx.app.clock |> TestClock.now() |> DateTime.to_date() |> Date.add(-n)
 
   test "a Debit and the Credit it became are linked by themselves, and named as moved", ctx do
@@ -108,7 +108,7 @@ defmodule Spending.TransfersTest do
     fields = [description: "In too", amount: "5", direction: "credit"]
     extra = add_transaction(conn, jar, fields)
     assert other(conn, "Out") == nil
-    conn |> open(extra) |> element("button", "Delete") |> render_click()
+    conn |> once(extra) |> element("button", "Delete") |> render_click()
     assert other(conn, "Out") == "In"
   end
 
@@ -118,7 +118,7 @@ defmodule Spending.TransfersTest do
     add_transaction(conn, wallet, description: "Dollars out", amount: "5")
     add_transaction(conn, euros, description: "Euros in", amount: "5", direction: "credit")
     assert other(conn, "Dollars out") == nil
-    refute conn |> open(page(conn, "Dollars out")) |> has_element?("#other-sides")
+    refute conn |> once(page(conn, "Dollars out")) |> has_element?("#other-sides")
     link(conn, "Dollars out", "euros")
     assert other(conn, "Euros in") == "Dollars out"
   end
@@ -135,7 +135,7 @@ defmodule Spending.TransfersTest do
       sync_now(ctx)
       assert other(ctx.conn, "Autopay") == nil
 
-      assert ctx.conn |> open(page(ctx.conn, name)) |> render() =~
+      assert ctx.conn |> once(page(ctx.conn, name)) |> render() =~
                "You said that this is no Transfer"
 
       click(ctx.conn, name, "Let Spending choose")
@@ -173,7 +173,7 @@ defmodule Spending.TransfersTest do
     buy(ctx.checking, "Autopay", amount: "-30", on: day(ctx, 4))
     connect(ctx)
     assert other(ctx.conn, "Autopay") == "Zorblax Store Ref"
-    refute ctx.conn |> open(page(ctx.conn, "Zorblax Store Ref")) |> has_element?("#refunded")
+    refute ctx.conn |> once(page(ctx.conn, "Zorblax Store Ref")) |> has_element?("#refunded")
 
     # Once it is said to be none, it can pay a purchase back.
     click(ctx.conn, "Autopay", "It isn't a Transfer")
@@ -208,7 +208,7 @@ defmodule Spending.TransfersTest do
     add_transaction(conn, wallet, description: "Out", amount: "5")
     gone = add_transaction(conn, jar, description: "In", amount: "6", direction: "credit")
     link(conn, "Out", "in")
-    conn |> open(gone) |> element("button", "Delete") |> render_click()
+    conn |> once(gone) |> element("button", "Delete") |> render_click()
     assert other(conn, "Out") == nil
     add_transaction(conn, jar, description: "In", amount: "5", direction: "credit")
     assert other(conn, "Out") == "In"
@@ -217,7 +217,7 @@ defmodule Spending.TransfersTest do
   defp disconnect(ctx) do
     view = open(ctx.conn, "/connections")
     [path] = view |> query("a.delete") |> LazyHTML.attribute("href") |> Enum.take(1)
-    ctx.conn |> open(path) |> element("button", "Disconnect") |> render_click()
+    ctx.conn |> once(path) |> element("button", "Disconnect") |> render_click()
     TestClock.advance(ctx.app.clock, minute: 1)
   end
 
@@ -287,7 +287,7 @@ defmodule Spending.TransfersTest do
     {:error, {_, %{to: earlier}}} = view |> element("#accounts a", "Checking") |> render_click()
     choose.(row.(earlier, "Out"), "in", row.(new, "In"))
 
-    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
     assert other(ctx.conn, "Autopay") == "Thanks"
     assert other(ctx.conn, "Out") == nil
     # So that it can be another's.
@@ -309,7 +309,7 @@ defmodule Spending.TransfersTest do
         do: add_transaction(conn, account, description: name, amount: "5", direction: "credit")
 
     assert other(conn, "Out") == nil
-    conn |> open(box <> "/delete") |> element("button", "Delete") |> render_click()
+    conn |> once(box <> "/delete") |> element("button", "Delete") |> render_click()
     assert other(conn, "Out") == "Jarred"
   end
 
@@ -317,7 +317,7 @@ defmodule Spending.TransfersTest do
     conn = ctx.conn
     wallet = add_account(conn, name: "Wallet")
     out = add_transaction(conn, wallet, description: "Out", amount: "5")
-    refute conn |> open(out) |> has_element?("#transferred .panel")
+    refute conn |> once(out) |> has_element?("#transferred .panel")
     add_account(conn, name: "Jar")
     ben = sign_in(ctx.app, "ben")
     fields = [description: "Bens", amount: "5", direction: "credit"]
@@ -335,7 +335,7 @@ defmodule Spending.TransfersTest do
     Process.flag(:trap_exit, true)
     catch_exit(click.(open(conn, out), bens))
     assert other(conn, "Out") == nil
-    refute ben |> open(bens) |> has_element?("#other-side")
+    refute ben |> once(bens) |> has_element?("#other-side")
   end
 
   test "a Category that the User chose for a Transfer still shows", ctx do

@@ -6,7 +6,7 @@ defmodule Spending.NavigationTest do
     user = Screens.fill(app, :empty)
 
     for path <- Screens.addresses(user, :empty) do
-      {:ok, view, _} = live(user.conn, path)
+      view = once(user.conn, path)
       assert has_element?(view, "header [aria-current]"), "#{path} is nowhere"
     end
 
@@ -16,7 +16,7 @@ defmodule Spending.NavigationTest do
           {"/categories/new", "Transactions", "Categories"},
           {"/year-in-review", "Reports", "Year in review"}
         ] do
-      {:ok, view, _} = live(user.conn, path)
+      view = once(user.conn, path)
       assert has_element?(view, "header nav [aria-current]", main)
       if within, do: assert(has_element?(view, ".within [aria-current=page]", within))
     end

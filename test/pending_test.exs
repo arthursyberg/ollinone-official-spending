@@ -86,7 +86,7 @@ defmodule Spending.PendingTest do
   test "one that the bank dropped is no longer among those of its Connection", ctx do
     id = hold(ctx, "Corner Bistro", "-20")
     connect(ctx)
-    counted = fn -> ctx.conn |> open("/connections") |> element("main") |> render() end
+    counted = fn -> ctx.conn |> once("/connections") |> element("main") |> render() end
     [before] = Regex.run(~r/(\d+) Transaction/, counted.(), capture: :all_but_first)
     remove(ctx, id)
     sync(ctx)

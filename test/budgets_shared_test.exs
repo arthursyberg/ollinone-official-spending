@@ -31,7 +31,7 @@ defmodule Spending.BudgetsSharedTest do
     assert share_budget(ana, path, "ben") =~ "ben can see it now."
     assert limits(ben) == limits(ana)
     assert limits(ben)["Gifts"] == "$70.00 left, $30.00 of $100.00 spent"
-    page = ben |> open("/budgets") |> render()
+    page = ben |> once("/budgets") |> render()
     assert page =~ "ana&#39;s"
 
     ids = for path <- [private, bought], do: Path.basename(path)
@@ -89,7 +89,7 @@ defmodule Spending.BudgetsSharedTest do
     Process.unlink(open.pid)
     monitor = Process.monitor(open.pid)
 
-    ana |> open(path <> "/share") |> element("button", "Stop sharing") |> render_click()
+    ana |> once(path <> "/share") |> element("button", "Stop sharing") |> render_click()
     assert_receive {:DOWN, ^monitor, _, _, _}, 60_000
     refute shown(ben, "/budgets") =~ "Home"
   end
@@ -121,7 +121,7 @@ defmodule Spending.BudgetsSharedTest do
     joint = add_account(ana, name: "Joint")
     stash = add_account(ana, name: "Stash")
     share(ana, joint, "ben")
-    ben |> open(joint) |> element("button", "Count it in my totals") |> render_click()
+    ben |> once(joint) |> element("button", "Count it in my totals") |> render_click()
     path = add_budget(ana, [joint, stash], %{"Other" => "500", "Gifts" => "500"})
     share_budget(ana, path, "ben")
     add_budget(ben, [joint], %{"Other" => "500", "Gifts" => "500"}, name: "Mine")

@@ -21,8 +21,8 @@ defmodule Spending.SharingTest do
     do: view |> render() |> LazyHTML.from_document() |> LazyHTML.query(selector)
 
   defp text(html), do: html |> LazyHTML.text() |> String.split() |> Enum.join(" ")
-  defp shown(conn, path), do: conn |> open(path) |> query("main") |> text()
-  defp net(conn, path), do: conn |> open(path) |> query("[data-total=net] .amount") |> text()
+  defp shown(conn, path), do: conn |> once(path) |> query("main") |> text()
+  defp net(conn, path), do: conn |> once(path) |> query("[data-total=net] .amount") |> text()
 
   defp try_share(ctx, username) do
     view = open(ctx.ana, ctx.account <> "/share")
@@ -185,7 +185,7 @@ defmodule Spending.SharingTest do
             {"#refunded", "choose", %{"purchase" => Path.basename(ctx.lunch)}},
             {"#transferred", "link", %{"other" => Path.basename(ctx.lunch)}}
           ] do
-        view = ctx.ben |> open(credit) |> with_target(target)
+        view = ctx.ben |> once(credit) |> with_target(target)
 
         assert {{%Spending.Access.Forbidden{}, _}, _} =
                  catch_exit(render_click(view, event, params))
@@ -211,7 +211,7 @@ defmodule Spending.SharingTest do
       behind = fn ->
         view = open(ctx.ben, "/")
         [path] = view |> query("[data-total=net]") |> LazyHTML.attribute("href")
-        ctx.ben |> open(path) |> query("#transactions") |> text()
+        ctx.ben |> once(path) |> query("#transactions") |> text()
       end
 
       refute behind.() =~ "Lunch"
@@ -264,7 +264,7 @@ defmodule Spending.SharingTest do
 
     test "sees nothing any more once its owner deletes it", ctx do
       view = open(ctx.ben, ctx.account)
-      ctx.ana |> open(ctx.account <> "/delete") |> element("button", "Delete") |> render_click()
+      ctx.ana |> once(ctx.account <> "/delete") |> element("button", "Delete") |> render_click()
       assert_redirect(view, ctx.account)
       assert status(ctx.ben, ctx.account) == 404
     end

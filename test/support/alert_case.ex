@@ -4,10 +4,11 @@ defmodule SpendingWeb.AlertCase do
   reads `/alerts`, and `dismiss/2` and `choose/2` do there what a User does.
   """
   import Phoenix.LiveViewTest
-  import SpendingWeb.PendingCase, only: [open: 2, query: 2, text: 1]
+  import SpendingWeb.AppCase, only: [once: 2]
+  import SpendingWeb.PendingCase, only: [query: 2, text: 1]
 
   @doc "What the User is told, as `{kind, text}`, in order."
-  def alerts(conn), do: conn |> open("/alerts") |> alerts_of()
+  def alerts(conn), do: conn |> once("/alerts") |> alerts_of()
 
   def alerts_of(view) do
     for li <- query(view, "#alerts li") do
@@ -22,12 +23,12 @@ defmodule SpendingWeb.AlertCase do
   @doc "Dismisses the only one of that kind."
   def dismiss(conn, kind) do
     conn
-    |> open("/alerts")
+    |> once("/alerts")
     |> element("#alerts li[data-kind=#{kind}] button", "Dismiss")
     |> render_click()
   end
 
   @doc "Changes the settings. Fields are the form's, such as `on: [\"low\"]` or `amounts: %{low: %{\"USD\" => \"5\"}}`."
   def choose(conn, fields),
-    do: conn |> open("/alerts") |> form("#alert-settings", alerts: fields) |> render_submit()
+    do: conn |> once("/alerts") |> form("#alert-settings", alerts: fields) |> render_submit()
 end

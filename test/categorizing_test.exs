@@ -31,7 +31,7 @@ defmodule Spending.CategorizingTest do
     do: view |> render() |> LazyHTML.from_document() |> LazyHTML.query(selector)
 
   # Each row's name and Category, with "?" after one To Review.
-  defp rows(conn, path \\ "/transactions"), do: conn |> open(path) |> rows_of()
+  defp rows(conn, path \\ "/transactions"), do: conn |> once(path) |> rows_of()
 
   defp rows_of(view) do
     for row <- query(view, "#transactions li") do
@@ -59,7 +59,7 @@ defmodule Spending.CategorizingTest do
 
   defp page_of(conn, name) do
     conn
-    |> open("/transactions")
+    |> once("/transactions")
     |> query("#transactions a")
     |> Enum.find(&(LazyHTML.text(&1) =~ name))
     |> LazyHTML.attribute("href")
@@ -163,7 +163,7 @@ defmodule Spending.CategorizingTest do
     assert [{_, "Travel"} | _] = rows(ctx.ana, account)
 
     choose(ctx, first, "Fun")
-    ctx.ana |> open(account) |> element("#undo") |> render_click()
+    ctx.ana |> once(account) |> element("#undo") |> render_click()
     add(ctx, ctx.ana, account, "Starbucks")
     assert [{_, "Travel"}, {_, "Travel"}, {_, "Gifts"}, {_, "Travel"}] = rows(ctx.ana, account)
     choose(ctx, first, "Let Spending choose: Coffee")
@@ -184,7 +184,7 @@ defmodule Spending.CategorizingTest do
     choose(ctx, first, "Travel")
     assert rows(ctx.ana, "/review") == []
     assert rows(ctx.ana) == all.("Travel")
-    ctx.ana |> open("/transactions") |> element("#undo") |> render_click()
+    ctx.ana |> once("/transactions") |> element("#undo") |> render_click()
     assert rows(ctx.ana, "/review") == all.("Other?")
 
     # Nor does the mistake stay in the others.
@@ -196,7 +196,7 @@ defmodule Spending.CategorizingTest do
 
     add(ctx, ctx.ana, account, "Zorblax", category: "Travel")
     assert rows(ctx.ana, "/review") == []
-    ctx.ana |> open("/transactions") |> element("#undo") |> render_click()
+    ctx.ana |> once("/transactions") |> element("#undo") |> render_click()
     assert rows(ctx.ana, "/review") == all.("Other?")
   end
 
@@ -226,7 +226,7 @@ defmodule Spending.CategorizingTest do
   test "a new name by hand gets a new guess, a chosen Category stays", ctx do
     account = add_account(ctx.ana)
     path = add(ctx, ctx.ana, account, "Starbucks")
-    rename = &(ctx.ana |> open(path) |> form("#transaction", transaction: %{description: &1}))
+    rename = &(ctx.ana |> once(path) |> form("#transaction", transaction: %{description: &1}))
     "Netflix" |> rename.() |> render_submit()
     assert rows(ctx.ana) == [{"Netflix", "Streaming"}]
     choose(ctx, path, "Gifts")
@@ -241,8 +241,8 @@ defmodule Spending.CategorizingTest do
     assert rows_of(view) ==
              [{"Zorblax", "Other?"}, {"Corner Market", "Groceries?"}, {"Quuxly", "Other?"}]
 
-    assert ctx.ana |> open(page_of(ctx.ana, "Zorblax")) |> render() =~ "isn&#39;t sure"
-    refute ctx.ana |> open(page_of(ctx.ana, "Starbucks")) |> render() =~ "isn&#39;t sure"
+    assert ctx.ana |> once(page_of(ctx.ana, "Zorblax")) |> render() =~ "isn&#39;t sure"
+    refute ctx.ana |> once(page_of(ctx.ana, "Starbucks")) |> render() =~ "isn&#39;t sure"
 
     select(view, "Corner Market")
     view |> element("button", "Their Categories are right") |> render_click()
@@ -263,11 +263,11 @@ defmodule Spending.CategorizingTest do
   end
 
   test "To Review lists unsure Accounts, and says when there is nothing", ctx do
-    assert ctx.ana |> open("/review") |> render() =~ "There is nothing to review."
+    assert ctx.ana |> once("/review") |> render() =~ "There is nothing to review."
     bank = StandInSimpleFIN.add_bank(ctx.simplefin, "Other Bank")
     StandInSimpleFIN.add_account(ctx.simplefin, bank, name: "Zorblax 12", balance: "5")
     connect_simplefin(ctx.ana, StandInSimpleFIN.setup_token(ctx.simplefin))
-    html = ctx.ana |> open("/review") |> element("#accounts") |> render()
+    html = ctx.ana |> once("/review") |> element("#accounts") |> render()
     assert html =~ "Zorblax 12"
     refute html =~ ~r/Checking\s*<svg/
   end

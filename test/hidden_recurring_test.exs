@@ -58,7 +58,7 @@ defmodule Spending.HiddenRecurringTest do
     [name] = names(ctx.conn)
 
     ctx.conn
-    |> open(bill(ctx.conn, name).path)
+    |> once(bill(ctx.conn, name).path)
     |> form("#recurring", recurring: fields)
     |> render_submit()
   end

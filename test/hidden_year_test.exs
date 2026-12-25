@@ -3,7 +3,7 @@ defmodule Spending.HiddenYearTest do
   use SpendingWeb.HiddenCase, async: true
 
   defp said(conn, selector),
-    do: conn |> open("/year-in-review") |> query(selector) |> Enum.map(&text/1)
+    do: conn |> once("/year-in-review") |> query(selector) |> Enum.map(&text/1)
 
   test "what is Hidden is in the year and the age of money of its User alone", ctx do
     sync_after(ctx, day: 30)

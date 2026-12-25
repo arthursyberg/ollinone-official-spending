@@ -37,7 +37,7 @@ defmodule Spending.EditTransactionsTest do
       |> Enum.map(&(&1 |> LazyHTML.text() |> String.split() |> Enum.join(" ")))
 
   defp names(conn, path \\ "/transactions"),
-    do: conn |> open(path) |> texts("#transactions a b:first-child")
+    do: conn |> once(path) |> texts("#transactions a b:first-child")
 
   # Each row's name, chosen Category and tags. The names here give only unsure
   # guesses, which are marked and left out.
@@ -153,7 +153,7 @@ defmodule Spending.EditTransactionsTest do
     add_transaction(ctx.ana, account, description: "Bakery")
 
     [_, path] =
-      ctx.ana |> open("/transactions") |> query("#transactions a") |> hrefs()
+      ctx.ana |> once("/transactions") |> query("#transactions a") |> hrefs()
 
     save(ctx.ana, path, name: "Bread", all: "true")
     assert names(ctx.ana) == ["Bread", "Bread"]
@@ -191,12 +191,12 @@ defmodule Spending.EditTransactionsTest do
     |> form("#transaction", transaction: %{amount_text: "9", edit: %{note: "Rye"}})
     |> render_submit()
 
-    assert ctx.ana |> open(path) |> element("textarea") |> render() =~ "Rye"
+    assert ctx.ana |> once(path) |> element("textarea") |> render() =~ "Rye"
     assert rows(ctx.ana) == [["Bread", "picnic"]]
 
-    ctx.ana |> open(account) |> undo()
-    assert ctx.ana |> open(account) |> texts("#balance") == ["−$1.00"]
-    refute ctx.ana |> open(path) |> element("textarea") |> render() =~ "Rye"
+    ctx.ana |> once(account) |> undo()
+    assert ctx.ana |> once(account) |> texts("#balance") == ["−$1.00"]
+    refute ctx.ana |> once(path) |> element("textarea") |> render() =~ "Rye"
   end
 
   test "what is too long or not there is refused, and says so", ctx do
@@ -258,7 +258,7 @@ defmodule Spending.EditTransactionsTest do
     view = open(ana, "/transactions")
     undo(view)
     assert rows(ana) == [["Bread", "Groceries", "picnic"]]
-    assert ana |> open(path) |> texts("#bank") |> hd() =~ "−$5.00"
+    assert ana |> once(path) |> texts("#bank") |> hd() =~ "−$5.00"
   end
 
   test "many are changed at once, and all of it is undone at once", ctx do
@@ -294,7 +294,7 @@ defmodule Spending.EditTransactionsTest do
     undo(view)
     assert rows(ctx.ana) == before
     refute has_element?(view, "#undo")
-    refute ctx.ana |> open("/transactions") |> has_element?("#undo")
+    refute ctx.ana |> once("/transactions") |> has_element?("#undo")
   end
 
   test "what isn't filled in stays as it is", ctx do
@@ -326,17 +326,17 @@ defmodule Spending.EditTransactionsTest do
     # Saving without a change is none.
     save(ctx.ana, path, %{})
 
-    undo(open(ctx.ana, "/transactions"))
+    undo(once(ctx.ana, "/transactions"))
     assert rows(ctx.ana) == [["Bakery"], ["Bakery"], ["Market", "a"]]
-    refute ctx.ana |> open(path) |> element("textarea") |> render() =~ "Rye"
-    refute ctx.ana |> open("/transactions") |> has_element?("#undo")
+    refute ctx.ana |> once(path) |> element("textarea") |> render() =~ "Rye"
+    refute ctx.ana |> once("/transactions") |> has_element?("#undo")
   end
 
   test "undoing names a Transaction as its User does", ctx do
     bring_in(ctx, ["Market"])
     save(ctx.ana, page_of(ctx.ana, "Market"), name: "Fair")
 
-    assert ctx.ana |> open("/transactions") |> element("#undo") |> render() =~
+    assert ctx.ana |> once("/transactions") |> element("#undo") |> render() =~
              "Undo the change to Fair"
   end
 
@@ -349,7 +349,7 @@ defmodule Spending.EditTransactionsTest do
 
     view = open(ctx.ana, category <> "/delete")
     view |> form("#delete", delete: %{to: option(view, "Travel")}) |> render_submit()
-    undo(open(ctx.ana, "/transactions"))
+    undo(once(ctx.ana, "/transactions"))
     assert rows(ctx.ana) == [["Rope", "Travel"]]
   end
 

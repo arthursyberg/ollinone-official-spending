@@ -29,7 +29,7 @@ defmodule Spending.SameAccountTest do
       buy(ctx, "Bakery", amount: "-7")
       sync_now(ctx)
       path = transaction(ctx.conn, "Bakery")
-      ctx.conn |> open(path) |> form("#edit", edit: %{note: "For Ben"}) |> render_submit()
+      ctx.conn |> once(path) |> form("#edit", edit: %{note: "For Ben"}) |> render_submit()
 
       add_rule(ctx, new, "Florist")
 
@@ -52,21 +52,21 @@ defmodule Spending.SameAccountTest do
              )
 
       assert_same(ctx, [{"Checking", earlier}], [{"Bakery", "7.00"}])
-      assert ctx.conn |> open(path) |> render() =~ "For Ben"
+      assert ctx.conn |> once(path) |> render() =~ "For Ben"
       assert shown(ctx.conn, earlier) =~ "$93.00"
       assert_raise Spending.Access.NotFound, fn -> live(ctx.conn, new) end
     end
 
     test "or that it's another, which isn't asked again", ctx do
       {ctx, earlier, new} = unsure(ctx)
-      ctx.conn |> open(new) |> element("button", "It's another Account") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's another Account") |> render_click()
       assert_same(ctx, [{"Checking", earlier}, {"Checking", new}], [])
     end
 
     test "nor is one with another name and the same Transactions", ctx do
       history(ctx)
       {ctx, earlier, new} = unsure(ctx, name: "Everyday")
-      ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
       before = transactions(ctx.conn)
       assert length(before) == 5
       assert_same(ctx, [{"Everyday", earlier}], before)
@@ -86,7 +86,7 @@ defmodule Spending.SameAccountTest do
       assert length(accounts(ctx.conn)) == 3
       [{_, new}] = accounts(ctx.conn, "/review")
       refute new == second
-      [asked] = ctx.conn |> open(new) |> render() |> query("#same li a") |> Enum.to_list()
+      [asked] = ctx.conn |> once(new) |> render() |> query("#same li a") |> Enum.to_list()
       refute href_of(asked) == second
     end
   end

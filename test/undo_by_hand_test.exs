@@ -26,7 +26,7 @@ defmodule Spending.UndoByHandTest do
 
   defp balance(view), do: view |> element("#balance") |> render()
   defp take_back(view), do: view |> element("#undo") |> render_click()
-  defp remove(conn, path), do: conn |> open(path) |> element("button.delete") |> render_click()
+  defp remove(conn, path), do: conn |> once(path) |> element("button.delete") |> render_click()
 
   test "one that was added goes again", ctx do
     add_transaction(ctx.conn, ctx.account, description: "Kettle", amount: "40")
@@ -43,7 +43,7 @@ defmodule Spending.UndoByHandTest do
     path = add_transaction(ctx.conn, ctx.account, fields)
 
     ctx.conn
-    |> open(path)
+    |> once(path)
     |> form("#transaction", transaction: %{edit: %{tags_text: "home", note: "For Ben"}})
     |> render_submit()
 
@@ -58,9 +58,9 @@ defmodule Spending.UndoByHandTest do
     take_back(view)
     assert names(view) == ["Kettle"]
     assert balance(view) =~ "$60.00"
-    page = ctx.conn |> open(path) |> render()
+    page = ctx.conn |> once(path) |> render()
     for text <- ["home", "For Ben"], do: assert(page =~ text)
-    assert ctx.conn |> open("/transactions") |> render() =~ "Gifts"
+    assert ctx.conn |> once("/transactions") |> render() =~ "Gifts"
     assert contents(ctx.conn, path) == [png()]
   end
 
@@ -89,7 +89,7 @@ defmodule Spending.UndoByHandTest do
     view = open(ben, ctx.account)
     assert names(view) == []
     refute has_element?(view, "#undo")
-    ctx.conn |> open(ctx.account) |> take_back()
+    ctx.conn |> once(ctx.account) |> take_back()
     until(fn -> names(view) == ["Kettle"] end)
   end
 end

@@ -13,7 +13,7 @@ defmodule Spending.ReconnectTest do
         connect(ctx)
         accounts = accounts(ctx.conn)
         path = transaction(ctx.conn, "Bookshop")
-        ctx.conn |> open(path) |> form("#edit", edit: %{note: "For Ben"}) |> render_submit()
+        ctx.conn |> once(path) |> form("#edit", edit: %{note: "For Ben"}) |> render_submit()
         before = transactions(ctx.conn)
         disconnect(ctx)
         TestClock.advance(ctx.app.clock, day: 2)
@@ -22,7 +22,7 @@ defmodule Spending.ReconnectTest do
         connect(ctx)
 
         assert_same(ctx, accounts, [{"Bakery", "7.00"} | before])
-        assert ctx.conn |> open(path) |> render() =~ "For Ben"
+        assert ctx.conn |> once(path) |> render() =~ "For Ben"
       end
     end
 

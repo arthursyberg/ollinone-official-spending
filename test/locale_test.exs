@@ -50,7 +50,7 @@ defmodule Spending.LocaleTest do
   test "a User types amounts as they write them", %{conn: conn} do
     conn = as(conn, "de-DE")
     account = add_account(conn, name: "Cash", starting_balance: "1.000,5")
-    assert conn |> open(account) |> query(".balance .amount") |> text() == "1.000,50\u00A0$"
+    assert conn |> once(account) |> query(".balance .amount") |> text() == "1.000,50\u00A0$"
 
     path = add_transaction(conn, account, amount: "1.234,56")
     view = open(conn, path)
@@ -75,7 +75,7 @@ defmodule Spending.LocaleTest do
     least = fn view -> view |> query("[name='filter[least]']") |> LazyHTML.attribute("value") end
     assert least.(list) == ["1234,5"]
     assert list |> query("#transactions b:first-child") |> Enum.map(&text/1) |> hd() == "Dear"
-    assert conn |> as("en-US") |> open(path) |> least.() == ["1234.5"]
+    assert conn |> as("en-US") |> once(path) |> least.() == ["1234.5"]
     # By text, which is as they write it too
     list |> form("#search", filter: %{least: "", text: "1.234,50"}) |> render_change()
     assert query(list, "#transactions li") |> Enum.count() == 1
@@ -88,7 +88,7 @@ defmodule Spending.LocaleTest do
         do: add_transaction(conn, account, description: "Rent", date: day)
 
     days = fn language ->
-      for th <- conn |> as(language) |> open("/bills") |> query(".calendar th"), do: text(th)
+      for th <- conn |> as(language) |> once("/bills") |> query(".calendar th"), do: text(th)
     end
 
     assert days.("en-US") == ~w(Sun Mon Tue Wed Thu Fri Sat)

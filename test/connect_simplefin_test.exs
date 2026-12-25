@@ -26,7 +26,7 @@ defmodule Spending.ConnectSimpleFINTest do
   end
 
   defp refused(conn, token) do
-    {:ok, view, _} = live(conn, "/connections")
+    view = once(conn, "/connections")
     view |> form("#connect", connection: %{token: token}) |> render_submit()
     until(fn -> has_element?(view, ".error") end)
     view |> element(".error") |> render() |> text()

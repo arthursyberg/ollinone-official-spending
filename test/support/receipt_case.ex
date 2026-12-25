@@ -5,7 +5,7 @@ defmodule SpendingWeb.ReceiptCase do
   """
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
-  import SpendingWeb.AppCase, only: [read_page: 2]
+  import SpendingWeb.AppCase, only: [once: 2, read_page: 2]
 
   @endpoint SpendingWeb.Endpoint
 
@@ -20,7 +20,7 @@ defmodule SpendingWeb.ReceiptCase do
 
   @doc "Chooses a file there and returns the page, which says what came of it."
   def attach(conn, path, content, fields \\ []) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
     name = fields[:name] || "receipt.png"
     file = %{name: name, content: content, type: fields[:type] || MIME.from_path(name)}
     input = file_input(view, "#receipts form", :receipt, [file])
@@ -46,12 +46,12 @@ defmodule SpendingWeb.ReceiptCase do
     do: for(receipt <- receipts(conn, path), do: conn |> get(receipt) |> response(200))
 
   def take_away(conn, path, n \\ 1) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
     view |> element("#receipts li:nth-child(#{n}) button") |> render_click()
   end
 
   def undo(conn) do
-    {:ok, view, _} = live(conn, "/transactions")
+    view = once(conn, "/transactions")
     view |> element("#undo") |> render_click()
   end
 

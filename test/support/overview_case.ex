@@ -28,7 +28,7 @@ defmodule SpendingWeb.OverviewCase do
 
   def month_start(conn, day) do
     conn
-    |> open("/settings")
+    |> once("/settings")
     |> form("#settings", settings: %{month_start: day})
     |> render_submit()
   end

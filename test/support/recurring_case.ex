@@ -65,7 +65,7 @@ defmodule SpendingWeb.RecurringCase do
 
   @doc "What the calendar has, by day."
   def calendar(conn) do
-    {:ok, view, _} = live(conn, "/bills")
+    view = once(conn, "/bills")
     calendar_of(view)
   end
 

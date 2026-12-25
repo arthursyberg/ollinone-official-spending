@@ -33,7 +33,7 @@ defmodule Spending.SearchTest do
       )
 
   defp edit(conn, path, fields) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
     view |> form("#transaction", transaction: %{edit: Map.new(fields)}) |> render_submit()
   end
 
@@ -55,7 +55,7 @@ defmodule Spending.SearchTest do
   end
 
   defp names(view), do: texts(view, "#transactions a b:first-child")
-  defp found(conn, filter), do: conn |> open() |> search(filter) |> names()
+  defp found(conn, filter), do: conn |> once("/transactions") |> search(filter) |> names()
 
   defp settings(view) do
     html = view |> render() |> LazyHTML.from_document()

@@ -24,7 +24,7 @@ defmodule Spending.HoldingsTest do
       StandInSimpleFIN.update_account(ctx.simplefin, ctx.account, name: "IRA", holdings: holdings)
 
   defp path(ctx) do
-    {:ok, view, _} = live(ctx.conn, "/")
+    view = once(ctx.conn, "/")
 
     view
     |> element("#accounts a")
@@ -35,7 +35,7 @@ defmodule Spending.HoldingsTest do
   end
 
   defp holdings(ctx) do
-    {:ok, view, _} = live(ctx.conn, path(ctx))
+    view = once(ctx.conn, path(ctx))
 
     for row <-
           view |> render() |> LazyHTML.from_document() |> LazyHTML.query("#holdings tbody tr") do

@@ -4,7 +4,7 @@ defmodule Spending.HiddenForecastTest do
   import SpendingWeb.AlertCase
 
   defp ending(conn, name) do
-    row = conn |> open("/forecast") |> query("#forecasts li") |> Enum.find(&(text(&1) =~ name))
+    row = conn |> once("/forecast") |> query("#forecasts li") |> Enum.find(&(text(&1) =~ name))
     row && row |> LazyHTML.query(".cost .amount") |> text()
   end
 

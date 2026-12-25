@@ -61,7 +61,7 @@ defmodule Spending.DuplicatesTest do
       for button <- [:same, :separate] do
         say(ctx, button)
         assert questions(ctx.conn) == []
-        ctx.conn |> open("/transactions") |> element("#undo") |> render_click()
+        ctx.conn |> once("/transactions") |> element("#undo") |> render_click()
         assert questions(ctx.conn) == [2]
         assert Enum.sort(rows(ctx.conn)) == Enum.sort(before)
         unsure(ctx, [2])

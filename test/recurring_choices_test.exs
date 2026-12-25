@@ -11,13 +11,13 @@ defmodule Spending.RecurringChoicesTest do
   end
 
   defp correct(conn, name, fields) do
-    {:ok, view, _} = live(conn, bill(conn, name).path)
+    view = once(conn, bill(conn, name).path)
     view |> form("#recurring", recurring: fields) |> render_submit()
     view
   end
 
   defp click(conn, path, text) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
     view |> element("button", text) |> render_click()
   end
 

@@ -35,17 +35,17 @@ defmodule Spending.SearchSpeedTest do
         search = "?" <> URI.encode_query(Map.put(search, :account, "all"))
         {:ok, view, _} = live(conn, "/transactions" <> search)
         assert has_element?(view, "#transactions li") == found, search
-        page = fn -> {:ok, _, _} = live(conn, "/transactions" <> search) end
+        page = fn -> read_page(conn, "/transactions" <> search) end
         assert quick?(ctx.app, @most, page), search <> " is slow"
       end
 
       for path <- ["/budgets", "/budgets/new"] do
-        page = fn -> {:ok, _, _} = live(conn, path) end
+        page = fn -> read_page(conn, path) end
         assert quick?(ctx.app, @most, page), path <> " is slow"
       end
 
       # It has nearly everything the other pages do.
-      page = fn -> {:ok, _, _} = live(conn, "/") end
+      page = fn -> read_page(conn, "/") end
       assert quick?(ctx.app, @most, page), "/ is slow"
     end
   end

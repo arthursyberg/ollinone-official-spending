@@ -3,7 +3,7 @@ defmodule Spending.TimeZoneTest do
   use SpendingWeb.AppCase, async: true
 
   defp zone(conn) do
-    {:ok, view, _} = live(conn, "/settings")
+    view = once(conn, "/settings")
 
     view
     |> element("#settings_time_zone option[selected]")

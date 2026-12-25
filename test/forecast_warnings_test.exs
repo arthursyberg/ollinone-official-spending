@@ -40,19 +40,19 @@ defmodule Spending.ForecastWarningsTest do
   test "what is owed on a card is no warning, nor is what is below zero already", ctx do
     ctx = quiet(ctx, "-10")
     repeat(ctx, "Water", ["50"], ~w(2026-03-20 2026-04-20 2026-05-20))
-    assert [row] = rows(open(ctx.conn, "/forecast"))
+    assert [row] = rows(once(ctx.conn, "/forecast"))
     assert row =~ "It is below zero now."
     assert alerts(ctx.conn, "below") == []
 
     kind = fn kind ->
       ctx.conn
-      |> open(ctx.account <> "/edit")
+      |> once(ctx.account <> "/edit")
       |> form("form", account: %{chosen_kind: kind})
       |> render_submit()
     end
 
     kind.("card")
-    assert [row] = rows(open(ctx.conn, "/forecast"))
+    assert [row] = rows(once(ctx.conn, "/forecast"))
     refute row =~ "below zero"
     assert row =~ "$760.00 owed"
 

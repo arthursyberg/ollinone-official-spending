@@ -7,7 +7,7 @@ defmodule SpendingWeb.UserDeletionCase do
   use ExUnit.CaseTemplate
   import Phoenix.ConnTest, only: [get: 2]
   import SpendingWeb.AppCase
-  import SpendingWeb.PendingCase, only: [open: 2, query: 2, text: 1]
+  import SpendingWeb.PendingCase, only: [query: 2, text: 1]
   alias Spending.Access.{Forbidden, NotFound}
   alias Spending.StandInHub
 
@@ -46,5 +46,5 @@ defmodule SpendingWeb.UserDeletionCase do
     error in [NotFound, Forbidden] -> error.__struct__
   end
 
-  def page(conn, path), do: conn |> open(path) |> query("main") |> text()
+  def page(conn, path), do: conn |> once(path) |> query("main") |> text()
 end

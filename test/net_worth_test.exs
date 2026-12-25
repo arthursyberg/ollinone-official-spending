@@ -3,8 +3,7 @@ defmodule Spending.NetWorthTest do
   use SpendingWeb.SyncCase, async: true
 
   defp open(conn, path \\ "/net-worth") do
-    {:ok, view, _} = live(conn, path)
-    view
+    once(conn, path)
   end
 
   defp text(html), do: html |> LazyHTML.text() |> String.split() |> Enum.join(" ")

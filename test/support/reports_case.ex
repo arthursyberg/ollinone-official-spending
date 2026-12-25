@@ -5,12 +5,9 @@ defmodule SpendingWeb.ReportsCase do
   between them.
   """
   use ExUnit.CaseTemplate
-  import Phoenix.ConnTest, only: [get: 2]
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
   alias Spending.TestClock
-
-  @endpoint SpendingWeb.Endpoint
 
   using do
     quote do
@@ -52,8 +49,7 @@ defmodule SpendingWeb.ReportsCase do
 
   @doc "The page of the report with those fields in its address."
   def report(conn, fields \\ %{}) do
-    {:ok, view, _} = live(conn, address("/reports", fields))
-    view
+    once(conn, address("/reports", fields))
   end
 
   def address(path, fields) when fields == %{}, do: path

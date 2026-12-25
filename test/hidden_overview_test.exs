@@ -25,7 +25,7 @@ defmodule Spending.HiddenOverviewTest do
     refute seen(ctx.conn) == own
     assert seen(ctx.ben) == others
     # A page that was open loses it too.
-    until(fn -> ctx.ben |> open("/") |> query("#latest") |> text() == elem(others, 4) end)
+    until(fn -> ctx.ben |> once("/") |> query("#latest") |> text() == elem(others, 4) end)
     refute Process.alive?(open.pid) and render(open) =~ "ZQX"
     assert_same(before, everything(ctx.ben))
     assert_no_trace(ctx.ben, ["ZQX", "90.00", id(path)])

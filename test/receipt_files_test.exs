@@ -14,7 +14,7 @@ defmodule Spending.ReceiptFilesTest do
   end
 
   defp delete_account(ctx) do
-    {:ok, view, _} = live(ctx.conn, ctx.account <> "/delete")
+    view = once(ctx.conn, ctx.account <> "/delete")
     view |> element("button", "Delete") |> render_click()
   end
 

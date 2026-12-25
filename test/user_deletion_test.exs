@@ -64,7 +64,7 @@ defmodule Spending.UserDeletionTest do
     assert erase(ctx) == 204
 
     fields = %{name: "Bouldering"}
-    ctx.cem |> open(category) |> form("#category", category: fields) |> render_submit()
+    ctx.cem |> once(category) |> form("#category", category: fields) |> render_submit()
     assert page(ctx.ben, "/transactions") =~ "Bouldering"
     assert look(ctx.ben, category <> "/delete") == 200
   end

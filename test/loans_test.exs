@@ -3,14 +3,14 @@ defmodule Spending.LoansTest do
   use SpendingWeb.SyncCase, async: true
 
   defp choose(conn, path, fields) do
-    {:ok, view, _} = live(conn, path <> "/edit")
+    view = once(conn, path <> "/edit")
     # What a loan needs is there once it is one.
     view |> form("#account", account: %{chosen_kind: "loan"}) |> render_change()
     view |> form("#account", account: fields) |> render_submit()
   end
 
   defp payoff(conn, path) do
-    {:ok, view, _} = live(conn, path)
+    view = once(conn, path)
 
     view
     |> element("#payoff")

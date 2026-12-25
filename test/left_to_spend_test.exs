@@ -11,7 +11,7 @@ defmodule Spending.LeftToSpendTest do
   defp add_goal(ctx, account, amount, date) do
     "/accounts/" <> id = account
     goal = %{name: "Trip", amount_text: amount, date: date, account_ids: [id]}
-    ctx.conn |> open("/goals/new") |> form("#goal", goal: goal) |> render_submit()
+    ctx.conn |> once("/goals/new") |> form("#goal", goal: goal) |> render_submit()
   end
 
   test "what came in and is expected, less what was spent, bills to come and savings", ctx do
@@ -52,7 +52,7 @@ defmodule Spending.LeftToSpendTest do
     # Setting the savings aside is what was planned, and only moves money.
     add(ctx, "200", "2026-06-12", description: "To savings")
     add(ctx, "+200", "2026-06-12", description: "Set aside", account: savings)
-    assert sum(open(ctx.conn, "/")) == sum
+    assert sum(once(ctx.conn, "/")) == sum
   end
 
   test "with nothing at all, nothing is left", ctx do
@@ -73,9 +73,9 @@ defmodule Spending.LeftToSpendTest do
 
   test "a small amount keeps its decimals, and never says more than there is", ctx do
     add(ctx, "+20", "2026-06-01")
-    assert ["Left to spend", "$20", "$1.33 a day for 15 days", _] = middle(open(ctx.conn, "/"))
+    assert ["Left to spend", "$20", "$1.33 a day for 15 days", _] = middle(once(ctx.conn, "/"))
     add(ctx, "+100.99", "2026-06-01")
-    assert ["Left to spend", "$120", _, _] = middle(open(ctx.conn, "/"))
+    assert ["Left to spend", "$120", _, _] = middle(once(ctx.conn, "/"))
   end
 
   test "each currency has its own", ctx do
@@ -107,7 +107,7 @@ defmodule Spending.LeftToSpendTest do
     add(ctx, "60", "2026-06-14")
     month_start(ctx.conn, 20)
     # Until Jun 19
-    assert ["Left to spend", "$240", "$60 a day for 4 days", _] = middle(open(ctx.conn, "/"))
+    assert ["Left to spend", "$240", "$60 a day for 4 days", _] = middle(once(ctx.conn, "/"))
   end
 
   test "on the last day there is none to spread it over", ctx do
@@ -159,20 +159,20 @@ defmodule Spending.LeftToSpendTest do
     add(ctx, "500", "2026-06-05", description: "Put away")
     add(ctx, "+500", "2026-06-05", description: "Set aside", account: savings)
     for path <- [ctx.account, savings], do: share(ctx.conn, path, "ben")
-    count = &(ben |> open(&1) |> element("button", "Count it in my totals") |> render_click())
+    count = &(ben |> once(&1) |> element("button", "Count it in my totals") |> render_click())
 
     count.(ctx.account)
     view = open(ben, "/")
     assert %{"in" => "+$900.00", "spent" => "−$500.00", "left" => "$400.00"} = sum(view)
     assert behind(ben, view, "[data-part=spent] a") == {"$500.00", ["Put away"]}
-    assert %{"spent" => "$0.00", "left" => "$900.00"} = sum(open(ctx.conn, "/"))
+    assert %{"spent" => "$0.00", "left" => "$900.00"} = sum(once(ctx.conn, "/"))
 
     # A search of all he can see has both sides in it.
     assert text(query(open(ben, "/transactions?account=all&moved=yes"), "#transactions")) =~
              "Put away"
 
     count.(savings)
-    assert %{"in" => "+$900.00", "left" => "$900.00"} = sum(open(ben, "/"))
+    assert %{"in" => "+$900.00", "left" => "$900.00"} = sum(once(ben, "/"))
   end
 
   test "only the Accounts that the User counts as their own are in it", ctx do
@@ -181,8 +181,8 @@ defmodule Spending.LeftToSpendTest do
     share(ctx.conn, ctx.account, "ben")
     assert text(query(open(ben, "/"), "#month")) =~ "None of the Accounts you see"
     add_account(ben, name: "Bens")
-    assert ["Left to spend", "$0" | _] = middle(open(ben, "/"))
-    ben |> open(ctx.account) |> element("button", "Count it in my totals") |> render_click()
-    assert ["Left to spend", "$100" | _] = middle(open(ben, "/"))
+    assert ["Left to spend", "$0" | _] = middle(once(ben, "/"))
+    ben |> once(ctx.account) |> element("button", "Count it in my totals") |> render_click()
+    assert ["Left to spend", "$100" | _] = middle(once(ben, "/"))
   end
 end

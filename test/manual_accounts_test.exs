@@ -8,14 +8,13 @@ defmodule Spending.ManualAccountsTest do
   end
 
   defp balance(conn, account) do
-    {:ok, view, _} = live(conn, account)
+    view = once(conn, account)
     view |> element("#balance") |> render() |> text()
   end
 
   # What each row of the list says, in order.
   defp rows(conn, path) do
-    {:ok, view, _} = live(conn, path)
-    rows(view)
+    conn |> once(path) |> rows()
   end
 
   defp rows(view) do
@@ -30,7 +29,7 @@ defmodule Spending.ManualAccountsTest do
   defp squish(text), do: text |> String.split() |> Enum.join(" ")
 
   defp open_row(conn, account, description) do
-    {:ok, view, _} = live(conn, account)
+    view = once(conn, account)
     result = view |> element("#transactions a", description) |> render_click()
     {:ok, form, _} = follow_redirect(result, conn)
     form
@@ -195,7 +194,7 @@ defmodule Spending.ManualAccountsTest do
   end
 
   defp refused(conn, account, fields) do
-    {:ok, view, _} = live(conn, account <> "/transactions/new")
+    view = once(conn, account <> "/transactions/new")
     fields = Map.merge(%{description: "Test", amount_text: "1"}, Map.new(fields))
     view |> form("#transaction", transaction: fields) |> render_submit()
   end

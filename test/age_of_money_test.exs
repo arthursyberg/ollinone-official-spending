@@ -19,14 +19,13 @@ defmodule Spending.AgeOfMoneyTest do
     do: add_transaction(conn, account, description: "Shop", amount: amount, date: date)
 
   defp page(conn, year \\ 2026) do
-    {:ok, view, _} = live(conn, "/year-in-review?year=#{year}")
-    view
+    once(conn, "/year-in-review?year=#{year}")
   end
 
   defp age(conn, year \\ 2026), do: texts(page(conn, year), ".age .amount")
 
   defp kind(conn, account, kind) do
-    {:ok, view, _} = live(conn, account <> "/edit")
+    view = once(conn, account <> "/edit")
     view |> form("#account", account: %{chosen_kind: kind}) |> render_submit()
   end
 

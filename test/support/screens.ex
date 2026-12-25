@@ -13,7 +13,7 @@ defmodule SpendingWeb.Screens do
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
   import SpendingWeb.BudgetCase, only: [add_budget: 4]
-  import SpendingWeb.ReconnectCase, only: [accounts: 1, open: 2]
+  import SpendingWeb.ReconnectCase, only: [accounts: 1]
   import SpendingWeb.SyncCase, only: [sync_after: 2]
   alias Spending.{StandInHub, StandInSimpleFIN, TestClock}
   alias SpendingWeb.{FullLifeCase, SpeedCase}
@@ -113,7 +113,7 @@ defmodule SpendingWeb.Screens do
     [closed, missing] =
       for {"Zqx" <> n, path} <- accounts(dora), n in ~w(closed missing), do: path
 
-    dora |> open(closed) |> element("button", "It is closed") |> render_click()
+    dora |> once(closed) |> element("button", "It is closed") |> render_click()
 
     # An Account of each kind that has something of its own, and one of a Deleted User
     loan = add_account(dora, name: "Car Loan", starting_balance: "-8000")

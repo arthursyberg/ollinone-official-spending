@@ -55,7 +55,7 @@ jobs:
       # The tests start their own PostgreSQL in Docker.
       - run: |
           mix assets.build
-          mix test --warnings-as-errors --partitions 4
+          mix test --warnings-as-errors --partitions 4 --slowest 15
         env:
           MIX_ENV: test
           MIX_TEST_PARTITION: ${{ matrix.part }}

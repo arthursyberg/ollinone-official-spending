@@ -9,18 +9,18 @@ defmodule Spending.CategoriesTest do
 
   # The names in one part of the Categories page.
   defp names(conn, part \\ "#categories") do
-    {:ok, view, _} = live(conn, "/categories")
+    view = once(conn, "/categories")
     texts(render(view), part <> " .category")
   end
 
   # The names offered for a new Transaction.
   defp offered(conn, account) do
-    {:ok, view, _} = live(conn, account <> "/transactions/new")
+    view = once(conn, account <> "/transactions/new")
     texts(render(view), "#transaction option")
   end
 
   defp category_of(conn, transaction) do
-    {:ok, view, _} = live(conn, transaction)
+    view = once(conn, transaction)
     texts(render(view), "#transaction option[selected]")
   end
 
@@ -32,12 +32,12 @@ defmodule Spending.CategoriesTest do
   end
 
   defp click(conn, label) do
-    {:ok, view, _} = live(conn, "/categories")
+    view = once(conn, "/categories")
     view |> element(~s(button[aria-label="#{label}"])) |> render_click()
   end
 
   defp delete_category(conn, category, to) do
-    {:ok, view, _} = live(conn, category <> "/delete")
+    view = once(conn, category <> "/delete")
     view |> form("#delete", delete: %{to: option(view, to)}) |> render_submit()
   end
 

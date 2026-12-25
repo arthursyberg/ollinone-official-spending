@@ -22,7 +22,7 @@ defmodule Spending.OverviewTest do
     assert has_element?(new, "#welcome a[href='/connections']", "Connect SimpleFIN")
     assert has_element?(new, "#welcome a[href='/accounts/new']")
     assert sections(new) == []
-    assert sections(open(ctx.conn, "/")) == @all
+    assert sections(once(ctx.conn, "/")) == @all
   end
 
   test "each day has its everyday spending, without bills, Transfers or what came in", ctx do
@@ -110,7 +110,7 @@ defmodule Spending.OverviewTest do
       add(ctx, "50", "2026-06-10", description: "Shop #{n}", category: "Kind #{n}")
     end
 
-    shown = bubbles(open(ctx.conn, "/"))
+    shown = bubbles(once(ctx.conn, "/"))
     assert length(shown) > 4
     assert Enum.count(shown, &(&1 =~ "Other")) == 1
   end
@@ -202,15 +202,15 @@ defmodule Spending.OverviewTest do
     chosen = ~w(balances month where budgets net latest)
     assert sections(view) == chosen
 
-    assert sections(open(sign_in(ctx.app, "ana"), "/")) == chosen
+    assert sections(once(sign_in(ctx.app, "ana"), "/")) == chosen
     ben = sign_in(ctx.app, "ben")
     add_account(ben)
-    assert sections(open(ben, "/")) == @all
+    assert sections(once(ben, "/")) == @all
 
     view |> element("#show-coming_up", "Show") |> render_click()
     assert "coming" in sections(view)
     view |> element("button", "Put everything back") |> render_click()
-    assert sections(open(ctx.conn, "/")) == @all
+    assert sections(once(ctx.conn, "/")) == @all
   end
 
   test "every section can be hidden, and what makes no sense changes nothing", ctx do

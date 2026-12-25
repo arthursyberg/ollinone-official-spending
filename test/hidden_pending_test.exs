@@ -10,7 +10,7 @@ defmodule Spending.HiddenPendingTest do
     ring = hold(ctx, "ZQX RING SHOP", "-90")
     connect(ctx)
     ben = sign_in(ctx.app, "ben")
-    [joint] = ctx.conn |> open("/") |> query("#accounts a") |> LazyHTML.attribute("href")
+    [joint] = ctx.conn |> once("/") |> query("#accounts a") |> LazyHTML.attribute("href")
     share(ctx.conn, joint, "ben")
     path = page(ctx.conn, "ZQX Ring Shop")
     hide(ctx, path)
@@ -24,7 +24,7 @@ defmodule Spending.HiddenPendingTest do
   end
 
   defp hide(ctx, path) do
-    ctx.conn |> open(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
   end
 
   defp assert_still_hidden(ctx, open \\ nil) do

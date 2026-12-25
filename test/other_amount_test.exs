@@ -31,7 +31,7 @@ defmodule Spending.OtherAmountTest do
         unsure(ctx, [1])
         say(ctx, :separate)
         assert questions(ctx.conn) == []
-        ctx.conn |> open("/transactions") |> element("#undo") |> render_click()
+        ctx.conn |> once("/transactions") |> element("#undo") |> render_click()
         unsure(ctx, [1])
         say(ctx, :separate)
         sync(ctx)

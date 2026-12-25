@@ -33,7 +33,7 @@ defmodule SpendingWeb.PendingCase do
   def amounts(conn), do: for(row <- rows(conn), do: row.amount)
 
   def rows(conn, path \\ "/transactions") do
-    for row <- conn |> open(path) |> query("#transactions li") do
+    for row <- conn |> once(path) |> query("#transactions li") do
       %{
         name: row |> LazyHTML.query("a b:first-child") |> Enum.at(0) |> text(),
         amount: row |> LazyHTML.query(".amount") |> text() |> String.replace("−", "-"),
@@ -55,7 +55,7 @@ defmodule SpendingWeb.PendingCase do
 
   # The possible duplicates that are asked about, each with what it may be.
   def questions(conn, path \\ "/review") do
-    for question <- conn |> open(path) |> query(".duplicate"),
+    for question <- conn |> once(path) |> query(".duplicate"),
         do: question |> LazyHTML.query("li") |> Enum.count()
   end
 
@@ -128,7 +128,7 @@ defmodule SpendingWeb.PendingCase do
              Enum.filter(rows(ctx.conn), &(&1.name == "Lunch"))
 
     assert row.amount == amount
-    assert ctx.conn |> open(row.path) |> element("textarea") |> render() =~ "With Ben"
+    assert ctx.conn |> once(row.path) |> element("textarea") |> render() =~ "With Ben"
     row
   end
 

@@ -16,7 +16,7 @@ defmodule Spending.RulesTest do
   # Every Transaction by its amount: its name, Categories (with amounts if it is
   # split) and tags.
   defp rows(conn) do
-    for row <- conn |> open("/transactions") |> query("#transactions li"), into: %{} do
+    for row <- conn |> once("/transactions") |> query("#transactions li"), into: %{} do
       parts = row |> LazyHTML.query(".part") |> texts()
       categories = if parts == [], do: row |> LazyHTML.query(".category") |> texts(), else: parts
 
@@ -28,7 +28,7 @@ defmodule Spending.RulesTest do
 
   defp path_of(conn, name) do
     conn
-    |> open("/transactions")
+    |> once("/transactions")
     |> query("#transactions a")
     |> Enum.find(&(&1 |> LazyHTML.query("b") |> Enum.at(0) |> text() == name))
     |> LazyHTML.attribute("href")
@@ -72,7 +72,7 @@ defmodule Spending.RulesTest do
   end
 
   defp rule_paths(conn) do
-    conn |> open("/rules") |> query("#rules .change") |> LazyHTML.attribute("href")
+    conn |> once("/rules") |> query("#rules .change") |> LazyHTML.attribute("href")
   end
 
   test "a new Transaction gets what a Rule says, before what was learned", ctx do
@@ -212,7 +212,7 @@ defmodule Spending.RulesTest do
 
     edit = fn amount, fields ->
       [path] =
-        for a <- ctx.conn |> open("/transactions") |> query("#transactions a"),
+        for a <- ctx.conn |> once("/transactions") |> query("#transactions a"),
             a |> LazyHTML.query(".amount") |> text() == amount,
             do: a |> LazyHTML.attribute("href") |> hd()
 
@@ -250,7 +250,7 @@ defmodule Spending.RulesTest do
     assert {"Zorblax", _, []} = rows(ctx.conn)["−$40.00"]
     [path] = rule_paths(ctx.conn)
     assert ctx.conn |> preview(path, []) |> query("#preview") |> text() =~ "None would change"
-    ctx.conn |> open("/transactions") |> element("#undo") |> render_click()
+    ctx.conn |> once("/transactions") |> element("#undo") |> render_click()
     assert rows(ctx.conn) == now
   end
 
@@ -279,9 +279,9 @@ defmodule Spending.RulesTest do
     view |> form("#edit") |> render_change(%{"edit" => %{"splits_drop" => ["0", "1"]}})
     view |> form("#edit") |> render_submit()
     assert %{"−$12.00" => {_, ["Other"], []}} = rows(ctx.conn)
-    assert open(ctx.conn, path) |> query(".split") |> Enum.empty?()
+    assert once(ctx.conn, path) |> query(".split") |> Enum.empty?()
 
-    undo = fn -> ctx.conn |> open("/transactions") |> element("#undo") |> render_click() end
+    undo = fn -> ctx.conn |> once("/transactions") |> element("#undo") |> render_click() end
     undo.()
 
     assert %{"−$12.00" => {_, ["Other $2.96", "Fun $1.00", "Gifts $8.04"], []}} =
@@ -289,7 +289,7 @@ defmodule Spending.RulesTest do
   end
 
   describe "applying a Rule to past Transactions can be undone at once" do
-    defp undo(conn), do: conn |> open("/transactions") |> element("#undo") |> render_click()
+    defp undo(conn), do: conn |> once("/transactions") |> element("#undo") |> render_click()
 
     test "with all that it set, and the Rule stays for new ones", ctx do
       add_rule(ctx.conn, merchant: "Zorblax", tags_text: "first", splits: [{"Fun", "50"}])

@@ -45,8 +45,8 @@ defmodule Spending.UserDeletionSharedTest do
     for day <- ~w(2026-03-05 2026-04-05 2026-05-05 2026-06-05),
         do: add_transaction(ctx.ana, ctx.joint, description: "Rent", amount: "20", date: day)
 
-    ctx.ben |> open(ctx.joint) |> element("button", "Count it in my totals") |> render_click()
-    net = fn -> ctx.ben |> open("/") |> query("[data-total=net] .amount") |> text() end
+    ctx.ben |> once(ctx.joint) |> element("button", "Count it in my totals") |> render_click()
+    net = fn -> ctx.ben |> once("/") |> query("[data-total=net] .amount") |> text() end
     before = net.()
     assert page(ctx.ben, "/bills") =~ "Rent"
 
@@ -75,7 +75,7 @@ defmodule Spending.UserDeletionSharedTest do
     # The panel's last line says whose it is.
     see = fn ->
       for path <- [sent, back],
-          do: ctx.ben |> open(path) |> query("#shared p:not(:last-child)") |> text()
+          do: ctx.ben |> once(path) |> query("#shared p:not(:last-child)") |> text()
     end
 
     before = see.()
@@ -103,7 +103,7 @@ defmodule Spending.UserDeletionSharedTest do
     assert erase(ctx) == 204
 
     remove = fn conn ->
-      conn |> open(ctx.joint) |> element("button", "Remove") |> render_click()
+      conn |> once(ctx.joint) |> element("button", "Remove") |> render_click()
     end
 
     remove.(ctx.ben)

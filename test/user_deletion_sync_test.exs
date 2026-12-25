@@ -2,7 +2,7 @@ defmodule Spending.UserDeletionSyncTest do
   @moduledoc "A User deleted while a sync of theirs is under way."
   use SpendingWeb.FullLifeCase, async: true
 
-  defp card(ctx), do: ctx.conn |> open("/") |> query("#accounts a") |> href()
+  defp card(ctx), do: ctx.conn |> once("/") |> query("#accounts a") |> href()
   defp href(links), do: links |> LazyHTML.attribute("href") |> hd()
 
   defp start_sync(ctx) do
@@ -75,7 +75,7 @@ defmodule Spending.UserDeletionSyncTest do
       end)
 
     ctx.conn
-    |> open(account <> "/transactions/new")
+    |> once(account <> "/transactions/new")
     |> form("#transaction", transaction: %{description: "Bakery", amount_text: "3"})
     |> render_submit()
     |> assert_redirected_to(account)

@@ -12,8 +12,8 @@ defmodule Spending.UserDeletionSeenTest do
         {text(query(view, "#balance")), text(query(view, "[data-total]"))}
       end
 
-    worth = ctx.ben |> open("/net-worth") |> query(".net-worth") |> text()
-    report = for cell <- ctx.ben |> open("/reports") |> query("main table td"), do: text(cell)
+    worth = ctx.ben |> once("/net-worth") |> query(".net-worth") |> text()
+    report = for cell <- ctx.ben |> once("/reports") |> query("main table td"), do: text(cell)
     {accounts, worth, report, rows(ctx.ben)}
   end
 
@@ -40,8 +40,8 @@ defmodule Spending.UserDeletionSeenTest do
     gone = ids.(with_her) -- ids.(now)
     assert length(gone) > 10
 
-    for id <- gone, {table, rows} <- now do
-      refute inspect(rows, limit: :infinity) =~ id, "#{table} still has the id #{id}"
+    for {table, rows} <- now, said = inspect(rows, limit: :infinity), id <- gone do
+      refute said =~ id, "#{table} still has the id #{id}"
     end
 
     # nor any file.

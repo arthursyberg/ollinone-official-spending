@@ -139,7 +139,7 @@ defmodule Spending.AlertsTest do
     assert alerts(ctx.conn) == []
 
     ctx.conn
-    |> open(account <> "/edit")
+    |> once(account <> "/edit")
     |> form("form", account: %{chosen_kind: "checking"})
     |> render_submit()
 

@@ -15,6 +15,8 @@ defmodule SpendingWeb.AppCase do
   import Phoenix.ConnTest, only: [get: 2]
   import Phoenix.LiveViewTest, only: [live: 2]
 
+  alias Phoenix.LiveViewTest.ClientProxy
+
   alias Spending.{
     Instance,
     StandInHub,
@@ -28,6 +30,7 @@ defmodule SpendingWeb.AppCase do
   @client_id "fyi.ollinone.spending"
   # For a busy machine: whatever waits returns as soon as it can.
   @patience_ms 60_000
+  @most_open 8
 
   using do
     quote do
@@ -328,18 +331,52 @@ defmodule SpendingWeb.AppCase do
   change, so one that nobody looks at any more makes all that follows in the test slower.
   """
   def read_page(conn, path) do
+    few_open!()
     {:ok, view, html} = live(conn, path)
     close(view)
     html
   end
 
-  @doc "Closes a page, as a User closes its tab."
+  @doc """
+  Opens a page for one look or one thing to do there, and closes it when the next one is
+  opened like that: `conn |> once("/rules") |> element("#undo") |> render_click()`. Use
+  `live/2` for one that is to stay open while something else happens.
+  """
+  def once(conn, path) do
+    if view = Process.delete(:page_opened_once), do: close(view)
+    few_open!()
+    {:ok, view, _} = live(conn, path)
+    Process.put(:page_opened_once, view)
+    view
+  end
+
+  # So that no test gets slow that way without anybody seeing why
+  defp few_open! do
+    {:links, links} = Process.info(self(), :links)
+
+    open =
+      Enum.count(links, fn link ->
+        with true <- is_pid(link),
+             {:dictionary, about} <- Process.info(link, :dictionary),
+             do: match?({ClientProxy, _, _}, about[:"$initial_call"]),
+             else: (_ -> false)
+      end)
+
+    if open > @most_open do
+      raise "This test has #{open} pages open, which all load again after each change. " <>
+              "Open those it only looks at with once/2, or close/1 them."
+    end
+  end
+
+  @doc "Closes a page, as a User closes its tab. It may have gone by itself."
   def close(view) do
     # The test is linked to it, and goes on.
     {_, _, proxy} = view.proxy
     Process.unlink(proxy)
     GenServer.stop(view.pid, {:shutdown, :closed})
     :ok
+  catch
+    :exit, _ -> :ok
   end
 
   @doc "Waits until `fun` returns something true, for what Spending does by itself."

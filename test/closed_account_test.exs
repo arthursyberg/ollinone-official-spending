@@ -17,7 +17,7 @@ defmodule Spending.ClosedAccountTest do
   @said "The last answer had nothing about Checking."
 
   defp say(ctx, button),
-    do: ctx.conn |> open(ctx.path) |> element("button", button) |> render_click()
+    do: ctx.conn |> once(ctx.path) |> element("button", button) |> render_click()
 
   test "its User says so, and is told of it no more, and keeps its history", ctx do
     assert alerts(ctx.conn, "connection") == [@said]

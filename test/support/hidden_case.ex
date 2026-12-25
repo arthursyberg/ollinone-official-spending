@@ -38,9 +38,9 @@ defmodule SpendingWeb.HiddenCase do
 
     paths =
       for name <- ["Checking", "Savings"], into: %{} do
-        [path] = ctx.conn |> open("/") |> query("#accounts a") |> named(name)
+        [path] = ctx.conn |> once("/") |> query("#accounts a") |> named(name)
         share(ctx.conn, path, "ben")
-        ben |> open(path) |> element("button", "Count it in my totals") |> render_click()
+        ben |> once(path) |> element("button", "Count it in my totals") |> render_click()
         {name, path}
       end
 
@@ -54,7 +54,7 @@ defmodule SpendingWeb.HiddenCase do
 
   def hide(ctx, path, hidden \\ true) do
     ctx.conn
-    |> open(path)
+    |> once(path)
     |> form("#edit", edit: %{hidden: to_string(hidden)})
     |> render_submit()
   end
@@ -63,7 +63,7 @@ defmodule SpendingWeb.HiddenCase do
   def names(conn), do: for(row <- rows(conn), do: row.name) |> Enum.sort()
 
   def hidden(conn) do
-    for row <- conn |> open("/transactions") |> query("#transactions li"),
+    for row <- conn |> once("/transactions") |> query("#transactions li"),
         text(row) =~ "Hidden",
         do: row |> LazyHTML.query("a b:first-child") |> Enum.at(0) |> text()
   end

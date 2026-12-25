@@ -5,12 +5,9 @@ defmodule SpendingWeb.SyncCase do
   `app`, `simplefin`, `bank`, `account` and `conn`, which the functions here take.
   """
   use ExUnit.CaseTemplate
-  import Phoenix.ConnTest
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
   alias Spending.{StandInSimpleFIN, TestClock}
-
-  @endpoint SpendingWeb.Endpoint
 
   using do
     quote do
@@ -57,7 +54,7 @@ defmodule SpendingWeb.SyncCase do
   def settle(ctx), do: until(fn -> not (shown(ctx.conn, "/connections") =~ "Syncing") end)
 
   def sync_now(ctx) do
-    {:ok, view, _} = live(ctx.conn, "/connections")
+    view = once(ctx.conn, "/connections")
     # The event itself, as one that fell due by itself may be on its way.
     [id] =
       view
@@ -67,6 +64,7 @@ defmodule SpendingWeb.SyncCase do
       |> LazyHTML.attribute("phx-value-id")
 
     render_click(view, "sync", %{"id" => id})
+    close(view)
     settle(ctx)
   end
 
@@ -82,7 +80,7 @@ defmodule SpendingWeb.SyncCase do
   end
 
   def account_page(conn, name) do
-    {:ok, view, _} = live(conn, "/")
+    view = once(conn, "/")
 
     [path] =
       view
@@ -91,6 +89,7 @@ defmodule SpendingWeb.SyncCase do
       |> LazyHTML.from_fragment()
       |> LazyHTML.attribute("href")
 
+    close(view)
     shown(conn, path)
   end
 

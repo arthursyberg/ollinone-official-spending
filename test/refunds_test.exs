@@ -13,7 +13,7 @@ defmodule Spending.RefundsTest do
     do: view |> render() |> LazyHTML.from_document() |> LazyHTML.query(selector)
 
   defp rows(conn) do
-    for row <- conn |> open("/transactions") |> query("#transactions li") do
+    for row <- conn |> once("/transactions") |> query("#transactions li") do
       parts = for part <- LazyHTML.query(row, ".part"), do: text(part)
 
       %{
@@ -34,13 +34,13 @@ defmodule Spending.RefundsTest do
 
   # What the refund's page says that it pays back, by the amount.
   defp pays_back(conn, refund) do
-    case conn |> open(page(conn, refund)) |> query("#purchase .amount") |> Enum.to_list() do
+    case conn |> once(page(conn, refund)) |> query("#purchase .amount") |> Enum.to_list() do
       [amount] -> text(amount)
       [] -> nil
     end
   end
 
-  defp undo(conn), do: conn |> open("/transactions") |> element("#undo") |> render_click()
+  defp undo(conn), do: conn |> once("/transactions") |> element("#undo") |> render_click()
 
   defp categorize(conn, amount, category) do
     view = open(conn, page(conn, amount))
@@ -125,8 +125,8 @@ defmodule Spending.RefundsTest do
     buy(ctx, "Zorblax Store", amount: "30.00", on: day(ctx, 2))
     connect(ctx)
     [second, first] = for %{amount: "+$30.00", path: path} <- rows(ctx.conn), do: path
-    assert ctx.conn |> open(first) |> has_element?("#purchase")
-    refute ctx.conn |> open(second) |> has_element?("#purchase")
+    assert ctx.conn |> once(first) |> has_element?("#purchase")
+    refute ctx.conn |> once(second) |> has_element?("#purchase")
   end
 
   test "the link is corrected, taken away, given back to Spending, and all is undone", ctx do
@@ -226,10 +226,10 @@ defmodule Spending.RefundsTest do
     purchase = add_transaction(ctx.conn, account, description: "Lamp", amount: "9")
     fields = [description: "Lamp", amount: "9", direction: "credit"]
     refund = add_transaction(ctx.conn, account, fields)
-    linked = fn -> ctx.conn |> open(refund) |> has_element?("#purchase") end
+    linked = fn -> ctx.conn |> once(refund) |> has_element?("#purchase") end
     assert linked.()
 
-    change = &(ctx.conn |> open(purchase) |> form("#transaction", transaction: &1))
+    change = &(ctx.conn |> once(purchase) |> form("#transaction", transaction: &1))
     change.(%{direction: "credit"}) |> render_submit()
     refute linked.()
     change.(%{direction: "debit"}) |> render_submit()
@@ -238,7 +238,7 @@ defmodule Spending.RefundsTest do
     view = open(ctx.conn, refund)
     view |> form("#refund", refund: %{search: "lamp"}) |> render_change()
     view |> element("button", "It doesn't pay this back") |> render_click()
-    ctx.conn |> open(purchase) |> element("button", "Delete") |> render_click()
+    ctx.conn |> once(purchase) |> element("button", "Delete") |> render_click()
     undo(ctx.conn)
     refute linked.()
   end
@@ -259,11 +259,11 @@ defmodule Spending.RefundsTest do
       &render_click(with_target(&1, "#refunded"), "choose", %{"purchase" => Path.basename(&2)})
 
     click.(view, other)
-    refute ctx.conn |> open(refund) |> has_element?("#purchase")
+    refute ctx.conn |> once(refund) |> has_element?("#purchase")
 
     Process.flag(:trap_exit, true)
     catch_exit(click.(open(ctx.conn, refund), bens))
-    refute ctx.conn |> open(refund) |> has_element?("#purchase")
-    refute ben |> open(bens) |> has_element?("#refunds")
+    refute ctx.conn |> once(refund) |> has_element?("#purchase")
+    refute ben |> once(bens) |> has_element?("#refunds")
   end
 end

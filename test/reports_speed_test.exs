@@ -21,7 +21,7 @@ defmodule Spending.ReportsSpeedTest do
 
     for {conn, fields} <- [{ana, %{compare: "year"}}, {ben, decade}] do
       query = "?" <> URI.encode_query(Map.put(fields, :account, Enum.join(ids, "\n")))
-      page = fn -> {:ok, _, _} = live(conn, "/reports" <> query) end
+      page = fn -> read_page(conn, "/reports" <> query) end
       assert quick?(app, @most, page), "/reports#{query} is slow"
 
       for file <- ["/reports.csv", "/reports.pdf"] do
@@ -31,7 +31,7 @@ defmodule Spending.ReportsSpeedTest do
     end
 
     for conn <- [ana, ben] do
-      page = fn -> {:ok, _, _} = live(conn, "/year-in-review") end
+      page = fn -> read_page(conn, "/year-in-review") end
       assert quick?(app, @most, page), "/year-in-review is slow"
     end
 

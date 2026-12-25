@@ -6,6 +6,7 @@ defmodule SpendingWeb.ReconnectCase do
   use ExUnit.CaseTemplate
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
+  import SpendingWeb.AppCase, only: [once: 2]
   import SpendingWeb.SyncCase
   alias Spending.{StandInSimpleFIN, TestClock}
 
@@ -28,12 +29,12 @@ defmodule SpendingWeb.ReconnectCase do
 
   # Name and path of each
   def accounts(conn, path \\ "/") do
-    for card <- conn |> open(path) |> render() |> query("#accounts a"),
+    for card <- conn |> once(path) |> render() |> query("#accounts a"),
         do: {card |> LazyHTML.query(".name") |> text(), hd(LazyHTML.attribute(card, "href"))}
   end
 
   def transactions(conn) do
-    for row <- conn |> open("/transactions") |> render() |> query("#transactions li"),
+    for row <- conn |> once("/transactions") |> render() |> query("#transactions li"),
         do: {row |> LazyHTML.query("a b:first-child") |> Enum.at(0) |> text(), row_amount(row)}
   end
 
@@ -41,7 +42,7 @@ defmodule SpendingWeb.ReconnectCase do
     do: row |> LazyHTML.query(".amount") |> text() |> String.replace(["−", "$"], "")
 
   def transaction(conn, name) do
-    conn |> open("/transactions") |> element("#transactions a", name) |> render() |> href()
+    conn |> once("/transactions") |> element("#transactions a", name) |> render() |> href()
   end
 
   def href(html), do: html |> query("a") |> LazyHTML.attribute("href") |> hd()
@@ -52,12 +53,12 @@ defmodule SpendingWeb.ReconnectCase do
     path =
       view |> render() |> query("a.delete") |> LazyHTML.attribute("href") |> hd()
 
-    ctx.conn |> open(path) |> element("button", "Disconnect") |> render_click()
+    ctx.conn |> once(path) |> element("button", "Disconnect") |> render_click()
     TestClock.advance(ctx.app.clock, minute: 1)
   end
 
   def erase(ctx, path),
-    do: ctx.conn |> open(path <> "/delete") |> element("button", "Delete") |> render_click()
+    do: ctx.conn |> once(path <> "/delete") |> element("button", "Delete") |> render_click()
 
   def ago(ctx, days),
     do: ctx.app.clock |> TestClock.now() |> DateTime.to_date() |> Date.add(-days)

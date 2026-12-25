@@ -14,7 +14,7 @@ defmodule Spending.SplitsTest do
 
   # Each row's amount and parts, which must come to it.
   defp rows(conn) do
-    for row <- conn |> open("/transactions") |> query("#transactions li") do
+    for row <- conn |> once("/transactions") |> query("#transactions li") do
       parts = for part <- LazyHTML.query(row, ".part"), do: text(part)
       amount = row |> LazyHTML.query("a > .amount") |> text()
 
@@ -37,7 +37,7 @@ defmodule Spending.SplitsTest do
   defp paths(conn),
     do:
       for(
-        a <- conn |> open("/transactions") |> query("#transactions a"),
+        a <- conn |> once("/transactions") |> query("#transactions a"),
         do: a |> LazyHTML.attribute("href") |> hd()
       )
 
@@ -72,7 +72,7 @@ defmodule Spending.SplitsTest do
       else: {"#transaction", &%{"transaction" => %{"edit" => &1}}}
   end
 
-  defp undo(conn), do: conn |> open("/transactions") |> element("#undo") |> render_click()
+  defp undo(conn), do: conn |> once("/transactions") |> element("#undo") |> render_click()
 
   defp supermarket(ctx, fields \\ []) do
     id = buy(ctx, "Corner Bistro", [amount: "-80"] ++ fields)
@@ -100,9 +100,9 @@ defmodule Spending.SplitsTest do
     assert rows(ctx.conn) == [{"−$80.00", @parts}]
 
     # Saving it as it is is no change.
-    open(ctx.conn, path) |> form("#edit") |> render_submit()
+    once(ctx.conn, path) |> form("#edit") |> render_submit()
     assert rows(ctx.conn) == [{"−$80.00", @parts}]
-    refute ctx.conn |> open("/transactions") |> has_element?("#undo")
+    refute ctx.conn |> once("/transactions") |> has_element?("#undo")
   end
 
   test "the form says what is left, and refuses what doesn't fit", ctx do
@@ -146,7 +146,7 @@ defmodule Spending.SplitsTest do
     assert rows(ctx.conn) == [{"−$10.00", ["Fun $6.00", "Gifts $4.00"]}]
 
     [path] = paths(ctx.conn)
-    change = &(ctx.conn |> open(path) |> form("#transaction", transaction: &1) |> render_submit())
+    change = &(ctx.conn |> once(path) |> form("#transaction", transaction: &1) |> render_submit())
     assert change.(%{amount_text: "3"}) =~ "come to more than the whole"
     change.(%{amount_text: "12"})
     assert rows(ctx.conn) == [{"−$12.00", ["Fun $8.00", "Gifts $4.00"]}]
@@ -176,7 +176,7 @@ defmodule Spending.SplitsTest do
 
       assert paths(ctx.conn) == [path]
       # What the form shows then fits.
-      ctx.conn |> open(path) |> form("#edit", edit: %{note: "Settled"}) |> render_submit()
+      ctx.conn |> once(path) |> form("#edit", edit: %{note: "Settled"}) |> render_submit()
       assert rows(ctx.conn) == [{unquote(amount), unquote(parts)}]
       # Undoing keeps what the bank said since.
       undo(ctx.conn)
@@ -193,7 +193,7 @@ defmodule Spending.SplitsTest do
     sync_now(ctx)
 
     [path] =
-      for row <- ctx.conn |> open("/transactions") |> query("#transactions li"),
+      for row <- ctx.conn |> once("/transactions") |> query("#transactions li"),
           text(row) =~ "24.00",
           do: row |> LazyHTML.query("a") |> LazyHTML.attribute("href") |> hd()
 
@@ -201,7 +201,7 @@ defmodule Spending.SplitsTest do
     before = Enum.sort(rows(ctx.conn))
     assert {"−$24.00", ["Restaurants $20.00", "Gifts $4.00"]} in before
 
-    ctx.conn |> open(path) |> element("[phx-click=same]") |> render_click()
+    ctx.conn |> once(path) |> element("[phx-click=same]") |> render_click()
     after_it = rows(ctx.conn)
     assert length(after_it) == 2
     assert {"−$24.00", ["Restaurants $20.00", "Gifts $4.00"]} in after_it
@@ -228,7 +228,7 @@ defmodule Spending.SplitsTest do
     {_, path} = supermarket(ctx)
     view = open(ctx.conn, "/categories")
     view |> element(~s(button[aria-label="Hide Gifts"])) |> render_click()
-    ctx.conn |> open(path) |> form("#edit", edit: %{note: "Rye"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{note: "Rye"}) |> render_submit()
     assert rows(ctx.conn) == [{"−$80.00", @parts}]
   end
 end

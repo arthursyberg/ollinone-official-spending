@@ -35,7 +35,7 @@ defmodule Spending.DisconnectTest do
 
     test "is for its own User only", ctx do
       connect(ctx)
-      path = ctx.conn |> open("/connections") |> render() |> query("a.delete") |> href_of()
+      path = ctx.conn |> once("/connections") |> render() |> query("a.delete") |> href_of()
       ben = sign_in(ctx.app, "ben")
       assert_raise Spending.Access.NotFound, fn -> live(ben, path) end
     end
@@ -65,13 +65,13 @@ defmodule Spending.DisconnectTest do
       # The newer one is listed last.
       path =
         ctx.conn
-        |> open("/connections")
+        |> once("/connections")
         |> render()
         |> query("a.delete")
         |> LazyHTML.attribute("href")
         |> List.last()
 
-      ctx.conn |> open(path) |> element("button", "Disconnect") |> render_click()
+      ctx.conn |> once(path) |> element("button", "Disconnect") |> render_click()
       buy(ctx, "Bakery", amount: "-7")
       sync_after(ctx, hour: 6)
       assert_same(ctx, accounts, [{"Bakery", "7.00"} | before])

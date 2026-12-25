@@ -37,7 +37,7 @@ defmodule SpendingWeb.BudgetCase do
 
   @doc "Changes the Budget at that path: all its Accounts and limits."
   def change_budget(conn, path, accounts, limits, fields \\ []),
-    do: conn |> open(path) |> fill_budget(accounts, limits, fields) |> sent()
+    do: conn |> once(path) |> fill_budget(accounts, limits, fields) |> sent()
 
   defp sent(result), do: {:error, {:live_redirect, %{to: "/budgets"}}} = result
 
@@ -60,7 +60,7 @@ defmodule SpendingWeb.BudgetCase do
 
   def share_budget(conn, path, username) do
     conn
-    |> open(path <> "/share")
+    |> once(path <> "/share")
     |> form("#share", share: %{username: username})
     |> render_submit()
   end
@@ -68,7 +68,7 @@ defmodule SpendingWeb.BudgetCase do
   @doc "The panel of the Budget with that name."
   def budget(conn, name \\ "Home") do
     conn
-    |> open("/budgets")
+    |> once("/budgets")
     |> query(".budget")
     |> Enum.find(&(text(LazyHTML.query(&1, "h2")) == name))
   end

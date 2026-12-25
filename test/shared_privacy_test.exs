@@ -14,8 +14,8 @@ defmodule Spending.SharedPrivacyTest do
 
   defp text(html), do: html |> LazyHTML.text() |> String.split() |> Enum.join(" ")
 
-  defp account(conn, name), do: conn |> open("/") |> href("#accounts a", name)
-  defp transaction(conn, name), do: conn |> open("/transactions") |> href("#transactions a", name)
+  defp account(conn, name), do: conn |> once("/") |> href("#accounts a", name)
+  defp transaction(conn, name), do: conn |> once("/transactions") |> href("#transactions a", name)
 
   defp href(view, selector, name) do
     view
@@ -27,7 +27,7 @@ defmodule Spending.SharedPrivacyTest do
   end
 
   defp row(conn, name),
-    do: conn |> open("/transactions") |> element("#transactions li", name) |> render()
+    do: conn |> once("/transactions") |> element("#transactions li", name) |> render()
 
   defp ago(ctx, days),
     do: ctx.app.clock |> TestClock.now() |> DateTime.to_date() |> Date.add(-days)
@@ -41,7 +41,7 @@ defmodule Spending.SharedPrivacyTest do
     path = account(ctx.conn, "Card")
 
     choices = %{chosen_name: "Plastic", chosen_kind: "card", group: "For Ben's party"}
-    ctx.conn |> open(path <> "/edit") |> form("#account", account: choices) |> render_submit()
+    ctx.conn |> once(path <> "/edit") |> form("#account", account: choices) |> render_submit()
 
     ring = transaction(ctx.conn, "Ring Shop")
     view = open(ctx.conn, ring)
@@ -65,7 +65,7 @@ defmodule Spending.SharedPrivacyTest do
 
     for page <- ["/", "/transactions", "/review", "/connections", "/rules", path, ring, unsure] do
       # Without its tokens, which may have any letters in them
-      html = ctx.ben |> open(page) |> render() |> String.replace(~r/ data-phx-\S+="[^"]*"/, "")
+      html = ctx.ben |> once(page) |> render() |> String.replace(~r/ data-phx-\S+="[^"]*"/, "")
 
       for secret <- [
             "For Ben",
@@ -81,7 +81,7 @@ defmodule Spending.SharedPrivacyTest do
     end
 
     assert shown(ctx.ben, "/review") =~ "There is nothing to review."
-    refute ctx.ben |> open(path) |> render() =~ ~s(href="/connections")
+    refute ctx.ben |> once(path) |> render() =~ ~s(href="/connections")
   end
 
   test "a refund says nothing of a purchase that isn't shared", ctx do
@@ -112,13 +112,13 @@ defmodule Spending.SharedPrivacyTest do
         do: refute(shown(ctx.ben, page) =~ word, "#{page}: #{word}")
 
     # It still has a Category, and once.
-    assert ctx.ben |> open(joint) |> query("#transactions .category") |> Enum.count() == 1
+    assert ctx.ben |> once(joint) |> query("#transactions .category") |> Enum.count() == 1
     refute has_element?(open(ctx.ben, refund), "#purchase")
 
     share(ctx.conn, secret, "ben")
     assert shown(ctx.ben, refund) =~ "Zorblax"
     assert row(ctx.ben, "Money back") =~ "Gifts"
-    assert ctx.ben |> open(purchase) |> render() =~ "Paid back by:"
+    assert ctx.ben |> once(purchase) |> render() =~ "Paid back by:"
   end
 
   test "a Transfer says nothing of the other Account until that is shared too", ctx do
@@ -127,7 +127,7 @@ defmodule Spending.SharedPrivacyTest do
     into = [description: "Arrived", amount: "9", direction: "credit"]
     add_transaction(ctx.conn, secret, into)
     assert row(ctx.conn, "Sent") =~ "Moved"
-    moved = &(&1 |> open(joint) |> query("[data-total=out-moved] .amount") |> text())
+    moved = &(&1 |> once(joint) |> query("[data-total=out-moved] .amount") |> text())
 
     share(ctx.conn, joint, "ben")
     refute row(ctx.ben, "Sent") =~ "Moved"
@@ -139,7 +139,7 @@ defmodule Spending.SharedPrivacyTest do
     assert shown(ctx.ben, out) =~ "Arrived"
     # In his totals it moved only once the other Account counts there too.
     assert moved.(ctx.ben) == "$0.00"
-    ctx.ben |> open(secret) |> element("button", "Count it in my totals") |> render_click()
+    ctx.ben |> once(secret) |> element("button", "Count it in my totals") |> render_click()
     assert moved.(ctx.ben) == "$9.00"
   end
 
@@ -155,18 +155,18 @@ defmodule Spending.SharedPrivacyTest do
     add_transaction(ctx.conn, joint, description: "Zorblax", amount: "3", category: "Travel")
     add_transaction(ctx.ben, bens, description: "Zorblax", amount: "3", direction: "credit")
 
-    [hers, his] = for conn <- [ctx.conn, ctx.ben], do: conn |> open("/transactions") |> render()
+    [hers, his] = for conn <- [ctx.conn, ctx.ben], do: conn |> once("/transactions") |> render()
     refute hers =~ "Ruled"
     refute his =~ "Moved"
-    bens = ctx.ben |> open(bens) |> query("#transactions") |> text()
+    bens = ctx.ben |> once(bens) |> query("#transactions") |> text()
     refute bens =~ "Travel"
     # What she changed isn't his to undo.
-    ctx.conn |> open("/transactions") |> element("button", "Select all shown") |> render_click()
+    ctx.conn |> once("/transactions") |> element("button", "Select all shown") |> render_click()
     view = open(ctx.conn, "/transactions")
     view |> element("button", "Select all shown") |> render_click()
     view |> form("#bulk", bulk: %{add_tags: "hers"}) |> render_submit()
     assert has_element?(open(ctx.conn, "/transactions"), "#undo")
-    his = ctx.ben |> open("/transactions") |> query("#undo") |> text()
+    his = ctx.ben |> once("/transactions") |> query("#undo") |> text()
     assert his == "Undo adding Zorblax"
   end
 
@@ -179,7 +179,7 @@ defmodule Spending.SharedPrivacyTest do
     view = open(ctx.conn, "/connections")
 
     ctx.conn
-    |> open(href(view, "a.delete", ""))
+    |> once(href(view, "a.delete", ""))
     |> element("button", "Disconnect")
     |> render_click()
 
@@ -188,13 +188,13 @@ defmodule Spending.SharedPrivacyTest do
     ctx = %{ctx | account: StandInSimpleFIN.renew_ids(ctx.simplefin, ctx.account, [])}
     connect(ctx)
 
-    new = ctx.conn |> open("/review") |> href("#accounts a", "Checking")
+    new = ctx.conn |> once("/review") |> href("#accounts a", "Checking")
     refute new == earlier
     assert_raise Spending.Access.NotFound, fn -> live(ctx.ben, new) end
     share(ctx.conn, new, "cem")
     page = open(cem, new)
     refute render(page) =~ "This may be an Account"
-    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
 
     assert_redirect(page, new)
     assert_raise Spending.Access.NotFound, fn -> live(cem, new) end

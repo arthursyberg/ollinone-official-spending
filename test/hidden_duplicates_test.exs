@@ -10,7 +10,7 @@ defmodule Spending.HiddenDuplicatesTest do
     ring = hold(ctx, "ZQX RING SHOP", "-90")
     connect(ctx)
     ben = sign_in(ctx.app, "ben")
-    [joint] = ctx.conn |> open("/") |> query("#accounts a") |> LazyHTML.attribute("href")
+    [joint] = ctx.conn |> once("/") |> query("#accounts a") |> LazyHTML.attribute("href")
     share(ctx.conn, joint, "ben")
     path = page(ctx.conn, "ZQX Ring Shop")
     hide(ctx, path)
@@ -24,7 +24,7 @@ defmodule Spending.HiddenDuplicatesTest do
   end
 
   defp hide(ctx, path) do
-    ctx.conn |> open(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
   end
 
   defp assert_still_hidden(ctx) do
@@ -45,8 +45,8 @@ defmodule Spending.HiddenDuplicatesTest do
       assert_still_hidden(ctx)
       say(ctx, :same)
       assert_still_hidden(ctx)
-      assert ctx.conn |> open("/transactions") |> render() |> count("hidden-mark") == 2
-      ctx.conn |> open("/transactions") |> element("#undo") |> render_click()
+      assert ctx.conn |> once("/transactions") |> render() |> count("hidden-mark") == 2
+      ctx.conn |> once("/transactions") |> element("#undo") |> render_click()
       assert_still_hidden(ctx)
       say(ctx, :separate)
       assert_still_hidden(ctx)
@@ -68,7 +68,7 @@ defmodule Spending.HiddenDuplicatesTest do
   end
 
   test "hiding one of a possible duplicate hides what it may be", ctx do
-    ctx.conn |> open(ctx.path) |> form("#edit", edit: %{hidden: "false"}) |> render_submit()
+    ctx.conn |> once(ctx.path) |> form("#edit", edit: %{hidden: "false"}) |> render_submit()
     remove(ctx, ctx.ring)
     for amount <- ["-90", "-99"], do: buy(ctx, "ZQX RING SHOP", amount: amount)
     unsure(ctx, [2])

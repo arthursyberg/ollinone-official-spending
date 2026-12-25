@@ -34,7 +34,7 @@ defmodule Spending.AccountKindsTest do
   end
 
   defp cards(conn) do
-    {:ok, view, _} = live(conn, "/")
+    view = once(conn, "/")
 
     view
     |> render()
@@ -46,10 +46,8 @@ defmodule Spending.AccountKindsTest do
   defp card(conn, name), do: Enum.find(cards(conn), &String.starts_with?(&1, name))
 
   defp open(conn, name) do
-    {:ok, view, _} = live(conn, "/")
-
     {:ok, view, _} =
-      view |> element("#accounts a", name) |> render_click() |> follow_redirect(conn)
+      conn |> once("/") |> element("#accounts a", name) |> render_click() |> follow_redirect(conn)
 
     view
   end

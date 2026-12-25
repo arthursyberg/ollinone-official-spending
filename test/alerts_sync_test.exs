@@ -83,12 +83,12 @@ defmodule Spending.AlertsSyncTest do
     dismiss_about(ctx.conn, new)
     assert length(alerts(ctx.conn, "low")) == 1
 
-    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
     assert cards(ctx.conn) == [earlier]
     assert alerts(ctx.conn, "low") == []
   end
 
-  defp cards(conn), do: conn |> open("/") |> query("#accounts a") |> LazyHTML.attribute("href")
+  defp cards(conn), do: conn |> once("/") |> query("#accounts a") |> LazyHTML.attribute("href")
 
   test "and when two purchases turn out to be one", ctx do
     held = hold(ctx, "Grand Hotel", "-800")

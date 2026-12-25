@@ -2,7 +2,7 @@ defmodule Spending.GoalsTest do
   @moduledoc "Saving toward an amount: what counts, what is still to set aside, and that no money counts twice."
   use SpendingWeb.ReconnectCase, async: true
 
-  defp all(conn, selector), do: conn |> open("/goals") |> render() |> query(selector)
+  defp all(conn, selector), do: conn |> once("/goals") |> render() |> query(selector)
 
   # What is there of what is wanted, by the Goal's name
   defp goals(conn) do
@@ -32,7 +32,7 @@ defmodule Spending.GoalsTest do
   end
 
   defp add_goal(conn, accounts, fields \\ []) do
-    result = conn |> open("/goals/new") |> fill(fields, accounts) |> render_submit()
+    result = conn |> once("/goals/new") |> fill(fields, accounts) |> render_submit()
     assert {:error, {:live_redirect, %{to: "/goals"}}} = result
   end
 
@@ -81,7 +81,7 @@ defmodule Spending.GoalsTest do
                {"Car", "$200.00 of $5,000.00"}
              ]
 
-      ctx.conn |> open("/goals") |> element("[aria-label='Move Car up']") |> render_click()
+      ctx.conn |> once("/goals") |> element("[aria-label='Move Car up']") |> render_click()
 
       assert goals(ctx.conn) == [
                {"Car", "$1,200.00 of $5,000.00"},
@@ -133,7 +133,7 @@ defmodule Spending.GoalsTest do
       put_in_account(ctx.conn, savings, "100", "2026-06-09")
 
       ctx.conn
-      |> open("/settings")
+      |> once("/settings")
       |> form("#settings", settings: %{month_start: "10"})
       |> render_submit()
 

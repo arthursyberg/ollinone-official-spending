@@ -3,8 +3,7 @@ defmodule Spending.YearInReviewTest do
   use SpendingWeb.ReportsCase, async: true
 
   defp year(conn, year \\ nil) do
-    {:ok, view, _} = live(conn, "/year-in-review" <> if(year, do: "?year=#{year}", else: ""))
-    view
+    once(conn, "/year-in-review" <> if(year, do: "?year=#{year}", else: ""))
   end
 
   defp highlights(view) do

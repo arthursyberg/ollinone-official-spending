@@ -18,7 +18,7 @@ defmodule Spending.HiddenAccountsTest do
   end
 
   defp hide(ctx, path) do
-    ctx.conn |> open(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
+    ctx.conn |> once(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
   end
 
   test "that is recognised", ctx do
@@ -50,7 +50,7 @@ defmodule Spending.HiddenAccountsTest do
     end
 
     defp copies(conn) do
-      for link <- conn |> open("/transactions") |> render() |> query("#transactions a"),
+      for link <- conn |> once("/transactions") |> render() |> query("#transactions a"),
           text(link) =~ "Ring Shop",
           do: link |> LazyHTML.attribute("href") |> hd()
     end
@@ -62,7 +62,7 @@ defmodule Spending.HiddenAccountsTest do
       assert_no_trace(ctx.ben, @words)
       assert length(copies(ctx.conn)) == 2
 
-      ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
       assert_no_trace(ctx.ben, @words)
       assert length(copies(ctx.conn)) == 1
       sync_now(ctx)
@@ -77,7 +77,7 @@ defmodule Spending.HiddenAccountsTest do
       hide(ctx, hd(copies(ctx.conn)))
       assert_told(open, @words)
       assert_no_trace(ctx.ben, @words)
-      ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
       assert_no_trace(ctx.ben, @words)
       assert length(transactions(ctx.ben)) == 5
     end

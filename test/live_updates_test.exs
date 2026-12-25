@@ -82,7 +82,7 @@ defmodule Spending.LiveUpdatesTest do
     for view <- [own, bens], do: shows(view, "Photo")
     assert render(own) =~ "Half typed"
 
-    ctx.conn |> open(path) |> element("#receipts li button") |> render_click()
+    ctx.conn |> once(path) |> element("#receipts li button") |> render_click()
     for view <- [own, bens], do: until(fn -> not has_element?(view, "#receipts li") end)
     assert render(own) =~ "Half typed"
   end
@@ -105,7 +105,7 @@ defmodule Spending.LiveUpdatesTest do
     cem = sign_in(ctx.app, "cem")
     share(ctx.conn, own, "cem")
     stop_sharing(ctx.conn, own)
-    assert render(open(cem, "/transactions")) =~ "Connect your banks"
+    assert render(once(cem, "/transactions")) =~ "Connect your banks"
     assert_untold(open)
   end
 
@@ -118,7 +118,7 @@ defmodule Spending.LiveUpdatesTest do
 
     changes = [
       fn ->
-        ctx.conn |> open(path) |> form("#edit", edit: %{name: "Novels"}) |> render_submit()
+        ctx.conn |> once(path) |> form("#edit", edit: %{name: "Novels"}) |> render_submit()
       end,
       fn -> attach(ctx.conn, path, png()) end,
       fn -> hide(ctx, path) end,
@@ -138,7 +138,7 @@ defmodule Spending.LiveUpdatesTest do
       open = watch(ctx.ben, ["/transactions"])
 
       ctx.conn
-      |> open(ring)
+      |> once(ring)
       |> form("#edit", edit: %{note: "#{make_ref() |> inspect}"})
       |> render_submit()
 
@@ -169,7 +169,7 @@ defmodule Spending.LiveUpdatesTest do
     lunch = add_transaction(ctx.conn, cash, description: "Lunch", amount: "3")
     shows(view, "Lunch")
     view |> element("#bulk") |> render_change(%{ids: [id(lunch), id(path)]})
-    ctx.conn |> open(lunch) |> element("button", "Delete") |> render_click()
+    ctx.conn |> once(lunch) |> element("button", "Delete") |> render_click()
     until(fn -> not has_element?(view, "#row-#{id(lunch)}") end)
     assert render(view) =~ "Change 1 Transaction"
   end

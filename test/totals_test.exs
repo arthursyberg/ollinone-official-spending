@@ -51,7 +51,7 @@ defmodule Spending.TotalsTest do
   defp month_start(conn, day),
     do:
       conn
-      |> open("/settings")
+      |> once("/settings")
       |> form("#settings", settings: %{month_start: day})
       |> render_submit()
 
@@ -111,8 +111,8 @@ defmodule Spending.TotalsTest do
     ben = sign_in(ctx.app, "ben")
     add(ben, add_account(ben), "+280", "2026-06-10")
 
-    assert [%{"out-moved" => "$0.00", "out-rest" => "$280.00"}] = totals(open(ctx.conn, "/"))
-    assert [%{"in-moved" => "$0.00", "in-rest" => "$280.00"}] = totals(open(ben, "/"))
+    assert [%{"out-moved" => "$0.00", "out-rest" => "$280.00"}] = totals(once(ctx.conn, "/"))
+    assert [%{"in-moved" => "$0.00", "in-rest" => "$280.00"}] = totals(once(ben, "/"))
   end
 
   test "currencies are never added together", ctx do
@@ -135,7 +135,7 @@ defmodule Spending.TotalsTest do
   test "every digit counts", ctx do
     account = add_account(ctx.conn, currency: "KWD")
     for amount <- ~w(999999999999.999 0.001), do: add(ctx.conn, account, amount, "2026-06-10")
-    assert [%{"out" => "KWD\u00A01,000,000,000,000.000"}] = totals(open(ctx.conn, "/"))
+    assert [%{"out" => "KWD\u00A01,000,000,000,000.000"}] = totals(once(ctx.conn, "/"))
   end
 
   test "the month starts on the day the User chose, and any month can be looked at", ctx do
@@ -213,7 +213,7 @@ defmodule Spending.TotalsTest do
     add(ctx.conn, account, "3", "2026-06-10")
 
     for path <- ["/?month=x", "/?month=-99999-01-01", "/?month[]=1"],
-        do: assert([%{"out" => "$3.00"}] = totals(open(ctx.conn, path)))
+        do: assert([%{"out" => "$3.00"}] = totals(once(ctx.conn, path)))
 
     for path <- [
           "/transactions?from=x&to=2026-06-01",
@@ -240,7 +240,7 @@ defmodule Spending.TotalsTest do
     add(ctx.conn, account, "9", "2026-06-10", description: "Present")
     ben = sign_in(ctx.app, "ben")
     add_account(ben)
-    assert totals(open(ben, "/")) == []
+    assert totals(once(ben, "/")) == []
 
     path =
       "/transactions?from=2026-06-01&to=2026-06-30&currency=USD&account=#{Path.basename(account)}"

@@ -4,12 +4,12 @@ defmodule Spending.ForecastTryTest do
 
   test "the same data gives the same forecast, also after a restart", ctx do
     ctx = household(ctx)
-    before = points(open(ctx.conn, "/forecast"))
-    assert points(open(ctx.conn, "/forecast")) == before
+    before = points(once(ctx.conn, "/forecast"))
+    assert points(once(ctx.conn, "/forecast")) == before
 
     stop_spending(ctx.app)
     app = start_spending(database: ctx.app.database, hub: ctx.app.hub)
-    assert points(open(sign_in(app, "ana"), "/forecast")) == before
+    assert points(once(sign_in(app, "ana"), "/forecast")) == before
   end
 
   test "a one-off cost, or money coming in, is tried without saving it", ctx do
@@ -36,7 +36,7 @@ defmodule Spending.ForecastTryTest do
     assert %{"Jun 16, 2026" => ["$125.00", "$100.00"]} = points(view)
 
     # Nobody else's page has it, nor this one when it is opened again
-    assert %{"Jun 15, 2027" => ["$100.00"]} = points(open(ctx.conn, path(ctx)))
+    assert %{"Jun 15, 2027" => ["$100.00"]} = points(once(ctx.conn, path(ctx)))
     refute shown(ctx.conn, "/transactions") =~ "25.00"
     assert alerts(ctx.conn, "below") == []
 

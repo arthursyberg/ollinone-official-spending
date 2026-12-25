@@ -52,7 +52,7 @@ defmodule SpendingWeb.FullLifeCase do
     for path <- paths, do: share(ctx.conn, path, "ben")
 
     for path <- paths,
-        do: ctx.ben |> open(path) |> element("button", "Count it in my totals") |> render_click()
+        do: ctx.ben |> once(path) |> element("button", "Count it in my totals") |> render_click()
 
     %{paths: paths}
   end
@@ -79,12 +79,12 @@ defmodule SpendingWeb.FullLifeCase do
 
     card = account(dora, "Zqxbank")
     choices = %{chosen_name: "Card", group: "Zqxgroup"}
-    dora |> open(card <> "/edit") |> form("#account", account: choices) |> render_submit()
+    dora |> once(card <> "/edit") |> form("#account", account: choices) |> render_submit()
     old = account(dora, "Zqxold")
-    dora |> open(old <> "/delete") |> element("button", "Delete") |> render_click()
+    dora |> once(old <> "/delete") |> element("button", "Delete") |> render_click()
 
     add_category(dora, name: "Climbing")
-    dora |> open("/categories") |> render_click("hide", %{"id" => category_id(dora, "Travel")})
+    dora |> once("/categories") |> render_click("hide", %{"id" => category_id(dora, "Travel")})
 
     joint = add_account(dora, name: "Joint", starting_balance: "600")
     private = add_account(dora, name: "Zqxprivate", starting_balance: "10")
@@ -99,14 +99,14 @@ defmodule SpendingWeb.FullLifeCase do
     for day <- ~w(2026-04-11 2026-05-11 2026-06-11),
         do: add.(joint, description: "Gym", amount: "15", date: day, category: "Health")
 
-    bill = dora |> open("/bills") |> query("#bills li a") |> LazyHTML.attribute("href") |> hd()
-    dora |> open(bill) |> form("#recurring", recurring: %{name: "Zqxbill"}) |> render_submit()
+    bill = dora |> once("/bills") |> query("#bills li a") |> LazyHTML.attribute("href") |> hd()
+    dora |> once(bill) |> form("#recurring", recurring: %{name: "Zqxbill"}) |> render_submit()
 
     goal = %{name: "Zqxgoal", amount_text: "10", account_ids: [Path.basename(joint)]}
-    dora |> open("/goals/new") |> form("#goal", goal: goal) |> render_submit()
+    dora |> once("/goals/new") |> form("#goal", goal: goal) |> render_submit()
 
     home = %{name: "Zqxhome", amount_text: "5", date: "2026-06-01"}
-    dora |> open("/possessions/new") |> form("#possession", possession: home) |> render_submit()
+    dora |> once("/possessions/new") |> form("#possession", possession: home) |> render_submit()
 
     search = open(dora, "/transactions?text=zqx&account=#{Path.basename(joint)}")
     search |> form("#save-filter", saved: %{name: "Zqxfilter"}) |> render_submit()
@@ -121,27 +121,27 @@ defmodule SpendingWeb.FullLifeCase do
 
     corner = page(dora, "Zqxbank Corner")
     fields = %{name: "Corner", note: "With Ben", tags_text: "food"}
-    dora |> open(corner) |> form("#edit", edit: fields) |> render_submit()
+    dora |> once(corner) |> form("#edit", edit: fields) |> render_submit()
     attach(dora, corner, png())
     attach(dora, corner, png("zqx"))
     take_away(dora, corner)
 
     ring = add.(joint, description: "Zqxring", amount: "90", date: "2026-06-12")
     fields = %{edit: %{hidden: "true", note: "Zqxsecret"}}
-    dora |> open(ring) |> form("#transaction", transaction: fields) |> render_submit()
+    dora |> once(ring) |> form("#transaction", transaction: fields) |> render_submit()
 
     duplicates = for row <- rows(dora), row.name =~ "Duplicate", do: row.path
     ExUnit.Assertions.assert(length(duplicates) == 3)
 
     for path <- duplicates,
-        do: dora |> open(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
+        do: dora |> once(path) |> form("#edit", edit: %{hidden: "true"}) |> render_submit()
 
     [joint, card]
   end
 
   defp account(conn, name) do
     conn
-    |> open("/")
+    |> once("/")
     |> query("#accounts a")
     |> Enum.find(&(text(&1) =~ name))
     |> LazyHTML.attribute("href")

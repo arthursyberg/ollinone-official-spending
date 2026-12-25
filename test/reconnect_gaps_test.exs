@@ -62,7 +62,7 @@ defmodule Spending.ReconnectGapsTest do
       ctx = renew(ctx)
       connect(ctx)
       [{_, new}] = accounts(ctx.conn, "/review")
-      ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
 
       for _ <- 1..2 do
         page = shown(ctx.conn, path)
@@ -107,7 +107,7 @@ defmodule Spending.ReconnectGapsTest do
       connect(ctx)
       [{_, new}] = accounts(ctx.conn, "/review")
       for _ <- 1..4, do: sync_after(ctx, day: 30)
-      ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+      ctx.conn |> once(new) |> element("button", "It's the same") |> render_click()
       refute shown(ctx.conn, path) =~ "may lack"
     end
   end

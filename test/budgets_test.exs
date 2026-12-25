@@ -54,7 +54,7 @@ defmodule Spending.BudgetsTest do
 
     both = %{"Eating out" => "100", "Eating out › Coffee" => "20"}
 
-    assert conn |> open(path) |> fill_budget([card], both) =~
+    assert conn |> once(path) |> fill_budget([card], both) =~
              "The Category it is in has an amount already"
 
     assert map_size(limits(conn)) == 2
@@ -84,7 +84,7 @@ defmodule Spending.BudgetsTest do
     assert has_element?(page, "option[selected]", "Those of the Budget")
 
     # A search that was saved from it still opens once the Budget is gone.
-    conn |> open(path) |> element("button", "Delete") |> render_click()
+    conn |> once(path) |> element("button", "Delete") |> render_click()
     assert rows(conn, behind) == []
   end
 
@@ -115,7 +115,7 @@ defmodule Spending.BudgetsTest do
     euros = add_account(conn, name: "Euros", currency: "EUR")
 
     conn
-    |> open("/settings")
+    |> once("/settings")
     |> form("#settings", settings: %{month_start: "10"})
     |> render_submit()
 
@@ -183,16 +183,16 @@ defmodule Spending.BudgetsTest do
         ],
         do: assert(fill_budget(view, accounts, limits, [name: "Home"] ++ fields) =~ error)
 
-    assert open(conn, "/budgets") |> query(".budget") |> Enum.count() == 0
+    assert once(conn, "/budgets") |> query(".budget") |> Enum.count() == 0
   end
 
   test "one is deleted, and so is an Account it covers", %{conn: conn} do
     card = add_account(conn, name: "Card")
     path = add_budget(conn, [card], %{"Gifts" => "50"})
     spend(conn, card, "20", "Gifts")
-    conn |> open(card <> "/delete") |> element("button", "Delete") |> render_click()
+    conn |> once(card <> "/delete") |> element("button", "Delete") |> render_click()
     assert limits(conn)["Gifts"] == "$50.00 left, $0.00 of $50.00 spent"
-    conn |> open(path) |> element("button", "Delete") |> render_click()
+    conn |> once(path) |> element("button", "Delete") |> render_click()
     assert shown(conn, "/budgets") =~ "You have no Budgets yet."
   end
 
