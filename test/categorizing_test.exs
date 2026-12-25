@@ -162,9 +162,11 @@ defmodule Spending.CategorizingTest do
     add(ctx, ctx.ana, account, "Starbucks")
     assert [{_, "Travel"} | _] = rows(ctx.ana, account)
 
+    choose(ctx, first, "Fun")
     ctx.ana |> open(account) |> element("#undo") |> render_click()
     add(ctx, ctx.ana, account, "Starbucks")
-    assert [{_, "Gifts"}, {_, "Travel"}, {_, "Gifts"}, {_, "Coffee"}] = rows(ctx.ana, account)
+    assert [{_, "Travel"}, {_, "Travel"}, {_, "Gifts"}, {_, "Travel"}] = rows(ctx.ana, account)
+    choose(ctx, first, "Let Spending choose: Coffee")
 
     # Leaving it to Spending again unlearns it as well.
     choose(ctx, second, "Let Spending choose: Coffee")
@@ -223,16 +225,15 @@ defmodule Spending.CategorizingTest do
 
     choose(ctx, page_of(ctx.ana, "Zorblax"), "Travel")
     assert rows(ctx.ana, "/review") == [{"Quuxly", "Other?"}]
+    view |> element("#undo") |> render_click()
+    assert {"Zorblax", "Other?"} in rows_of(view)
+    choose(ctx, page_of(ctx.ana, "Zorblax"), "Travel")
 
     # Both were learned from.
     account = add_account(ctx.ana)
     add(ctx, ctx.ana, account, "Corner Market")
     add(ctx, ctx.ana, account, "Zorblax")
     assert rows(ctx.ana, account) == [{"Zorblax", "Travel"}, {"Corner Market", "Groceries"}]
-
-    view = open(ctx.ana, "/review")
-    view |> element("#undo") |> render_click()
-    assert {"Zorblax", "Other?"} in rows_of(view)
   end
 
   test "To Review lists unsure Accounts, and says when there is nothing", ctx do

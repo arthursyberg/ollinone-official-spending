@@ -170,7 +170,7 @@ defmodule Spending.LiveUpdatesTest do
     shows(view, "Lunch")
     view |> element("#bulk") |> render_change(%{ids: [id(lunch), id(path)]})
     ctx.conn |> open(lunch) |> element("button", "Delete") |> render_click()
-    until(fn -> not (render(view) =~ "Lunch") end)
+    until(fn -> not has_element?(view, "#row-#{id(lunch)}") end)
     assert render(view) =~ "Change 1 Transaction"
   end
 

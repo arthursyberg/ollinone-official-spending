@@ -12,7 +12,9 @@ defmodule SpendingWeb.Recurring do
   def cadence(:weekly), do: gettext("Every week")
   def cadence(:biweekly), do: gettext("Every two weeks")
   def cadence(:monthly), do: gettext("Every month")
+  def cadence(:two_monthly), do: gettext("Every two months")
   def cadence(:quarterly), do: gettext("Every three months")
+  def cadence(:half_yearly), do: gettext("Every six months")
   def cadence(:yearly), do: gettext("Every year")
 
   @doc "Where one is shown, by its newest Transaction."

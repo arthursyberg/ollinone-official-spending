@@ -6,11 +6,8 @@ defmodule Spending.Accounts do
   alias Spending.{
     Access,
     Account,
-    Categorizing,
     Clock,
     Edits,
-    Hiding,
-    Receipts,
     Repo,
     Totals,
     Transaction,
@@ -241,23 +238,15 @@ defmodule Spending.Accounts do
       account = by_hand!(Access.account!(user, transaction.account_id, :change))
       now = Clock.now()
 
-      Hiding.telling(user.id, now, fn ->
+      Edits.add(user, now, fn ->
         %{transaction | account: account, inserted_at: now}
         |> Transaction.manual_changeset(params)
         |> Repo.insert()
-        |> tap(fn _ -> Categorizing.run(user.id) end)
       end)
     end
   end
 
-  def delete_transaction!(user, id),
-    do:
-      user
-      |> transaction_by_hand!(id)
-      |> Repo.delete!(allow_stale: true)
-      # Without it, another may be the only one that fits.
-      |> tap(fn _ -> Categorizing.run(user.id) end)
-      |> tap(fn _ -> Receipts.clean_up() end)
+  def delete_transaction!(user, id), do: Edits.delete(user, transaction_by_hand!(user, id).id)
 
   # What a bank sent stays as it is.
   defp by_hand!(account),

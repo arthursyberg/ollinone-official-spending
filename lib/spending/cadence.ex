@@ -1,7 +1,7 @@
 defmodule Spending.Cadence do
   @moduledoc "How often a Recurring Transaction comes, and on which days."
 
-  @type t :: :weekly | :biweekly | :monthly | :quarterly | :yearly
+  @type t :: :weekly | :biweekly | :monthly | :two_monthly | :quarterly | :half_yearly | :yearly
 
   # `step` from one to the next, about how many `days` that is, and how many a `year`.
   # Each may be `off` that many days from when it should come. `least` is how many it
@@ -10,7 +10,9 @@ defmodule Spending.Cadence do
     weekly: %{step: [day: 7], days: 7, year: 52, off: 1, late: 2, least: 4},
     biweekly: %{step: [day: 14], days: 14, year: 26, off: 2, late: 3, least: 3},
     monthly: %{step: [month: 1], days: 30, year: 12, off: 4, late: 5, least: 3},
+    two_monthly: %{step: [month: 2], days: 61, year: 6, off: 6, late: 6, least: 3},
     quarterly: %{step: [month: 3], days: 91, year: 4, off: 7, late: 7, least: 3},
+    half_yearly: %{step: [month: 6], days: 182, year: 2, off: 8, late: 9, least: 3},
     yearly: %{step: [month: 12], days: 365, year: 1, off: 10, late: 10, least: 2}
   ]
   @names Keyword.keys(@cadences)

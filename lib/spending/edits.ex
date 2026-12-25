@@ -6,7 +6,8 @@ defmodule Spending.Edits do
   Everything that changes a Transaction for a User goes through `record/3`, which
   keeps how each one was in `Spending.LastChange`. A new kind of change needs
   only its place in `state/3` and `restore/1`, and one that points at a Category
-  also in `move_category/2`.
+  also in `move_category/2`. One that is added or deleted by hand goes through `add/2` and
+  `delete/2`: a deleted one is dropped, and really goes once that can't be undone.
   """
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset, except: [change: 1, change: 2]
@@ -18,6 +19,7 @@ defmodule Spending.Edits do
     Account,
     Categorizing,
     Category,
+    Clock,
     Duplicates,
     Find,
     Hiding,
@@ -247,11 +249,7 @@ defmodule Spending.Edits do
               before != now[id],
               do: %{user_id: user.id, transaction_id: id, before: changed(before, now[id])}
 
-        if changed != [] do
-          forget(user)
-          for rows <- Enum.chunk_every(changed, @chunk), do: Repo.insert_all(LastChange, rows)
-          Receipts.forget_removed(user)
-        end
+        if changed != [], do: keep(user, changed)
 
         Categorizing.forget(
           user.id,
@@ -262,6 +260,43 @@ defmodule Spending.Edits do
       end
     end
     |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
+  end
+
+  @doc "Runs `insert`, which adds one Transaction of the User's at that time, as their last change."
+  def add(user, at, insert) do
+    fn ->
+      one_at_a_time(user)
+
+      with {:ok, transaction} <- insert.() do
+        keep(user, [
+          %{user_id: user.id, transaction_id: transaction.id, before: %{added: true}}
+        ])
+
+        {:ok, transaction}
+      end
+    end
+    |> then(&Hiding.telling(user.id, at, fn -> finish(user, Repo.transact(&1)) end))
+  end
+
+  @doc "Deletes one of the User's, as their last change."
+  def delete(user, id) do
+    fn ->
+      one_at_a_time(user)
+      query = from t in Transaction, where: t.id == ^id and is_nil(t.dropped_at)
+      {count, _} = Repo.update_all(query, set: [dropped_at: Clock.now()])
+
+      if count == 1,
+        do: keep(user, [%{user_id: user.id, transaction_id: id, before: %{deleted: true}}])
+
+      {:ok, count}
+    end
+    |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
+  end
+
+  defp keep(user, changed) do
+    forget(user)
+    for rows <- Enum.chunk_every(changed, @chunk), do: Repo.insert_all(LastChange, rows)
+    Receipts.forget_removed(user)
   end
 
   defp finish(user, result) do
@@ -306,20 +341,33 @@ defmodule Spending.Edits do
     }
   end
 
-  @doc "What `undo/1` would take back: how many Transactions, and the name of one. Nil if nothing."
+  @doc """
+  What `undo/1` would take back: how many Transactions, the name of one, and whether it was
+  `:added`, `:deleted` or `:changed`. Nil if nothing.
+  """
   def last(user) do
     query = last_changed(user)
 
     # A sync may take it away between the two.
     if one = query |> limit(1) |> Repo.one() do
       count = query |> exclude(:preload) |> Repo.aggregate(:count)
-      %{count: max(count, 1), name: Transaction.name(one)}
+      %{count: max(count, 1), name: Transaction.name(one), what: what(user, one)}
+    end
+  end
+
+  defp what(user, %{id: id}) do
+    query = from l in LastChange, where: l.user_id == ^user.id and l.transaction_id == ^id
+
+    case Repo.one(select(query, [l], l.before)) do
+      %{"added" => true} -> :added
+      %{"deleted" => true} -> :deleted
+      _ -> :changed
     end
   end
 
   defp last_changed(user) do
     user
-    |> Access.transactions(:change)
+    |> Access.transactions(:undo)
     |> join(:inner, [transaction: t], l in LastChange,
       on: l.transaction_id == t.id and l.user_id == ^user.id
     )
@@ -333,7 +381,13 @@ defmodule Spending.Edits do
       # deleted has then given its place to another, so they are read again.
       user |> before() |> categories() |> keep_categories()
       before = before(user)
-      restore(before)
+      {whole, edited} = Enum.split_with(before, fn {_, b} -> b["added"] || b["deleted"] end)
+      restore(Map.new(edited))
+      for {id, %{"added" => true}} <- whole, do: Repo.delete_all(one(id))
+
+      for {id, %{"deleted" => true}} <- whole,
+          do: Repo.update_all(one(id), set: [dropped_at: nil])
+
       Categorizing.forget(user.id, Enum.map(hidden(before), &elem(&1, 0)))
       forget(user)
       Receipts.forget_removed(user)
@@ -342,6 +396,8 @@ defmodule Spending.Edits do
     |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
     |> then(fn {:ok, count} -> count end)
   end
+
+  defp one(id), do: from(t in Transaction, where: t.id == ^id)
 
   defp hidden(before),
     do: for({id, %{"edit" => %{"hidden" => hidden}}} <- before, do: {id, hidden})
@@ -434,7 +490,20 @@ defmodule Spending.Edits do
     for rows <- Enum.chunk_every(rows, @chunk), do: Repo.insert_all(Split, rows)
   end
 
-  defp forget(user), do: Repo.delete_all(from l in LastChange, where: l.user_id == ^user.id)
+  defp forget(user) do
+    last = from l in LastChange, where: l.user_id == ^user.id
+
+    deleted =
+      from l in last,
+        where: fragment("? \\? 'deleted'", l.before),
+        select: l.transaction_id
+
+    Repo.delete_all(
+      from t in Transaction, where: t.id in subquery(deleted) and not is_nil(t.dropped_at)
+    )
+
+    Repo.delete_all(last)
+  end
 
   # Two changes by one User, in two windows, come one after the other.
   defp one_at_a_time(user),

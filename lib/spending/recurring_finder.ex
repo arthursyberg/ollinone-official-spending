@@ -6,7 +6,8 @@ defmodule Spending.RecurringFinder do
   A run is a line of them, each about one week, month or the like after the one before.
   It counts only if there are few others in between, or a coffee every day would be a
   weekly bill. First all are looked at together, whatever their amounts, so that a bill
-  may rise. If nothing repeats, then those of exactly one amount, and then those of about
+  may rise, or vary with the weather: what comes there on the day it should is that bill,
+  whatever it came to. If nothing repeats, then those of exactly one amount, and then those of about
   one, as a shop may sell a subscription and other things.
   """
   alias Spending.Cadence
@@ -28,12 +29,10 @@ defmodule Spending.RecurringFinder do
   def runs(rows) do
     rows = newest_first(rows)
 
-    strict = &strict/2
-
-    case take(rows, &all/2) do
+    case take(rows, :all) do
       {[], _} ->
-        {runs, rest} = rows |> by_amount() |> each(&take(&1, strict))
-        {more, _} = rest |> by_near_amount() |> each(&take(&1, strict))
+        {runs, rest} = rows |> by_amount() |> each(&take(&1, :strict))
+        {more, _} = rest |> by_near_amount() |> each(&take(&1, :strict))
         runs ++ more
 
       {runs, _} ->
@@ -62,31 +61,43 @@ defmodule Spending.RecurringFinder do
 
       runs ->
         ids = for run <- runs, row <- run.rows, into: MapSet.new(), do: row.id
-        take(Enum.reject(rows, &(&1.id in ids)), &strict/2, found ++ runs)
+        take(Enum.reject(rows, &(&1.id in ids)), :strict, found ++ runs)
     end
   end
 
-  defp all(_, _), do: true
-
   # Two purchases a year apart are chance, unless they cost the same.
-  defp strict(:yearly, [%{amount: amount} | rows]),
+  defp allowed?(:strict, :yearly, [%{amount: amount} | rows]),
     do: Enum.all?(rows, &Decimal.equal?(&1.amount, amount))
 
-  defp strict(_, _), do: true
+  defp allowed?(_, _, _), do: true
 
   defp best(rows, allowed) do
     one =
       for cadence <- Cadence.all(),
           # The newest may be something else.
           start <- 0..2,
-          run = run(Enum.drop(rows, start), cadence),
+          {newer, older} = Enum.split(rows, start),
+          run = run(older, cadence),
           run != nil,
           covers?([run], rows),
-          allowed.(cadence, run.rows),
-          do: [run]
+          allowed?(allowed, cadence, run.rows),
+          do: [if(allowed == :all, do: with_due(run, newer), else: run)]
 
     (one ++ twice_a_month(rows))
     |> Enum.max_by(&score/1, fn -> nil end)
+  end
+
+  # Those that came when it was due next, though not for about as much
+  defp with_due(run, newer) do
+    newer
+    |> Enum.reverse()
+    |> Enum.reduce(run, fn row, %{rows: [last | _]} = run ->
+      due = Cadence.nth(run.cadence, last.date, 1)
+
+      if abs(Date.diff(row.date, due)) <= Cadence.off(run.cadence),
+        do: %{run | rows: [row | run.rows]},
+        else: run
+    end)
   end
 
   # Such as a paycheck on the 15th and the last

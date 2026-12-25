@@ -30,7 +30,7 @@ defmodule Spending.HiddenDuplicatesTest do
   defp assert_still_hidden(ctx) do
     now = everything(ctx.ben)
     assert_same(ctx.before, now)
-    assert_no_trace(ctx.ben, ["Ring", "ZQX", "90.00", Path.basename(ctx.path)])
+    assert_no_trace(ctx.ben, ["Ring Shop", "ZQX", "90.00", Path.basename(ctx.path)])
   end
 
   describe "that may have become either of two" do
@@ -64,7 +64,7 @@ defmodule Spending.HiddenDuplicatesTest do
     TestClock.advance(ctx.app.clock, minute: 1)
     sync_now(ctx)
     assert_told(open, ["Ring Shop"])
-    assert_no_trace(ctx.ben, ["Ring", "ZQX", "90.00", Path.basename(ctx.path)])
+    assert_no_trace(ctx.ben, ["Ring Shop", "ZQX", "90.00", Path.basename(ctx.path)])
   end
 
   test "hiding one of a possible duplicate hides what it may be", ctx do

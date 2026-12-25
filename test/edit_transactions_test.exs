@@ -354,7 +354,8 @@ defmodule Spending.EditTransactionsTest do
     bens = add_transaction(ben, account, description: "Violin")
 
     view = open(ben, "/transactions")
-    refute has_element?(view, "#undo")
+    # Only what is his own
+    assert view |> element("#undo") |> render() =~ "Undo adding Violin"
     refute render(view) =~ "secret"
     assert_error_sent(404, fn -> get(ben, path) end)
 

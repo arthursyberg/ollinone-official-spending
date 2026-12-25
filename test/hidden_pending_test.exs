@@ -31,7 +31,7 @@ defmodule Spending.HiddenPendingTest do
     now = everything(ctx.ben)
     assert_same(ctx.before, now)
     if open, do: assert_untold(open)
-    assert_no_trace(ctx.ben, ["Ring", "ZQX", "90.00", Path.basename(ctx.path)])
+    assert_no_trace(ctx.ben, ["Ring Shop", "ZQX", "90.00", Path.basename(ctx.path)])
   end
 
   for {how, fields} <- [

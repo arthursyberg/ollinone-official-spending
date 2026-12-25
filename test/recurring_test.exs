@@ -41,6 +41,25 @@ defmodule Spending.RecurringTest do
     assert shown(ctx.conn, "/bills") =~ "$2,637.88 a year"
   end
 
+  test "so do those every two and six months", ctx do
+    repeat(ctx, "Water", ["90"], ~w(2026-02-10 2026-04-09 2026-06-08))
+    repeat(ctx, "Car Insurance", ~w(410 410 432), ~w(2025-06-03 2025-12-02 2026-06-03))
+
+    assert %{yearly: "$540.00", next: "Aug 9, 2026", every: "Every two months"} =
+             bill(ctx.conn, "Water")
+
+    assert %{yearly: "$864.00", next: "Dec 3, 2026", every: "Every six months"} =
+             bill(ctx.conn, "Car Insurance")
+  end
+
+  test "one that varies has come, whatever it came to", ctx do
+    days = ~w(2026-02-12 2026-03-12 2026-04-14 2026-05-11 2026-06-12)
+    repeat(ctx, "City Power", ~w(130 98 98 98 74), days)
+    assert %{next: "Jul 12, 2026", amount: "−$74.00"} = bill(ctx.conn, "City Power")
+    TestClock.advance(ctx.app.clock, day: 7)
+    refute shown(ctx.conn, "/bills") =~ "hasn't come"
+  end
+
   test "amounts and days may vary a little", ctx do
     repeat(ctx, "City Power", ~w(80 95 86 92), ~w(2026-03-12 2026-04-14 2026-05-11 2026-06-12))
     assert %{amount: "−$91.00", every: "Every month"} = bill(ctx.conn, "City Power")

@@ -66,6 +66,9 @@ defmodule Spending.Access do
 
   @type purpose :: :see | :change
 
+  # Those they may change, and those they deleted in a Manual Account
+  @type to_undo :: :undo
+
   @doc "The Accounts a User can see, with `shared_by` and `counted`, or those they may change: their own."
   @spec accounts(User.t(), purpose) :: Ecto.Query.t()
   def accounts(user, purpose \\ :see)
@@ -107,9 +110,9 @@ defmodule Spending.Access do
   end
 
   @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund` and `:transfer` if the User sees both sides, `:hiding` if it is kept from everyone else, and the unanswered `:may_have_become` and `:may_have_been`."
-  @spec transactions(User.t(), purpose) :: Ecto.Query.t()
-  def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
-    from [transaction: t, account: a] in only(seen(user), user, purpose),
+  @spec transactions(User.t(), purpose | to_undo) :: Ecto.Query.t()
+  def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change, :undo] do
+    from [transaction: t, account: a] in only(user, purpose),
       left_join: e in assoc(t, :edit),
       as: :edit,
       left_join: c in assoc(e, :category),
@@ -122,16 +125,27 @@ defmodule Spending.Access do
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end
 
-  defp only(query, _user, :see), do: query
-  defp only(query, user, :change), do: where(query, [account: a], a.user_id == ^user.id)
+  defp only(user, :see), do: seen(user)
+  defp only(user, :change), do: user |> seen() |> where([account: a], a.user_id == ^user.id)
 
-  # Those a User can see, with nothing else about them.
-  defp seen(user) do
+  # A bank's that is dropped only comes back if the bank says so.
+  defp only(user, :undo) do
+    from [transaction: t, account: a] in with_dropped(user),
+      where: a.user_id == ^user.id,
+      where: is_nil(t.dropped_at) or is_nil(a.source_id)
+  end
+
+  defp with_dropped(user) do
     from t in Transaction,
       as: :transaction,
       join: a in subquery(accounts(user)),
       as: :account,
-      on: a.id == t.account_id,
+      on: a.id == t.account_id
+  end
+
+  # Those a User can see, with nothing else about them.
+  defp seen(user) do
+    from [transaction: t, account: a] in with_dropped(user),
       where: is_nil(t.dropped_at),
       where:
         a.user_id == ^user.id or

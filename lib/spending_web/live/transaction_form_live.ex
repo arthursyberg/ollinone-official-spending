@@ -401,7 +401,11 @@ defmodule SpendingWeb.TransactionFormLive do
               :if={@transaction.id}
               class="delete"
               phx-click="delete"
-              data-confirm={gettext("Delete this Transaction? This can't be undone.")}
+              data-confirm={
+                gettext(
+                  "Delete this Transaction? You can undo it on the Transactions page, until you change something else."
+                )
+              }
             >
               {gettext("Delete")}
             </.button>

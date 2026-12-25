@@ -123,6 +123,13 @@ defmodule SpendingWeb.TransactionsComponent do
     end
   end
 
+  defp undo(%{what: :added, name: name}), do: gettext("Undo adding %{name}", name: name)
+  defp undo(%{what: :deleted, name: name}), do: gettext("Undo deleting %{name}", name: name)
+  defp undo(%{count: 1, name: name}), do: gettext("Undo the change to %{name}", name: name)
+
+  defp undo(%{count: count}),
+    do: gettext("Undo the change to %{count} Transactions", count: count)
+
   defp list(socket, limit, ids \\ nil) do
     %{current_user: user, account: account, selection: selection} = socket.assigns
     opts = [account: account, selection: selection, ids: ids && MapSet.to_list(ids)]
@@ -150,11 +157,7 @@ defmodule SpendingWeb.TransactionsComponent do
           phx-click="undo"
           phx-target={@myself}
         >
-          <%= if @last.count == 1 do %>
-            {gettext("Undo the change to %{name}", name: @last.name)}
-          <% else %>
-            {gettext("Undo the change to %{count} Transactions", count: @last.count)}
-          <% end %>
+          {undo(@last)}
         </.button>
         <p role="status">{@said}</p>
       </div>

@@ -34,8 +34,9 @@ defmodule Spending.ReceiptFilesTest do
 
     {:ok, view, _} = live(ctx.conn, ctx.path)
     view |> element("button.delete") |> render_click()
-    refute png("a") in files(ctx.app)
+    # Until then, it can be undone.
     attach(ctx.conn, other, png("d"))
+    refute png("a") in files(ctx.app)
     delete_account(ctx)
     assert files(ctx.app) == [png("c")]
     assert contents(ctx.conn, elsewhere) == [png("c")]

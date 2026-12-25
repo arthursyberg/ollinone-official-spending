@@ -212,7 +212,7 @@ msgstr ""
 #: lib/spending/account.ex:229
 #: lib/spending/budget.ex:58
 #: lib/spending/categories.ex:153
-#: lib/spending/edits.ex:136
+#: lib/spending/edits.ex:138
 #: lib/spending/goal.ex:59
 #: lib/spending/one_off.ex:35
 #: lib/spending/possession.ex:29
@@ -253,14 +253,9 @@ msgstr ""
 #: lib/spending_web/live/goal_form_live.ex:124
 #: lib/spending_web/live/possession_live.ex:110
 #: lib/spending_web/live/rules_live.ex:114
-#: lib/spending_web/live/transaction_form_live.ex:406
+#: lib/spending_web/live/transaction_form_live.ex:410
 #, elixir-autogen, elixir-format
 msgid "Delete"
-msgstr ""
-
-#: lib/spending_web/live/transaction_form_live.ex:404
-#, elixir-autogen, elixir-format
-msgid "Delete this Transaction? This can't be undone."
 msgstr ""
 
 #: lib/spending/account.ex:175
@@ -506,7 +501,7 @@ msgstr ""
 #: lib/spending_web/live/rule_form_live.ex:137
 #: lib/spending_web/live/transaction_form_live.ex:321
 #: lib/spending_web/live/transaction_form_live.ex:385
-#: lib/spending_web/live/transactions_component.ex:180
+#: lib/spending_web/live/transactions_component.ex:183
 #: lib/spending_web/live/transactions_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Category"
@@ -1348,7 +1343,7 @@ msgid_plural "%{count} Transactions changed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/transactions_component.ex:194
+#: lib/spending_web/live/transactions_component.ex:197
 #, elixir-autogen, elixir-format
 msgid "Add tags, with commas between"
 msgstr ""
@@ -1359,31 +1354,31 @@ msgid "All %{count} with the same name"
 msgstr ""
 
 #: lib/spending_web/live/rule_form_live.ex:138
-#: lib/spending_web/live/transactions_component.ex:182
+#: lib/spending_web/live/transactions_component.ex:185
 #, elixir-autogen, elixir-format
 msgid "As it is"
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:171
+#: lib/spending_web/live/transactions_component.ex:174
 #, elixir-autogen, elixir-format
 msgid "Change 1 Transaction"
 msgid_plural "Change %{count} Transactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/transactions_component.ex:203
+#: lib/spending_web/live/transactions_component.ex:206
 #, elixir-autogen, elixir-format
 msgid "Change them"
 msgstr ""
 
-#: lib/spending/edits.ex:124
+#: lib/spending/edits.ex:126
 #: lib/spending/rule.ex:143
 #, elixir-autogen, elixir-format
 msgid "Choose what to change"
 msgstr ""
 
 #: lib/spending_web/live/rule_form_live.ex:148
-#: lib/spending_web/live/transactions_component.ex:188
+#: lib/spending_web/live/transactions_component.ex:191
 #, elixir-autogen, elixir-format
 msgid "New name"
 msgstr ""
@@ -1404,12 +1399,12 @@ msgstr ""
 msgid "Select %{name}"
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:143
+#: lib/spending_web/live/transactions_component.ex:150
 #, elixir-autogen, elixir-format
 msgid "Select all shown"
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:216
+#: lib/spending_web/live/transactions_component.ex:219
 #, elixir-autogen, elixir-format
 msgid "Select none"
 msgstr ""
@@ -1420,7 +1415,7 @@ msgstr ""
 msgid "Tags, with commas between"
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:199
+#: lib/spending_web/live/transactions_component.ex:202
 #, elixir-autogen, elixir-format
 msgid "Take tags away"
 msgstr ""
@@ -1435,12 +1430,12 @@ msgstr ""
 msgid "This can't be changed."
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:156
+#: lib/spending_web/live/transactions_component.ex:131
 #, elixir-autogen, elixir-format
 msgid "Undo the change to %{count} Transactions"
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:154
+#: lib/spending_web/live/transactions_component.ex:128
 #, elixir-autogen, elixir-format
 msgid "Undo the change to %{name}"
 msgstr ""
@@ -1469,7 +1464,7 @@ msgstr[1] ""
 
 #: lib/spending_web/live/refund_component.ex:95
 #: lib/spending_web/live/transaction_form_live.ex:138
-#: lib/spending_web/live/transactions_component.ex:183
+#: lib/spending_web/live/transactions_component.ex:186
 #: lib/spending_web/live/transfer_component.ex:90
 #, elixir-autogen, elixir-format
 msgid "Let Spending choose"
@@ -1485,7 +1480,7 @@ msgstr ""
 msgid "Spending isn't sure of this Category. Choose one, and it learns from that."
 msgstr ""
 
-#: lib/spending_web/live/transactions_component.ex:214
+#: lib/spending_web/live/transactions_component.ex:217
 #, elixir-autogen, elixir-format
 msgid "Their Categories are right"
 msgstr ""
@@ -2845,7 +2840,7 @@ msgstr ""
 msgid "Calendar"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:134
+#: lib/spending_web/components/recurring.ex:136
 #, elixir-autogen, elixir-format
 msgid "Came:"
 msgstr ""
@@ -2871,7 +2866,7 @@ msgstr ""
 msgid "Every month"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:15
+#: lib/spending_web/components/recurring.ex:16
 #, elixir-autogen, elixir-format
 msgid "Every three months"
 msgstr ""
@@ -2886,7 +2881,7 @@ msgstr ""
 msgid "Every week"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:16
+#: lib/spending_web/components/recurring.ex:18
 #, elixir-autogen, elixir-format
 msgid "Every year"
 msgstr ""
@@ -2911,12 +2906,12 @@ msgstr ""
 msgid "How often it comes"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:170
+#: lib/spending_web/components/recurring.ex:172
 #, elixir-autogen, elixir-format
 msgid "It was expected on %{day}, but hasn't come."
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:200
+#: lib/spending_web/components/recurring.ex:202
 #, elixir-autogen, elixir-format
 msgid "New"
 msgstr ""
@@ -2947,7 +2942,7 @@ msgid "Still expected up to %{day}:"
 msgstr ""
 
 #: lib/spending_web/components/month_circle.ex:265
-#: lib/spending_web/components/recurring.ex:126
+#: lib/spending_web/components/recurring.ex:128
 #, elixir-autogen, elixir-format
 msgid "Today"
 msgstr ""
@@ -2957,7 +2952,7 @@ msgstr ""
 msgid "Undo my corrections"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:173
+#: lib/spending_web/components/recurring.ex:175
 #, elixir-autogen, elixir-format
 msgid "Went up from %{from} to %{to} on %{day}."
 msgstr ""
@@ -2972,7 +2967,7 @@ msgstr ""
 msgid "You said that this isn't recurring."
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:209
+#: lib/spending_web/components/recurring.ex:211
 #: lib/spending_web/live/recurring_live.ex:139
 #: lib/spending_web/live/recurring_one_live.ex:82
 #, elixir-autogen, elixir-format
@@ -2994,7 +2989,7 @@ msgstr ""
 msgid "in your own totals"
 msgstr ""
 
-#: lib/spending_web/components/recurring.ex:194
+#: lib/spending_web/components/recurring.ex:196
 #: lib/spending_web/live/recurring_one_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "next on %{day}"
@@ -4735,4 +4730,29 @@ msgstr ""
 #: lib/spending_web/live/forecast_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "With %{amount} coming in on %{day}"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:405
+#, elixir-autogen, elixir-format
+msgid "Delete this Transaction? You can undo it on the Transactions page, until you change something else."
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:17
+#, elixir-autogen, elixir-format
+msgid "Every six months"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:15
+#, elixir-autogen, elixir-format
+msgid "Every two months"
+msgstr ""
+
+#: lib/spending_web/live/transactions_component.ex:126
+#, elixir-autogen, elixir-format
+msgid "Undo adding %{name}"
+msgstr ""
+
+#: lib/spending_web/live/transactions_component.ex:127
+#, elixir-autogen, elixir-format
+msgid "Undo deleting %{name}"
 msgstr ""
