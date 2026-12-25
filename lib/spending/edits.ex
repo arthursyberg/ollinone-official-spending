@@ -15,6 +15,7 @@ defmodule Spending.Edits do
   alias Spending.{
     Access,
     Account,
+    Categorizing,
     Category,
     LastChange,
     Repo,
@@ -23,7 +24,7 @@ defmodule Spending.Edits do
     User
   }
 
-  @edited [:category_id, :merchant, :note, :tags]
+  @edited [:category_id, :category_at, :merchant, :note, :tags]
   # What a User types for one in a Manual Account
   @typed [:date, :amount, :description]
   # PostgreSQL takes 65,535 values at a time.
@@ -75,7 +76,7 @@ defmodule Spending.Edits do
 
   @doc """
   A changeset for what a User can change about many at once. What is left empty
-  stays as it is; the `category_id` `"none"` takes the Category away.
+  stays as it is; the `category_id` `"none"` takes the User's choice away.
   """
   def change_many(params \\ %{}) do
     {%{}, @many}
@@ -113,13 +114,40 @@ defmodule Spending.Edits do
   defp put_category(_transactions, nil), do: :ok
 
   defp put_category(transactions, "none"),
-    do: put(transactions, :category_id, fn _ -> nil end)
+    do: choose(transactions, fn _ -> nil end)
 
   defp put_category(transactions, id) do
     with {:ok, id} <- Ecto.UUID.cast(id),
          [_] <- keep_categories([id]),
-         do: put(transactions, :category_id, fn _ -> id end),
+         do: choose(transactions, fn _ -> id end),
          else: (_ -> :error)
+  end
+
+  # One that has it already was chosen when it was.
+  defp choose(transactions, fun) do
+    transactions
+    |> Enum.map(&{&1, fun.(&1)})
+    |> Enum.reject(fn {%{edit: edit}, id} -> id == (edit && edit.category_id) end)
+    |> Enum.map(fn {%{id: transaction_id}, id} ->
+      %{
+        transaction_id: transaction_id,
+        category_id: id,
+        category_at: TransactionEdit.category_at(id)
+      }
+    end)
+    |> write_edits([:category_id, :category_at])
+  end
+
+  @doc "The User says that the guessed Categories of these are right. Returns how many were To Review."
+  def confirm(user, ids) do
+    record(user, ids, fn transactions ->
+      unsure = Enum.filter(transactions, &(:category in Transaction.to_review(&1)))
+      # One that is being deleted gives its place to another, which they didn't see.
+      there = unsure |> Enum.map(& &1.guessed_category_id) |> Enum.uniq() |> keep_categories()
+      unsure = Enum.filter(unsure, &(&1.guessed_category_id in there))
+      choose(unsure, & &1.guessed_category_id)
+      {:ok, length(unsure)}
+    end)
   end
 
   defp put_tags(transactions, changes) do
@@ -173,7 +201,7 @@ defmodule Spending.Edits do
   the last change.
   """
   def record(user, ids, change) do
-    Repo.transact(fn ->
+    fn ->
       one_at_a_time(user)
       transactions = Access.transactions!(user, ids, :change)
 
@@ -193,7 +221,9 @@ defmodule Spending.Edits do
 
         {:ok, result}
       end
-    end)
+    end
+    |> Repo.transact()
+    |> tap(fn _ -> Categorizing.run(user.id) end)
   end
 
   # All that a User can change about one. What a bank says isn't in it.
@@ -236,6 +266,8 @@ defmodule Spending.Edits do
         forget(user)
         {:ok, map_size(before)}
       end)
+
+    Categorizing.run(user.id)
 
     count
   end

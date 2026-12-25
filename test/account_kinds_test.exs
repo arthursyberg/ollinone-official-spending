@@ -166,10 +166,10 @@ defmodule Spending.AccountKindsTest do
 
     view = connect_partly(ctx)
     page = open(conn, "Visa")
-    assert render(page) =~ "To Review"
+    assert has_element?(page, "main .to-review")
     page |> element("button", "I don't owe it") |> render_click()
     assert page |> element("#balance") |> render() |> text() == "$100.00 in credit"
-    refute render(page) =~ "To Review"
+    refute has_element?(page, "main .to-review")
 
     late_purchase(ctx, account, "-5")
     go_on(ctx, view)
@@ -212,7 +212,7 @@ defmodule Spending.AccountKindsTest do
     assert overview |> element("#accounts section", "Groceries") |> render() =~ "Household"
     refute overview |> element("#accounts section", "Everyday 2") |> render() =~ "Household"
     {:ok, _, html} = live(conn, "/transactions")
-    assert text(html) =~ ", Groceries −$5.00"
+    assert text(html) =~ ", Groceries To ReviewOther −$5.00"
   end
 
   test "saving an unsure guess as it is takes the mark away", ctx do

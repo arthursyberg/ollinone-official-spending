@@ -76,9 +76,9 @@ defmodule Spending.ConnectSimpleFINTest do
     assert accounts =~ "Euros €7.50"
 
     assert shown(conn, "/transactions") =~
-             "Coffee Jun 15, 2026, Checking −$4.00 " <>
-               "Corner Market Jun 12, 2026, Checking −$30.25 " <>
-               "Paycheck Mar 7, 2026, Checking +$2,000.00"
+             "Coffee Jun 15, 2026, Checking To Review Coffee −$4.00 " <>
+               "Corner Market Jun 12, 2026, Checking To Review Groceries −$30.25 " <>
+               "Paycheck Mar 7, 2026, Checking Paycheck +$2,000.00"
 
     assert StandInSimpleFIN.misuse(simplefin) == []
     assert length(StandInSimpleFIN.requests(simplefin, :claim)) == 1
@@ -440,7 +440,9 @@ defmodule Spending.ConnectSimpleFINTest do
     catch_exit(render_submit(view, "save", %{"transaction" => changed}))
     {:ok, view, _} = live(conn, transaction)
     catch_exit(render_click(view, "delete"))
-    assert shown(conn, "/transactions") =~ "Rent Jun 14, 2026, Checking −$500.00"
+
+    assert shown(conn, "/transactions") =~
+             "Rent Jun 14, 2026, Checking To Review Rent or mortgage −$500.00"
 
     account = list |> element("#accounts a") |> render() |> href()
     {:ok, view, html} = live(conn, account)

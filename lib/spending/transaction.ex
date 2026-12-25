@@ -5,12 +5,14 @@ defmodule Spending.Transaction do
 
   These fields are what the Account's source says: for a Manual Account, what
   its User typed. What a User decides about it, such as its Category, is in its
-  `edit` (`Spending.TransactionEdit`), so that a sync can't overwrite it.
+  `edit` (`Spending.TransactionEdit`), so that a sync can't overwrite it. What
+  Spending guesses (`Spending.Categorizing`) is in fields of its own: show
+  `category/1`, never those.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Account, Money, TransactionEdit}
+  alias Spending.{Account, Category, Money, TransactionEdit}
 
   @type t :: %__MODULE__{}
 
@@ -28,6 +30,10 @@ defmodule Spending.Transaction do
     field :pending, :boolean, default: false
     field :posted_at, :utc_datetime_usec
     field :transacted_at, :utc_datetime_usec
+    # The Category that is guessed, whether that is unsure, and the name it is from
+    belongs_to :guessed_category, Category
+    field :category_unsure, :boolean, default: false
+    field :guessed_from, :string
     # The amount as a form has it
     field :direction, Ecto.Enum, values: [:debit, :credit], virtual: true, default: :debit
     field :amount_text, :string, virtual: true
@@ -42,6 +48,18 @@ defmodule Spending.Transaction do
 
   @doc "What it is called when its User hasn't renamed it."
   def default_name(transaction), do: transaction.merchant || transaction.description
+
+  @doc "Its Category: the one its User chose, or else the guessed one."
+  def category(%__MODULE__{edit: %TransactionEdit{category: %Category{} = chosen}}), do: chosen
+  def category(%__MODULE__{} = transaction), do: transaction.guessed_category
+
+  @doc "What the App guessed and isn't sure of, which marks it To Review: `:category`."
+  @spec to_review(t) :: [:category]
+  def to_review(%__MODULE__{edit: edit} = transaction) do
+    if transaction.category_unsure and (edit == nil or edit.category_id == nil),
+      do: [:category],
+      else: []
+  end
 
   @doc "What a User types for one in a Manual Account, whose `account` is loaded."
   def manual_changeset(transaction, params) do

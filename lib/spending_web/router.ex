@@ -37,6 +37,7 @@ defmodule SpendingWeb.Router do
     live_session :signed_in, on_mount: {SpendingWeb.Auth, :signed_in} do
       live "/", OverviewLive
       live "/transactions", TransactionsLive
+      live "/review", ReviewLive
       live "/transactions/:id", TransactionFormLive, :edit
       live "/connections", ConnectionsLive
       live "/accounts/new", AccountFormLive

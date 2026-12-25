@@ -1,11 +1,11 @@
 defmodule SpendingWeb.TransactionsComponent do
   @moduledoc """
-  A User's Transactions, or those in one `account`, to open, to change many at
+  A User's Transactions, those in one `account` or those `to_review`, to open, to change many at
   once, and to undo the last change. `none` says that there are none. The page is sent `:transactions_changed`
   after either, for what else it shows. It loads again whenever the page draws it anew.
   """
   use SpendingWeb, :live_component
-  alias Spending.{Accounts, Categories, Edits}
+  alias Spending.{Accounts, Categories, Edits, Transaction}
 
   @step 100
 
@@ -13,7 +13,7 @@ defmodule SpendingWeb.TransactionsComponent do
   def mount(socket) do
     {:ok,
      socket
-     |> assign(account: nil, limit: @step, selected: MapSet.new(), said: nil)
+     |> assign(account: nil, to_review: false, limit: @step, selected: MapSet.new(), said: nil)
      |> put_form(Edits.change_many())}
   end
 
@@ -49,6 +49,13 @@ defmodule SpendingWeb.TransactionsComponent do
     end
   end
 
+  def handle_event("confirm", _params, socket) do
+    %{current_user: user, selected: selected} = socket.assigns
+    {:ok, count} = Edits.confirm(user, MapSet.to_list(selected))
+    said = ngettext("1 Category kept.", "%{count} Categories kept.", count)
+    {:noreply, socket |> select([]) |> assign(said: said) |> changed()}
+  end
+
   def handle_event("undo", _params, socket) do
     count = Edits.undo(socket.assigns.current_user)
     said = if count > 0, do: gettext("Undone."), else: gettext("There is nothing to undo.")
@@ -79,8 +86,11 @@ defmodule SpendingWeb.TransactionsComponent do
   end
 
   defp load(socket) do
-    %{current_user: user, account: account, limit: limit} = socket.assigns
-    {transactions, more} = Accounts.list_transactions(user, limit, account: account)
+    %{current_user: user, account: account, to_review: to_review, limit: limit} = socket.assigns
+
+    {transactions, more} =
+      Accounts.list_transactions(user, limit, account: account, to_review: to_review)
+
     assign(socket, transactions: transactions, more: more, last: Edits.last(user))
   end
 
@@ -126,7 +136,10 @@ defmodule SpendingWeb.TransactionsComponent do
             field={@form[:category_id]}
             type="select"
             label={gettext("Category")}
-            options={[{gettext("As it is"), ""}, {gettext("None"), "none"} | @categories]}
+            options={[
+              {gettext("As it is"), ""},
+              {gettext("Let Spending choose"), "none"} | @categories
+            ]}
           />
           <.input
             field={@form[:name]}
@@ -146,6 +159,15 @@ defmodule SpendingWeb.TransactionsComponent do
           />
           <div class="actions">
             <.button type="submit">{gettext("Change them")}</.button>
+            <.button
+              :if={
+                Enum.any?(@transactions, &(&1.id in @selected and Transaction.to_review(&1) != []))
+              }
+              phx-click="confirm"
+              phx-target={@myself}
+            >
+              {gettext("Their Categories are right")}
+            </.button>
             <.button phx-click="select_none" phx-target={@myself}>{gettext("Select none")}</.button>
           </div>
         </fieldset>

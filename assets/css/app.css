@@ -581,6 +581,10 @@ main {
   border: 2.5px solid var(--ink);
 }
 
+.bulk .actions {
+  grid-column: 1 / -1;
+}
+
 .bulk legend {
   padding: 0 8px;
   font-weight: 700;

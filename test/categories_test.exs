@@ -152,7 +152,8 @@ defmodule Spending.CategoriesTest do
     {:ok, view, _} = live(ana, transaction)
     view |> form("#transaction", transaction: %{edit: %{category_id: ""}}) |> render_submit()
     {:ok, view, _} = live(ana, account)
-    assert texts(render(view), "#transactions .category") == []
+    # It is Spending's to choose again.
+    assert texts(render(view), "#transactions .category") == ["Other"]
   end
 
   test "deleting one moves everyone's Transactions where its User says", ctx do

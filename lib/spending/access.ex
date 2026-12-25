@@ -36,7 +36,7 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, and `:edit` with its `:category`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from t in Transaction,
@@ -48,7 +48,8 @@ defmodule Spending.Access do
       as: :edit,
       left_join: c in assoc(e, :category),
       as: :category,
-      preload: [account: a, edit: {e, category: c}]
+      left_join: g in assoc(t, :guessed_category),
+      preload: [account: a, guessed_category: g, edit: {e, category: c}]
   end
 
   @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."

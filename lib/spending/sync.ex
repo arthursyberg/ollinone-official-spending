@@ -20,6 +20,7 @@ defmodule Spending.Sync do
   alias Spending.{
     Account,
     AccountGuess,
+    Categorizing,
     Clock,
     Connection,
     Connections,
@@ -75,6 +76,7 @@ defmodule Spending.Sync do
       case SimpleFIN.accounts(key, from, to) do
         {:ok, answer} ->
           Enum.each(answer.accounts, &save(connection, &1))
+          Categorizing.run(connection.user_id)
           errors = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
           errors = Enum.uniq(connection.errors ++ errors)
           connection = remember(connection, history_from: from, problem: nil, errors: errors)
