@@ -178,7 +178,11 @@ defmodule SpendingWeb.ConnectionsLive do
             <span><b>{Account.name(account)}</b></span>
             <span><SyncStatus.updated account={account} user={@user} /></span>
           </.link>
-          <SyncStatus.gaps account={account} user={@user} />
+          <SyncStatus.gaps
+            :if={!SyncStatus.still_coming?(@connection)}
+            account={account}
+            user={@user}
+          />
         </li>
       </ul>
       <div class="actions">

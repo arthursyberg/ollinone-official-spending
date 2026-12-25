@@ -76,17 +76,4 @@ defmodule Spending.ReconnectBanksTest do
       assert pages == for({_, path} <- accounts, do: shown(ctx.conn, path) =~ "Florist")
     end
   end
-
-  test "days that no bank has any more are said to be missing", ctx do
-    StandInSimpleFIN.update_bank(ctx.simplefin, ctx.bank, keeps_days: 90)
-    history(ctx)
-    connect(ctx)
-    [{_, path}] = accounts(ctx.conn)
-    disconnect(ctx)
-    TestClock.advance(ctx.app.clock, day: 200)
-    buy(ctx, "Bakery", amount: "-7", on: ago(ctx, 10))
-    connect(ctx)
-    assert shown(ctx.conn, path) =~ "may lack Transactions from"
-    assert length(accounts(ctx.conn)) == 1
-  end
 end

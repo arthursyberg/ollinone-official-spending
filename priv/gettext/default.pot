@@ -1073,12 +1073,12 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:213
+#: lib/spending_web/live/connections_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "Bringing in your Accounts."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:227
+#: lib/spending_web/live/connections_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "Bringing in your history, back to %{date} so far."
 msgstr ""
@@ -1154,7 +1154,7 @@ msgstr ""
 msgid "Pending: your bank hasn't settled it yet."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:189
+#: lib/spending_web/live/connections_live.ex:193
 #, elixir-autogen, elixir-format
 msgid "See your Accounts"
 msgstr ""
@@ -1495,17 +1495,17 @@ msgstr ""
 msgid "There is nothing to review."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:89
+#: lib/spending_web/components/sync_status.ex:92
 #, elixir-autogen, elixir-format
 msgid "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:133
+#: lib/spending_web/components/sync_status.ex:136
 #, elixir-autogen, elixir-format
 msgid "%{date} at %{time}"
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:221
+#: lib/spending_web/live/connections_live.ex:225
 #, elixir-autogen, elixir-format
 msgid "All your history is in. The next sync by itself is on %{time}."
 msgstr ""
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "It decides which day it is, and which day a Transaction from your bank belongs to."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:218
+#: lib/spending_web/live/connections_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Looking for something new."
 msgstr ""
@@ -1533,7 +1533,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:125
+#: lib/spending_web/components/sync_status.ex:128
 #, elixir-autogen, elixir-format
 msgid "See its SimpleFIN Connection"
 msgstr ""
@@ -1564,27 +1564,27 @@ msgstr ""
 msgid "Spending asks again at the next sync. If this stays, look at your account there."
 msgstr ""
 
-#: lib/spending/sync.ex:404
+#: lib/spending/sync.ex:399
 #, elixir-autogen, elixir-format
 msgid "Spending couldn't save what came for %{account}. It tries again."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:186
+#: lib/spending_web/live/connections_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Sync now"
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:186
+#: lib/spending_web/live/connections_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Syncing"
 msgstr ""
 
-#: lib/spending/sync.ex:303
+#: lib/spending/sync.ex:311
 #, elixir-autogen, elixir-format
 msgid "The last answer about %{account} left out Transactions that were there before. Spending asks for them again."
 msgstr ""
 
-#: lib/spending/sync.ex:419
+#: lib/spending/sync.ex:414
 #, elixir-autogen, elixir-format
 msgid "The last answer had nothing about %{account}."
 msgstr ""
@@ -2032,7 +2032,7 @@ msgstr ""
 msgid "the text has “%{text}”"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:121
+#: lib/spending_web/components/sync_status.ex:124
 #, elixir-autogen, elixir-format
 msgid "Connect again"
 msgstr ""
@@ -2042,7 +2042,7 @@ msgstr ""
 msgid "Delete an Account"
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:192
+#: lib/spending_web/live/connections_live.ex:196
 #: lib/spending_web/live/disconnect_live.ex:35
 #, elixir-autogen, elixir-format
 msgid "Disconnect"
@@ -2073,7 +2073,7 @@ msgstr ""
 msgid "Later syncs won't bring it back. But if you connect SimpleFIN again, it may come as a new Account."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:119
+#: lib/spending_web/components/sync_status.ex:122
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN is disconnected, so this no longer updates."
 msgstr ""

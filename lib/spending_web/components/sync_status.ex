@@ -78,6 +78,9 @@ defmodule SpendingWeb.SyncStatus do
     do:
       gettext("Spending asks again at the next sync. If this stays, look at your account there.")
 
+  @doc "Whether the first sync isn't done, so that what seems to be missing may still come."
+  def still_coming?(connection), do: connection.first_synced_at == nil
+
   @doc "Which days of an Account may lack Transactions for good."
   attr :account, Account, required: true
   attr :user, User, required: true
@@ -112,7 +115,7 @@ defmodule SpendingWeb.SyncStatus do
         accounts={[@account]}
       />
     <% end %>
-    <.gaps account={@account} user={@user} />
+    <.gaps :if={!(@connection && still_coming?(@connection))} account={@account} user={@user} />
     <p :if={
       !Account.manual?(@account) && !@account.simplefin_connection_id && !Account.frozen?(@account)
     }>

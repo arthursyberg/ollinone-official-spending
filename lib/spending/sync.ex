@@ -43,6 +43,7 @@ defmodule Spending.Sync do
     Connection,
     Connections,
     Duplicates,
+    Gaps,
     Hiding,
     Holding,
     Jobs,
@@ -62,10 +63,7 @@ defmodule Spending.Sync do
   @most_requests 20
   @history_days 365
   @most_empty 3
-  # Banks may add to days that were already asked for.
-  @overlap_days 5
-  # Most banks keep this much for SimpleFIN.
-  @kept_days 90
+  @overlap_days Gaps.overlap_days()
 
   @doc "When the Connection may next ask SimpleFIN for something, or nil if it may now."
   def possible_at(connection) do
@@ -162,7 +160,8 @@ defmodule Spending.Sync do
     to = connection.history_from || tomorrow()
     oldest = DateTime.add(connection.inserted_at, -@history_days, :day)
 
-    if empty == @most_empty or not DateTime.after?(to, oldest) do
+    if (empty >= @most_empty and not in_a_gap?(connection, to)) or
+         not DateTime.after?(to, oldest) do
       {:ok, remember(connection, first_synced_at: Clock.now())}
     else
       from = latest(DateTime.add(to, -SimpleFIN.most_days(), :day), oldest)
@@ -175,11 +174,15 @@ defmodule Spending.Sync do
         now = Clock.now()
 
         for {account, complete, first_posted} <- came do
-          account = narrow_gaps(account, first_posted)
+          account = put(account, gaps: Gaps.narrow(account.gaps, first_posted))
+          # From an earlier Connection. Until this one went on from there, later syncs do.
+          earlier = account.complete_until && older_than?(account, connection)
 
           cond do
+            not complete and earlier -> account
             not complete -> put(account, complete_until: nil)
-            first -> put(account, complete_until: now, synced_at: now)
+            first and Gaps.partial?(account, first_posted, now) -> account
+            first -> carry_on(account, first_posted, now)
             true -> account
           end
         end
@@ -190,14 +193,21 @@ defmodule Spending.Sync do
     end
   end
 
-  # A new Connection may bring what an earlier one could not.
-  defp narrow_gaps(account, first) do
-    gaps =
-      for gap <- account.gaps,
-          first == nil or DateTime.after?(first, gap.from),
-          do: if(first && DateTime.before?(first, gap.to), do: %{gap | to: first}, else: gap)
+  defp older_than?(account, connection),
+    do: DateTime.before?(account.complete_until, connection.inserted_at)
 
-    if gaps == account.gaps, do: account, else: put(account, gaps: gaps)
+  # What came with the latest days. Those before may still fill what seems to be missing.
+  defp carry_on(account, first_posted, now) do
+    gaps = Gaps.after_reconnecting(account, first_posted, now, now)
+    put(account, complete_until: now, synced_at: now, gaps: gaps)
+  end
+
+  # Whether what an Account seems to lack may still be there, further back.
+  defp in_a_gap?(connection, to) do
+    connection
+    |> accounts()
+    |> Enum.flat_map(& &1.gaps)
+    |> Enum.any?(&DateTime.before?(DateTime.add(&1.from, -@overlap_days, :day), to))
   end
 
   defp settled?(answer),
@@ -294,11 +304,9 @@ defmodule Spending.Sync do
   # An Account of which the latest days hold all that was missing. If they lack
   # what is known to be there, the answer was only a part.
   defp finish({account, first}, connection) do
-    since = account.complete_until
     now = Clock.now()
 
-    if lacking?(account, first) and
-         (first == nil or DateTime.diff(now, since, :day) < @overlap_days) do
+    if Gaps.partial?(account, first, now) do
       message =
         gettext(
           "The last answer about %{account} left out Transactions that were there before. Spending asks for them again.",
@@ -321,42 +329,29 @@ defmodule Spending.Sync do
   defp advance(account, first, to, start, now) do
     since = account.complete_until
     beginning = since != nil and DateTime.compare(start, since) != :eq
-    late = since != nil and (first == nil or DateTime.after?(first, since))
     until = first || to
+    known = Gaps.narrow(account.gaps, first)
 
     gaps =
       cond do
         # What was before the Account came here is no gap.
-        not late or DateTime.before?(since, account.inserted_at) ->
-          account.gaps
+        not Gaps.late?(account, first) or DateTime.before?(since, account.inserted_at) ->
+          known
 
         beginning and
-            (lacking?(account, first) or
-               (account.synced_at == since and older?(since, @kept_days))) ->
-          account.gaps ++ [%Account.Gap{from: since, to: until}]
+            (Gaps.lacking?(account, first) or
+               (account.synced_at == since and Gaps.forgotten?(since, now))) ->
+          Gaps.add(known, since, until)
 
-        not beginning and match?(%{to: ^since}, List.last(account.gaps)) ->
-          List.update_at(account.gaps, -1, &%{&1 | to: until})
+        not beginning and match?(%{to: ^since}, List.last(known)) ->
+          List.update_at(known, -1, &%{&1 | to: until})
 
         true ->
-          account.gaps
+          known
       end
 
     account
-    |> Ecto.Changeset.change(complete_until: to, synced_at: now)
-    |> Ecto.Changeset.put_embed(:gaps, gaps)
-    |> while_fed(account)
-  end
-
-  # Whether what came begins later than what is known to be in the days before.
-  defp lacking?(%{complete_until: since} = account, first) do
-    since != nil and (first == nil or DateTime.after?(first, since)) and
-      Repo.exists?(
-        from t in Transaction,
-          where: t.account_id == ^account.id and not t.pending and is_nil(t.dropped_at),
-          where:
-            t.posted_at >= ^DateTime.add(since, -@overlap_days, :day) and t.posted_at < ^since
-      )
+    |> put(complete_until: to, synced_at: now, gaps: gaps)
   end
 
   # Asking and saving
@@ -464,8 +459,14 @@ defmodule Spending.Sync do
           order_by: [a.inserted_at, a.id]
       )
 
-  defp put(account, changes),
-    do: account |> Ecto.Changeset.change(changes) |> while_fed(account)
+  defp put(account, changes) do
+    {gaps, changes} = Keyword.pop(changes, :gaps, account.gaps)
+
+    account
+    |> Ecto.Changeset.change(changes)
+    |> Ecto.Changeset.put_embed(:gaps, gaps)
+    |> while_fed(account)
+  end
 
   # Meanwhile its User may have deleted or disconnected it, or have been deleted: then it
   # stays as it is.
@@ -483,7 +484,6 @@ defmodule Spending.Sync do
   # Banks' clocks and days differ, so requests go on a day ahead.
   defp tomorrow, do: DateTime.add(Clock.now(), 1, :day)
   defp latest(a, b), do: Enum.max([a, b], DateTime)
-  defp older?(time, days), do: DateTime.diff(Clock.now(), time) > days * @day_s
 
   defp save(connection, source, range, errors, here) do
     Repo.transaction(fn ->

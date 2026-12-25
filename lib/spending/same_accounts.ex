@@ -25,6 +25,7 @@ defmodule Spending.SameAccounts do
     Connections,
     Duplicates,
     FormerAccountId,
+    Gaps,
     Goals,
     Hiding,
     Holding,
@@ -42,10 +43,6 @@ defmodule Spending.SameAccounts do
     Updates,
     User
   }
-
-  @overlap_days 5
-  # Most banks keep this much for SimpleFIN.
-  @kept_days 90
 
   @doc """
   Before `Spending.Sync` saves what came under that id, in the same database
@@ -93,20 +90,10 @@ defmodule Spending.SameAccounts do
           source_id: source_id,
           source_connection_id: nil
         )
-        |> Ecto.Changeset.put_embed(:gaps, account.gaps ++ since(account, Clock.now()))
         |> Repo.update!()
 
         :ok
     end
-  end
-
-  # What the bank may no longer have. A first sync takes back what turns out to be there.
-  defp since(%{complete_until: nil}, _), do: []
-
-  defp since(%{complete_until: since}, until) do
-    if DateTime.diff(Clock.now(), since, :day) > @kept_days and DateTime.after?(until, since),
-      do: [%Account.Gap{from: since, to: until}],
-      else: []
   end
 
   # Whether the Connection, or none, feeds the Account from now on.
@@ -318,7 +305,8 @@ defmodule Spending.SameAccounts do
       |> Enum.map(& &1.posted_at)
       |> Enum.min(DateTime, fn -> nil end)
 
-    since = earlier.complete_until && DateTime.add(earlier.complete_until, -@overlap_days, :day)
+    since =
+      earlier.complete_until && DateTime.add(earlier.complete_until, -Gaps.overlap_days(), :day)
 
     plan =
       Matching.plan(stored, pairs, arrived, %{
@@ -369,6 +357,17 @@ defmodule Spending.SameAccounts do
 
     if given_up.source_id != kept.source_id, do: remember(earlier, given_up.source_id)
 
+    asked_at = account.inserted_at
+
+    # Before anything came whole for the new one, the next sync goes on where the earlier
+    # one is, and says what is missing. So it does after an answer that was only a part.
+    goes_on = account.complete_until == nil or Gaps.partial?(earlier, first, asked_at)
+
+    complete_until =
+      if goes_on && earlier.complete_until,
+        do: earlier.complete_until,
+        else: latest(account.complete_until, earlier.complete_until)
+
     from_bank =
       if feeds,
         do: [
@@ -380,7 +379,7 @@ defmodule Spending.SameAccounts do
           reported_balance: account.reported_balance,
           balance_at: account.balance_at,
           synced_at: latest(account.synced_at, earlier.synced_at),
-          complete_until: latest(account.complete_until, earlier.complete_until)
+          complete_until: complete_until
         ],
         else: []
 
@@ -395,12 +394,15 @@ defmodule Spending.SameAccounts do
           ],
           do: {field, Map.get(earlier, field) || Map.get(account, field)}
 
-    gaps = if feeds, do: since(earlier, first || Clock.now()), else: []
+    gaps =
+      if feeds and not goes_on,
+        do: Gaps.after_reconnecting(earlier, first, asked_at, Clock.now()),
+        else: earlier.gaps
 
     joined =
       earlier
       |> Ecto.Changeset.change(from_bank ++ chosen)
-      |> Ecto.Changeset.put_embed(:gaps, earlier.gaps ++ gaps)
+      |> Ecto.Changeset.put_embed(:gaps, gaps)
       |> Repo.update!()
 
     # Two of one Connection are never the same.
