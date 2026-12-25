@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request ends the run of the last one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # With `test`, what `mix check` does.
+  format:
+    name: Format, warnings and texts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - &beam
+        uses: erlef/setup-beam@v1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - &cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: mix-${{ github.job }}-${{ hashFiles('.tool-versions', 'mix.lock') }}
+      - run: mix deps.get --check-locked
+      - run: mix check.code
+
+  test:
+    name: Seam 1 and browser tests (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      # Each part tells what fails in it.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - *beam
+      - *cache
+      - run: mix deps.get --check-locked
+      # For the browser tests.
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: test/browser
+      # The tests start their own PostgreSQL in Docker.
+      - run: |
+          mix assets.build
+          mix test --warnings-as-errors --partitions 4
+        env:
+          MIX_ENV: test
+          MIX_TEST_PARTITION: ${{ matrix.part }}
+
+  package:
+    name: App Package check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false
+      - name: Check App Package (as an update of the last release, once there is one)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          if [ -z "$last" ]; then
+            echo "No release yet; checking the package on its own."
+            scripts/check-package.sh
+          else
+            echo "Checking against release $last."
+            dl="$(mktemp -d)"; prev="$(mktemp -d)"
+            gh release download "$last" --repo "$GITHUB_REPOSITORY" --pattern ollinone-package.tar.gz --dir "$dl"
+            tar -xzf "$dl/ollinone-package.tar.gz" -C "$prev"
+            scripts/check-package.sh -previous "$prev"
+          fi
+
+  image:
+    name: Image under the Hub's sandbox
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - *beam
+      - *cache
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image for linux/amd64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ollinone-spending:test
+      - run: mix deps.get --check-locked
+      - run: mix test --only image test/image
+
+  seam2:
+    name: Contract checks on a real Hub (seam 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: test/seam2/go.sum
+      # The harness builds OllinOne's front end with Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: scripts/seam2.sh

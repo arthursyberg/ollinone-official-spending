@@ -1,0 +1,63 @@
+# Spending's App Package. At release, the image is filled in with the one just
+# published, pinned by digest (OllinOne docs/app-package.md). Never change `id`;
+# never lower `dataVersion`.
+id: fyi.ollinone.spending
+name: Spending
+version: 0.1.0
+license: MIT
+author: OllinOne
+# The Shop's list shows the first two lines or so, an App's page all of it.
+description: |-
+  See where your money goes. Your bank accounts stay up to date by themselves, and Spending shows what you can still spend this month.
+
+  It sorts purchases into Categories, finds your bills and paychecks, and has Budgets, Goals, a forecast, Net Worth and reports.
+
+  Everyone in your household has their own, and nobody else can see it, not even an Admin, unless you share an Account with them by name.
+
+  To bring in your banks, you need an account at SimpleFIN, a separate service that reads them and charges a small fee of its own. It can't move money. It is the only outside service that Spending contacts. You can also keep Accounts by hand, without it.
+
+  Spending is made for a computer, not for a phone.
+icon: icon.svg
+screenshots:
+  - screenshots/overview.png
+  - screenshots/budgets.png
+  - screenshots/bills.png
+  - screenshots/reports.png
+  - screenshots/net-worth.png
+category: Finance
+dataVersion: 1
+
+images:
+  - name: web
+    image: "{{IMAGE}}"
+    web: true
+    mounts:
+      - storage: receipts
+        path: /var/lib/spending/receipts
+
+web:
+  address: spending
+  port: 8080
+  healthCheck: /healthz
+
+needs:
+  databases:
+    - name: main
+      engine: postgres
+  storage:
+    - name: receipts
+  secrets:
+    - name: main
+
+settings:
+  - key: DEFAULT_TIMEZONE
+    label: Time zone for new Users, such as America/Chicago
+    type: string
+    default: UTC
+
+oidc:
+  redirectPaths:
+    - /auth/callback
+
+notices:
+  endpoint: /ollinone/notices

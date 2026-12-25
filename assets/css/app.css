@@ -1,0 +1,2652 @@
+/* Plain CSS, bundled by esbuild. The look is docs/look.md: its color names are
+   the variables here. Never write a color anywhere else. */
+@import "./fonts.css";
+
+:root {
+  /* light-dark() goes by this. It follows the browser unless the User switched. */
+  color-scheme: light dark;
+
+  --bg: light-dark(#ffdf3d, #2a1fd0);
+  --panel: light-dark(#ffffff, #15123f);
+  --ink: light-dark(#111111, #ffffff);
+  --ink2: light-dark(#444444, #cfcdf2);
+  --disc: light-dark(#ffffff, #ffdf3d);
+  --dink: #111111;
+  --acc: light-dark(#ff95d2, #ffdf3d);
+  --on: #111111;
+  --ok: light-dark(#3a62ff, #45cdfa);
+  --over: light-dark(#ff3b30, #ff5a45);
+  --fut: light-dark(#ffffff, #15123f);
+  --in: #7fe062;
+  --pos: light-dark(#0f6b2f, #7fe062);
+  --bad: light-dark(#c3190f, #ff9a8c);
+  --track: light-dark(#e8e8e8, #3a3678);
+  --warn: light-dark(#111111, #ffdf3d);
+  --wink: light-dark(#ffffff, #111111);
+  --c1: #ff7a50;
+  --c2: #45cdfa;
+  --c3: #ff95d2;
+  --c4: #ffd21f;
+  --c5: #7fe062;
+  --c6: #bb9dff;
+  --c7: #ffb46b;
+  --cink: #111111;
+
+  --shadow: 7px 7px 0 light-dark(#111111, #0a0826);
+  --heading: "Dela Gothic One", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* assets/js/place.js does it, in every browser. */
+html {
+  overflow-anchor: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px 36px 36px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 Archivo, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font: 400 20px/1.45 var(--heading);
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The top of every page */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.top .brand {
+  margin-right: 18px;
+  font: 400 24px/1.45 var(--heading);
+}
+
+.top nav {
+  display: flex;
+  gap: 2px;
+}
+
+.top nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12.5px;
+  border: 2.5px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.top nav a:hover {
+  border-color: var(--ink);
+}
+
+.top nav a[aria-current],
+.icon-button[aria-current] {
+  border-color: var(--ink);
+  background: var(--acc);
+  color: var(--on);
+}
+
+.top .tools {
+  display: flex;
+  margin-left: auto;
+}
+
+/* Blocks and controls */
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel {
+  padding: 20px 24px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.panel > header > :not(:first-child) {
+  flex-shrink: 0;
+}
+
+.panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+/* A long name in it takes several lines, but doesn't make the others next to it do so. */
+.button.long {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions:has(.long) .button:not(.long) {
+  flex-shrink: 0;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: inline-flex;
+  color: inherit;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--ink);
+}
+
+/* The pages of one part, under the top of the page */
+
+.within {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: -8px 0 -10px;
+}
+
+.within a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 4px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.within a:hover,
+.within a[aria-current] {
+  border-color: var(--ink);
+}
+
+/* What a button at the top of the page did */
+
+#said p {
+  position: fixed;
+  z-index: 3;
+  right: 36px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  padding: 10px 10px 10px 20px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+dialog {
+  width: min(860px, 100% - 72px);
+  max-height: calc(100% - 72px);
+  overflow: auto;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: var(--track);
+  opacity: 0.7;
+}
+
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+#shortcuts .groups {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 32px;
+}
+
+#shortcuts h3 {
+  font-size: 16px;
+}
+
+#shortcuts dl {
+  margin: 0;
+}
+
+#shortcuts dl div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+#shortcuts dd {
+  margin: 0;
+}
+
+#shortcuts .use {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#shortcuts .use input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ok);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 2.5px solid var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Forms */
+
+.form {
+  width: 100%;
+  max-width: 560px;
+}
+
+.form form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field > label,
+.field > legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.field > input,
+.field > select,
+.field > textarea {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.field > textarea {
+  height: auto;
+  padding: 9px 12px;
+  resize: vertical;
+}
+
+.choices {
+  display: flex;
+  gap: 10px;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 2.5px solid var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.choices input {
+  margin: 0;
+  accent-color: var(--on);
+}
+
+.field .error {
+  margin-top: 4px;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions .delete {
+  margin-left: auto;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+.connection progress {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 12px 0;
+  border: 2.5px solid var(--ink);
+  appearance: none;
+  background: var(--track);
+}
+
+.connection progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.connection progress::-webkit-progress-value {
+  background: var(--in);
+}
+
+.connection progress::-moz-progress-bar {
+  background: var(--in);
+}
+
+.problem,
+.problems {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.problems li + li {
+  margin-top: 10px;
+}
+
+.connection .problems {
+  margin-top: 12px;
+}
+
+.connection .duplicate + .duplicate {
+  margin-top: 22px;
+}
+.duplicate h3 {
+  margin: 14px 0 6px;
+  font-size: 16px;
+}
+.duplicate .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.duplicate .rows {
+  margin-bottom: 12px;
+}
+.duplicate p a,
+.duplicate .rows a {
+  display: inline;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.rows {
+  margin-bottom: 14px;
+}
+
+/* Money */
+
+.amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The longest amounts take two lines where there is no room for them. */
+:is(.balance, .whole, .cards, .limits) .amount,
+.limits .left {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.amount .sign {
+  white-space: nowrap;
+}
+
+.amount.credit {
+  color: var(--pos);
+}
+
+.balance {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.balance .amount {
+  font: 400 40px/1.2 var(--heading);
+}
+
+.balance + * {
+  margin-top: 12px;
+}
+
+/* A month's Net */
+
+.months {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.net-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  gap: 28px 48px;
+}
+
+/* One grid for both ways, so that their bars are on one scale. */
+.net-total,
+.way,
+.way .all {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  column-gap: 10px;
+}
+
+.net-total > *,
+.way .all {
+  grid-column: 1 / -1;
+}
+
+.net-total .way,
+.way .all {
+  grid-template-columns: subgrid;
+}
+
+.net-total a {
+  text-decoration: none;
+}
+
+.net-total a:hover .amount {
+  text-decoration: underline;
+}
+
+.net-total .whole {
+  justify-self: start;
+}
+
+.net-total .whole .amount {
+  font: 400 40px/1.2 var(--heading);
+}
+
+.way {
+  margin-top: 12px;
+}
+
+.way .all {
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+
+.way .all .amount {
+  text-align: right;
+}
+
+.bar {
+  display: flex;
+  height: 22px;
+}
+
+.bar i {
+  min-width: 5px;
+  border: 2.5px solid var(--ink);
+}
+
+.bar i + i {
+  border-left: 0;
+}
+
+.bar .in {
+  background: var(--in);
+}
+
+.bar .out {
+  background: var(--over);
+}
+
+.bar .moved,
+.category.moved {
+  background: var(--track);
+  color: var(--ink);
+}
+
+.way p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  grid-column: 2 / -1;
+  color: var(--ink2);
+}
+
+.way p .amount {
+  color: var(--ink);
+}
+
+.hidden-mark,
+.to-review {
+  padding: 1px 6px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.review {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.review ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review + .actions,
+.review + .duplicate {
+  margin-top: 12px;
+}
+
+.groups {
+  display: grid;
+  gap: 16px;
+}
+
+.groups h3 {
+  margin-bottom: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  min-height: 84px;
+  padding: 11px 14px;
+  border: 2.5px solid var(--ink);
+  color: var(--cink);
+  text-decoration: none;
+}
+
+.cards a:hover .name {
+  text-decoration: underline;
+}
+
+.cards .name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cards .amount {
+  font-size: 20px;
+}
+
+.cards .money {
+  font-weight: 600;
+}
+
+.cards .kind {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  gap: 10px;
+}
+
+.rows .select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  cursor: pointer;
+}
+
+.rows .select input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  appearance: none;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.rows .select input:checked {
+  background: var(--acc);
+  box-shadow: inset 0 0 0 3px var(--panel);
+}
+
+.rows a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding: 5px 0;
+  text-decoration: none;
+}
+
+.rows a:hover b:first-child {
+  text-decoration: underline;
+}
+
+.rows span {
+  overflow-wrap: anywhere;
+}
+
+.rows small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.rows + .button {
+  margin-top: 12px;
+}
+
+/* Net Worth */
+
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+
+.values li {
+  align-items: center;
+  min-height: 56px;
+}
+
+.values li > span {
+  flex: 1;
+}
+
+.numbers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.numbers th,
+.numbers td {
+  padding: 8px 0 8px 16px;
+  text-align: right;
+}
+
+.numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.numbers thead {
+  color: var(--ink2);
+}
+
+.numbers small {
+  color: var(--ink2);
+  font-weight: 400;
+}
+
+/* Charts, drawn by SpendingWeb.Chart */
+
+.chart {
+  margin: 12px 0 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink2);
+  font-size: 14px;
+}
+
+.chart .grid {
+  stroke: var(--track);
+}
+
+.chart .zero {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.chart .outline {
+  stroke: var(--ink);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.chart .line {
+  stroke: var(--ok);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.chart .end {
+  fill: var(--ok);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.chart .target {
+  fill: transparent;
+}
+
+.chart .tip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.chart .place:hover .tip {
+  visibility: visible;
+}
+
+.chart .tip line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.chart .tip rect {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .tip .value {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chart details {
+  margin-top: 8px;
+}
+
+.chart summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chart table {
+  border-collapse: collapse;
+}
+
+.chart th,
+.chart td {
+  padding: 4px 28px 4px 0;
+  text-align: left;
+}
+
+/* Amounts, under their names */
+.chart th + th,
+.chart td {
+  padding: 4px 0 4px 28px;
+  text-align: right;
+}
+
+.chart th:first-child {
+  padding-right: 0;
+}
+
+.chart .flow :is(th, td):nth-child(-n + 2) {
+  padding: 4px 28px 4px 0;
+  text-align: left;
+}
+
+/* Categories */
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 2.5px solid var(--ink);
+  color: var(--cink);
+  font-weight: 600;
+}
+
+.rows .category {
+  flex: none;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.splits {
+  display: grid;
+  gap: 12px;
+}
+
+.splits > .button {
+  justify-self: start;
+}
+
+.splits p {
+  margin: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 130px auto;
+  align-items: end;
+  gap: 10px;
+}
+
+/* A purchase and what to say about it */
+
+.refund .panel > * + * {
+  margin-top: 12px;
+}
+
+.refund .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.refund p a,
+.refund .rows a {
+  display: inline;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Receipts */
+
+.receipts .panel > * + *,
+.receipts form p {
+  margin-top: 12px;
+}
+
+.receipts .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.receipts .rows a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.receipts input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+  font: inherit;
+}
+
+.receipts input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 8px 15px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.receipts input[type="file"]::file-selector-button:hover {
+  background: var(--acc);
+  color: var(--on);
+}
+
+/* Tags */
+
+.rows a > span:first-child {
+  margin-right: auto;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  background: var(--track);
+  font-size: 13px;
+}
+
+/* Rules */
+
+.rules {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 3px solid var(--ink);
+}
+
+.rules .number {
+  font: 400 24px/1 var(--heading);
+}
+
+.rules .rule {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rules .rule p {
+  margin: 0 0 8px;
+}
+
+.rules .sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.rules + p {
+  margin-top: 14px;
+}
+
+.changes li {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.changes .state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  overflow-wrap: anywhere;
+}
+
+.changes .state > small {
+  width: 100%;
+}
+
+.changes .parts,
+.changes .tags {
+  justify-content: flex-start;
+}
+
+/* Changing many at once */
+
+.transactions > .actions {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.transactions > .actions p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.bulk {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 14px 16px 16px;
+  border: 2.5px solid var(--ink);
+}
+
+.bulk .actions {
+  grid-column: 1 / -1;
+}
+
+.bulk legend {
+  padding: 0 8px;
+  font-weight: 700;
+}
+
+.categories {
+  columns: 340px;
+  column-gap: 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categories > li {
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+
+.categories ul {
+  margin: 0 0 0 14px;
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--ink);
+  list-style: none;
+}
+
+.categories .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.categories .row .category {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatches label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2.5px solid var(--ink);
+  cursor: pointer;
+}
+
+/* It covers its swatch, which shows whether it is chosen. */
+.swatches input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  appearance: none;
+  outline: 0;
+  cursor: pointer;
+}
+
+.swatches label:has(:checked) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.swatches label:has(.icon):has(:checked) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.swatches label:has(:focus-visible) {
+  outline: 3px dashed var(--ink);
+  outline-offset: 2px;
+}
+
+.message {
+  max-width: 520px;
+  margin: 12vh auto 0;
+}
+
+.message .panel > * + * {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.loading::before {
+    content: "";
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--ink);
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* What is shared with somebody else, or by them */
+
+.cards .owner {
+  font-size: 13px;
+}
+
+.viewers li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+#shared > * + * {
+  margin-top: 12px;
+}
+
+#shared .sorted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.note {
+  white-space: pre-line;
+}
+
+div#shared {
+  margin-bottom: 12px;
+}
+
+.rows .no-select {
+  width: 44px;
+}
+
+form + [role="status"]:not(:empty) {
+  margin-top: 12px;
+}
+
+/* Goals */
+
+.share {
+  height: 22px;
+  margin: 6px 0 8px;
+  border: 2.5px solid var(--ink);
+  overflow: hidden;
+  background: var(--track);
+}
+
+/* Its outline is outside, so that a full one has only that of the whole. */
+.share i {
+  display: block;
+  height: 100%;
+  background: var(--in);
+  box-shadow: 2.5px 0 0 var(--ink);
+}
+
+#goals .number {
+  min-width: 26px;
+}
+
+#goals .rule p {
+  margin: 0 0 4px;
+}
+
+.saved {
+  font-weight: 700;
+}
+
+.set-aside + .set-aside {
+  margin-top: 12px;
+}
+
+.set-aside p {
+  margin: 0;
+}
+
+.choices.many {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choices.many span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Bills, subscriptions and paychecks */
+
+.coming-up {
+  position: relative;
+}
+
+.coming-up svg:not(.icon) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100px;
+}
+
+.coming-up path {
+  vector-effect: non-scaling-stroke;
+}
+
+.coming-up svg:not(.icon) path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 11;
+}
+
+.coming-up ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coming-up li {
+  flex: 1;
+  min-width: 0;
+}
+
+.coming-up a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+.coming-up a:hover .what {
+  text-decoration: underline;
+}
+
+.coming-up .spot {
+  display: flex;
+  align-items: center;
+  height: 100px;
+}
+
+.coming-up .circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.coming-up .circle.in {
+  background: var(--in);
+  color: var(--cink);
+}
+
+.coming-up .what {
+  max-width: 100%;
+  padding: 0 6px;
+  overflow-wrap: anywhere;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.coming-up .amount {
+  order: 1;
+  font-size: 16px;
+}
+
+.coming-up .what {
+  order: 2;
+}
+
+.costs .name {
+  font-size: 16px;
+}
+
+.costs .cost {
+  min-width: 130px;
+  text-align: right;
+}
+
+.rows .missed,
+.missed {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.notes small {
+  display: block;
+  font-size: 14px;
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar th {
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.calendar td {
+  height: 84px;
+  padding: 6px 8px;
+  border: 2.5px solid var(--ink);
+  vertical-align: top;
+}
+
+.calendar .outside {
+  background: var(--track);
+}
+
+.calendar p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+}
+
+.calendar .today p {
+  margin: -6px -8px 4px;
+  padding: 6px 8px;
+  background: var(--acc);
+  color: var(--on);
+}
+
+.calendar a {
+  display: block;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.calendar a:hover {
+  text-decoration: underline;
+}
+
+.calendar a.in {
+  background: var(--in);
+  color: var(--cink);
+}
+
+.calendar a.in .amount {
+  color: var(--cink);
+}
+
+.calendar a.came {
+  border-style: dashed;
+}
+
+.calendar a .icon {
+  vertical-align: -2px;
+}
+
+/* Budgets */
+
+.limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 20px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits li > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+.limits a:hover .name {
+  text-decoration: underline;
+}
+
+.limits svg {
+  width: 124px;
+  margin-bottom: 6px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.limits svg g {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.limits .empty,
+.limits .spent {
+  stroke-width: 16;
+}
+
+.limits .empty {
+  stroke: var(--track);
+}
+
+.limits .left {
+  font-size: 18px;
+}
+
+.limits .over {
+  color: var(--bad);
+}
+
+.limits .name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.limits small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.limits + p {
+  margin-top: 16px;
+}
+
+.to-assign {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.budget-form,
+.budget-form .form {
+  display: grid;
+  gap: 16px;
+}
+
+.budget-form .form p {
+  margin: 0;
+}
+
+.budget-form .actions {
+  align-items: center;
+}
+
+.budget-form .categories {
+  margin-top: 14px;
+}
+
+.budget-form .row input {
+  width: 110px;
+  height: 44px;
+  padding: 0 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+  text-align: right;
+}
+
+.budget-form .row small {
+  color: var(--ink2);
+  text-align: right;
+}
+
+/* Searching Transactions */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filters [aria-current] {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.search {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.search .field:first-child {
+  grid-column: span 5;
+}
+
+.search > .button {
+  margin-top: 24px;
+}
+
+/* In line with the last row of filters */
+.search:has(.field + .field) .field:first-child {
+  grid-column: 1 / -1;
+}
+
+.keep,
+.keep form {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.keep {
+  margin-bottom: 14px;
+}
+
+.keep .field {
+  width: 300px;
+}
+
+.keep [role="status"] {
+  margin: 0;
+  padding: 10px 0;
+}
+
+/* Reports */
+
+.report,
+.side-by-side {
+  display: grid;
+  gap: 20px;
+}
+
+.side-by-side {
+  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  align-items: start;
+}
+
+.report-form {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.report-form + .keep {
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+}
+
+.pdf-letters {
+  margin-top: 14px;
+}
+
+.keep #exports {
+  margin-left: auto;
+}
+
+.several {
+  position: relative;
+}
+
+.several summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 2.5px solid var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.several[open] summary {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.several fieldset {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  min-width: 260px;
+  max-height: 360px;
+  margin: -2.5px 0 0;
+  padding: 6px 0;
+  overflow: auto;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+}
+
+/* The last in its row would stick out of the panel. */
+.several:nth-child(6n) fieldset {
+  left: auto;
+}
+
+.several label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.several label:hover {
+  background: var(--track);
+}
+
+.several input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ok);
+}
+
+.quiet {
+  color: var(--ink2);
+}
+
+.compared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 56px;
+}
+
+.sums {
+  display: flex;
+  align-items: end;
+  gap: 28px;
+  margin: 0;
+}
+
+.sums dt {
+  font-weight: 600;
+}
+
+.sums dd {
+  margin: 0;
+}
+
+.sums a {
+  text-decoration: none;
+}
+
+.sums a:hover {
+  text-decoration: underline;
+}
+
+.sums .amount {
+  font-size: 20px;
+}
+
+.sums:not(.before) div:first-child .amount {
+  font: 400 40px/1.2 var(--heading);
+}
+
+/* Year in review */
+
+.compared + p {
+  margin-top: 12px;
+}
+
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 28px;
+  margin: 16px 0;
+}
+
+.highlights dt {
+  font-weight: 600;
+}
+
+.highlights dd {
+  margin: 4px 0 0;
+}
+
+.highlights a {
+  text-decoration: none;
+}
+
+.highlights a:hover {
+  text-decoration: underline;
+}
+
+.highlights .amount {
+  font-size: 20px;
+}
+
+.highlights .how-much {
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.age h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.age .how {
+  max-width: 90ch;
+  margin: 6px 0 12px;
+  padding-left: 20px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 8px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend i {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--ink);
+}
+
+.legend .in,
+.chart .column.in {
+  background: var(--in);
+  fill: var(--in);
+}
+
+.legend .out,
+.chart .column.out {
+  background: var(--over);
+  fill: var(--over);
+}
+
+.legend .moved,
+.chart .column.moved {
+  background: var(--track);
+  fill: var(--track);
+}
+
+.chart .column {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .column.thin {
+  stroke-width: 1;
+}
+
+.chart .band {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart .middle {
+  fill: var(--ink);
+}
+
+.flow rect:not(.middle) {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .sign {
+  fill: none;
+  stroke: var(--cink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flow text {
+  fill: var(--ink);
+}
+
+.flow .value {
+  font-weight: 700;
+}
+
+.flow .place:hover text {
+  text-decoration: underline;
+}
+
+.ways h3,
+[data-way] h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+/* One grid for the whole list, so that its bars are on one scale. */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) 1fr auto;
+  gap: 0 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li,
+.bars a {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.bars a {
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.bars a:hover .amount {
+  text-decoration: underline;
+}
+
+/* Even the shortest shows its color. */
+.bars .bar i {
+  min-width: 10px;
+}
+
+.bars .what {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.bars .amount {
+  display: block;
+  text-align: right;
+}
+
+.bars .before {
+  min-height: 32px;
+  margin-bottom: 8px;
+  color: var(--ink2);
+}
+
+.bars .before .bar {
+  grid-column: 2;
+}
+
+.bars .before small {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 13px;
+}
+
+.bars + .button {
+  margin-top: 12px;
+}
+
+/* Alerts */
+
+.alert-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2.5px solid var(--ink);
+  background: var(--warn);
+  color: var(--wink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.alert-strip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alert-strip .more {
+  flex: none;
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+#alerts li {
+  align-items: center;
+}
+
+/* Forecast */
+
+.chart.estimate .line {
+  stroke-dasharray: 10 9;
+}
+
+.chart .second {
+  stroke: var(--ink2);
+  stroke-width: 2.5;
+}
+
+.tried {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.tried span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tried i {
+  width: 28px;
+  height: 9px;
+  border: 2.5px solid var(--ink);
+  background: var(--ok);
+}
+
+.tried .without {
+  height: 0;
+  border-width: 2.5px 0 0;
+  border-color: var(--ink2);
+}
+
+.chart td + td {
+  padding-left: 28px;
+}
+
+#forecasts [aria-current] .name {
+  padding: 2px 8px;
+  background: var(--acc);
+  color: var(--on);
+}
+
+.coming-up + .button {
+  margin-top: 14px;
+}
+
+/* The Overview */
+
+.overview-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.overview-bar > p {
+  margin: 0 auto 0 0;
+  font: 400 20px/1.45 var(--heading);
+}
+
+.overview-bar .filters {
+  margin: 0;
+}
+
+.overview-row {
+  display: grid;
+  gap: 20px;
+}
+
+.overview-row.narrow.of-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.overview-row.narrow.of-2,
+.overview-row.narrow.of-4,
+.overview-row.wide.of-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.overview-row.wide {
+  gap: 24px;
+}
+
+.overview-row.wide.of-2:has(.column:first-child > .month) {
+  grid-template-columns: minmax(0, 600fr) minmax(0, 740fr);
+}
+
+.overview-row.wide.of-2:has(.column:last-child > .month) {
+  grid-template-columns: minmax(0, 740fr) minmax(0, 600fr);
+}
+
+.overview-row .column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.overview-row.strip:not(:has(.overview-strip)) {
+  display: none;
+}
+
+/* The circle takes the height it needs, and what goes to its side the rest. */
+.overview-row.wide #where {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#where .bubbles {
+  margin: auto;
+}
+
+/* Unless its sum or its days are open, which are long. */
+.overview-row.wide:has(.days[open], #left[aria-expanded="true"]) {
+  align-items: start;
+}
+
+.column > section > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.column.panel > section + section {
+  padding-top: 16px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.behind {
+  font-weight: 600;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+}
+
+.month-circle {
+  position: relative;
+  container-type: inline-size;
+}
+
+.month-circle svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.month-circle .shade,
+.bubbles .shade {
+  fill: var(--ink);
+}
+
+.month-circle .disc {
+  fill: var(--disc);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.month-circle .dotted {
+  fill: none;
+  stroke: var(--ink2);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 6;
+}
+
+.month-circle .target {
+  fill: transparent;
+}
+
+.month-circle .spent {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.month-circle .day:hover .spent {
+  stroke-width: 4.5;
+}
+
+.month-circle .ok,
+.month-legend .ok {
+  fill: var(--ok);
+  background: var(--ok);
+}
+
+.month-circle .over,
+.month-legend .over {
+  fill: var(--over);
+  background: var(--over);
+}
+
+.month-circle .fut,
+.month-legend .fut {
+  fill: var(--fut);
+  background: var(--fut);
+}
+
+.month-circle text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.month-circle .bill circle {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.month-circle .bill g,
+.bubbles .sign {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.month-circle .now {
+  pointer-events: none;
+}
+
+.month-circle .now rect {
+  fill: var(--ink);
+}
+
+.month-circle .now text {
+  fill: var(--panel);
+  font-size: 13px;
+}
+
+/* In the middle of the drawing, which has its middle at half its width */
+#left {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#left:focus-visible {
+  outline-color: var(--dink);
+  outline-offset: -8px;
+}
+
+#left .big {
+  font-family: var(--heading);
+  font-weight: 400;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+#left small {
+  margin-top: 2px;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin-top: 10px;
+}
+
+.month-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.month-legend i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+#left-sum:not([hidden]),
+.days[open] table {
+  margin-top: 12px;
+  padding: 14px 18px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+}
+
+#left-sum tfoot {
+  border-top: 2.5px solid var(--ink);
+}
+
+#left-sum table {
+  margin-bottom: 10px;
+}
+
+.days {
+  text-align: center;
+}
+
+.days summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.days table {
+  display: block;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.days td a + a {
+  margin-left: 12px;
+}
+
+.bubbles {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.bubbles a {
+  outline: 0;
+}
+
+.bubbles .bubble {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.bubbles a:hover .bubble,
+.bubbles a:focus-visible .bubble {
+  stroke-width: 6;
+}
+
+.bubbles a:focus-visible .bubble {
+  stroke-dasharray: 10 5;
+}
+
+.bubbles .sign {
+  stroke: var(--cink);
+}
+
+.bubbles .sign.plain {
+  stroke: var(--ink);
+}
+
+.bubbles text {
+  fill: var(--cink);
+  text-anchor: middle;
+}
+
+.bubbles text.plain,
+.bubbles .small text {
+  fill: var(--ink);
+}
+
+.bubbles .name {
+  font-weight: 600;
+}
+
+.bubbles .value {
+  font-family: var(--heading);
+}
+
+.overview-strip {
+  display: flex;
+  border: 2.5px solid var(--ink);
+  background: var(--warn);
+}
+
+.overview-strip .alert-strip {
+  border: 0;
+}
+
+.overview-strip #alerts-strip {
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-strip #to-review {
+  flex: none;
+  margin-left: auto;
+}
+
+.overview-strip #to-review span {
+  text-decoration: underline;
+}
+
+.overview-row.narrow.of-3 .limits,
+.overview-row.narrow.of-4 .limits,
+.overview-row.narrow.of-2 .limits {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.overview-row.of-3 .limits svg {
+  width: 100%;
+}
+
+.overview-row.of-3 .limits .left {
+  font-size: 15px;
+}
+
+/* One Budget under another, and what follows on buttons */
+#budgets .limits + *,
+#budgets div + div,
+.actions + .quiet {
+  margin-top: 14px;
+}
+
+.overview-row .net-total .whole .amount {
+  font-size: 26px;
+}
+
+#latest .rows {
+  display: grid;
+  gap: 10px;
+}
+
+#latest .rows a {
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+}
+
+#latest .rows a > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+#latest .sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  background: var(--track);
+}
+
+#latest .rows a:hover b:first-child {
+  text-decoration: underline;
+}
+
+/* One grid for all the groups, so that Net Worth is the last card. */
+.overview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.overview-cards .groups,
+.overview-cards .groups section,
+.overview-cards .cards {
+  display: contents;
+}
+
+.overview-cards h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 16px;
+}
+
+.overview-cards .net-worth {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 84px;
+  padding: 11px 14px;
+  border: 2.5px solid var(--ink);
+  background: var(--track);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.overview-cards .net-worth .amount {
+  font-size: 20px;
+}
+
+.overview-cards .net-worth:hover span {
+  text-decoration: underline;
+}
+
+.overview-cards + .actions {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.arrange {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.arrange li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  cursor: grab;
+}
+
+.arrange .name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.arrange .hidden-section {
+  border-style: dashed;
+}
+
+.arrange .hidden-section .name {
+  color: var(--ink2);
+}
+
+.arrange .drop-here {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.days .is-over {
+  margin-left: 6px;
+  color: var(--bad);
+  font-weight: 700;
+}

@@ -1,0 +1,10 @@
+*
+!mix.exs
+!mix.lock
+!config
+!lib
+!assets
+!priv
+!rel
+priv/static/assets
+priv/static/cache_manifest.json
