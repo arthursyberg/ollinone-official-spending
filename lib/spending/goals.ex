@@ -25,8 +25,12 @@ defmodule Spending.Goals do
     UserLock
   }
 
-  @doc "The User's Goals in their order with how far each is, and what this month asks for, by currency."
-  @spec plan(User.t()) :: %{goals: [GoalPlan.t()], this_month: GoalPlan.this_month()}
+  @doc "The User's Goals in their order with how far each is, what this month asks for, by currency, and the Accounts they cover."
+  @spec plan(User.t()) :: %{
+          goals: [GoalPlan.t()],
+          this_month: GoalPlan.this_month(),
+          accounts: %{String.t() => Account.t()}
+        }
   def plan(user) do
     today = TimeZone.today(user)
     month = Month.of(user, today)
@@ -47,7 +51,10 @@ defmodule Spending.Goals do
     now = Map.new(accounts, &{&1.id, &1.balance})
     since = since(Map.keys(now), month.first)
     before = Map.new(now, fn {id, balance} -> {id, less(balance, since[id])} end)
-    GoalPlan.plan(goals, now, before, &months(user, month, today, &1))
+
+    goals
+    |> GoalPlan.plan(now, before, &months(user, month, today, &1))
+    |> Map.put(:accounts, Map.new(accounts, &{&1.id, &1}))
   end
 
   defp less(balance, nil), do: balance

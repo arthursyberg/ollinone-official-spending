@@ -1,7 +1,7 @@
 defmodule SpendingWeb.GoalsLive do
   @moduledoc "What the User saves for, how far each Goal is, and what to set aside this month."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts, Goals, Locale, Money}
+  alias Spending.{Account, Goals, Locale, Money}
 
   @impl true
   def mount(_params, _session, socket),
@@ -19,12 +19,12 @@ defmodule SpendingWeb.GoalsLive do
 
   defp load(socket) do
     user = socket.assigns.current_user
-    %{goals: goals, this_month: month} = Goals.plan(user)
+    %{goals: goals, this_month: month, accounts: accounts} = Goals.plan(user)
 
     assign(socket,
       goals: goals,
       month: Enum.sort(month),
-      accounts: Map.new(Accounts.list_own(user), &{&1.id, &1}),
+      accounts: accounts,
       today: SpendingWeb.Today.date(socket)
     )
   end

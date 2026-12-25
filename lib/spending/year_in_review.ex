@@ -71,12 +71,13 @@ defmodule Spending.YearInReview do
 
   defp any?(%Totals{} = t), do: Decimal.positive?(Decimal.add(t.in.all, t.out.all))
 
+  # `first` is nil if a sync brought the first ones in since the days were read.
   defp of(report, first) do
     from = (report.before || report.period).first
 
     %Of{
       report: report,
-      since: if(Date.after?(first, from), do: first),
+      since: if(first && Date.after?(first, from), do: first),
       month: most(report.months, & &1.now.out.rest),
       more: report.before && most(spent(report), &Decimal.negate(Report.change(&1))),
       less: report.before && most(spent(report), &Report.change/1)

@@ -120,7 +120,11 @@ defmodule Spending.Access do
       left_join: g in assoc(t, :guessed_category),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
       preload: [:splits_by_rule, :hiding, edit: :splits],
-      preload: [parts: ^from(p in parts(user), preload: :category)],
+      # Joined, as a Category may be deleted between two queries
+      preload: [
+        parts:
+          ^from(p in parts(user), left_join: c in assoc(p, :category), preload: [category: c])
+      ],
       preload: [refund: ^refunds(user), transfer: ^transfers(user)],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end

@@ -54,7 +54,12 @@ defmodule Spending.Budgets do
       )
 
     categories = if budgets == [], do: %{}, else: categories()
-    for budget <- budgets, do: plan(budget, user, categories)
+
+    for budget <- budgets do
+      # A Category may have been deleted since they were read.
+      limits = Enum.filter(budget.limits, &is_map_key(categories, &1.category_id))
+      plan(%{budget | limits: limits}, user, categories)
+    end
   end
 
   defp plan(budget, viewer, categories) do

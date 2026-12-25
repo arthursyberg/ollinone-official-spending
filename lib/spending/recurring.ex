@@ -44,7 +44,9 @@ defmodule Spending.Recurring do
     today = TimeZone.today(user)
     known = Map.new(accounts, fn {id, account} -> {id, known(account, user, today)} end)
     decimals = Map.new(accounts, fn {id, a} -> {id, Money.decimals(a.currency)} end)
-    plans = user |> rows(today) |> RecurringPlan.plan(choices(user), today, known, decimals)
+    # A sync may have brought in another Account since they were read.
+    rows = for row <- rows(user, today), is_map_key(accounts, row.account_id), do: row
+    plans = RecurringPlan.plan(rows, choices(user), today, known, decimals)
 
     newest = by_id(user, Enum.map(plans, &hd(&1.rows).id))
 
