@@ -460,6 +460,10 @@ main {
   font-weight: 600;
 }
 
+.way .all .amount {
+  text-align: right;
+}
+
 .bar {
   display: flex;
   height: 22px;
