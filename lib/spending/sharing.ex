@@ -8,7 +8,7 @@ defmodule Spending.Sharing do
   open pages load again.
   """
   import Ecto.Query
-  alias Spending.{Access, BudgetAccount, BudgetShare, Clock, Repo, Share, Updates, User}
+  alias Spending.{Access, Account, BudgetAccount, BudgetShare, Clock, Repo, Share, Updates, User}
 
   @doc "Whom the User shares their Account with, by name."
   @spec viewers(User.t(), String.t()) :: [User.t()]
@@ -79,7 +79,7 @@ defmodule Spending.Sharing do
 
     # One that isn't there was stopped or removed already.
     for %{id: id} <- viewers(user, account.id), id == viewer_id do
-      Repo.delete_all(from s in Share, where: s.account_id == ^account.id and s.user_id == ^id)
+      unshare(account.id, id)
       tell([id])
     end
 
@@ -101,10 +101,36 @@ defmodule Spending.Sharing do
     |> Map.new()
   end
 
-  @doc "The User no longer wants to see an Account that is shared with them. Only its owner can bring it back."
+  # One of a Deleted User goes with the last one it is shared with. The lock makes two who
+  # leave at once see each other.
+  defp unshare(account_id, viewer_id) do
+    {:ok, _} =
+      Repo.transact(fn ->
+        frozen =
+          Repo.one(
+            from a in Account,
+              where: a.id == ^account_id,
+              lock: "FOR UPDATE",
+              select: is_nil(a.user_id)
+          )
+
+        shares = from s in Share, where: s.account_id == ^account_id
+        Repo.delete_all(from s in shares, where: s.user_id == ^viewer_id)
+
+        if frozen and not Repo.exists?(shares),
+          do: Repo.delete_all(from a in Account, where: a.id == ^account_id)
+
+        {:ok, nil}
+      end)
+  end
+
+  @doc """
+  The User no longer wants to see an Account that is shared with them. Only its owner can
+  bring it back, and if that one was deleted, nobody.
+  """
   @spec remove!(User.t(), String.t()) :: :ok
   def remove!(user, account_id) do
-    user |> Access.share!(account_id) |> Repo.delete!(allow_stale: true)
+    unshare(Access.share!(user, account_id).account_id, user.id)
     tell([user.id])
   end
 

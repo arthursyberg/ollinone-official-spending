@@ -206,8 +206,8 @@ msgstr ""
 msgid "Check the year"
 msgstr ""
 
-#: lib/spending/account.ex:156
-#: lib/spending/account.ex:211
+#: lib/spending/account.ex:168
+#: lib/spending/account.ex:223
 #: lib/spending/budget.ex:58
 #: lib/spending/categories.ex:153
 #: lib/spending/edits.ex:135
@@ -261,8 +261,8 @@ msgstr ""
 msgid "Delete this Transaction? This can't be undone."
 msgstr ""
 
-#: lib/spending/account.ex:160
-#: lib/spending/account.ex:208
+#: lib/spending/account.ex:172
+#: lib/spending/account.ex:220
 #: lib/spending/budget.ex:47
 #: lib/spending/category.ex:46
 #: lib/spending/category.ex:56
@@ -346,7 +346,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:326
+#: lib/spending_web/components.ex:328
 #: lib/spending_web/live/refund_component.ex:128
 #: lib/spending_web/live/reports_live.ex:324
 #: lib/spending_web/live/transfer_component.ex:123
@@ -364,9 +364,9 @@ msgstr ""
 msgid "There are none yet. Open an Account to add one."
 msgstr ""
 
-#: lib/spending/account.ex:161
-#: lib/spending/account.ex:162
-#: lib/spending/account.ex:209
+#: lib/spending/account.ex:173
+#: lib/spending/account.ex:174
+#: lib/spending/account.ex:221
 #: lib/spending/budget.ex:49
 #: lib/spending/category.ex:49
 #: lib/spending/goal.ex:43
@@ -1302,7 +1302,7 @@ msgstr ""
 msgid "Savings"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:287
+#: lib/spending_web/live/account_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Spending isn't sure what kind of Account this is. Choose Change to say so."
 msgstr ""
@@ -1322,7 +1322,7 @@ msgstr ""
 msgid "Your bank calls it %{name}"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:290
+#: lib/spending_web/live/account_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "Your bank doesn't say whether you owe this or it is in credit. Which is it?"
 msgstr ""
@@ -1395,7 +1395,7 @@ msgstr ""
 msgid "Only this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:298
+#: lib/spending_web/components.ex:300
 #, elixir-autogen, elixir-format
 msgid "Select %{name}"
 msgstr ""
@@ -1496,7 +1496,7 @@ msgstr ""
 msgid "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:131
+#: lib/spending_web/components/sync_status.ex:133
 #, elixir-autogen, elixir-format
 msgid "%{date} at %{time}"
 msgstr ""
@@ -1529,7 +1529,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:123
+#: lib/spending_web/components/sync_status.ex:125
 #, elixir-autogen, elixir-format
 msgid "See its SimpleFIN Connection"
 msgstr ""
@@ -1557,7 +1557,7 @@ msgstr ""
 msgid "Spending asks again at the next sync. If this stays, look at your account there."
 msgstr ""
 
-#: lib/spending/sync.ex:396
+#: lib/spending/sync.ex:404
 #, elixir-autogen, elixir-format
 msgid "Spending couldn't save what came for %{account}. It tries again."
 msgstr ""
@@ -1572,12 +1572,12 @@ msgstr ""
 msgid "Syncing"
 msgstr ""
 
-#: lib/spending/sync.ex:295
+#: lib/spending/sync.ex:303
 #, elixir-autogen, elixir-format
 msgid "The last answer about %{account} left out Transactions that were there before. Spending asks for them again."
 msgstr ""
 
-#: lib/spending/sync.ex:411
+#: lib/spending/sync.ex:419
 #, elixir-autogen, elixir-format
 msgid "The last answer had nothing about %{account}."
 msgstr ""
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "It became this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:308
+#: lib/spending_web/components.ex:310
 #: lib/spending_web/export_controller.ex:35
 #: lib/spending_web/live/duplicates_component.ex:83
 #: lib/spending_web/live/overview_live.ex:607
@@ -2024,7 +2024,7 @@ msgstr ""
 msgid "the text has “%{text}”"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:119
+#: lib/spending_web/components/sync_status.ex:121
 #, elixir-autogen, elixir-format
 msgid "Connect again"
 msgstr ""
@@ -2045,17 +2045,17 @@ msgstr ""
 msgid "Disconnect SimpleFIN"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:324
+#: lib/spending_web/live/account_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "It's another Account"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:319
+#: lib/spending_web/live/account_live.ex:328
 #, elixir-autogen, elixir-format
 msgid "It's the same"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:317
+#: lib/spending_web/live/account_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "It's the same as %{account}"
 msgstr ""
@@ -2065,7 +2065,7 @@ msgstr ""
 msgid "Later syncs won't bring it back. But if you connect SimpleFIN again, it may come as a new Account."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:117
+#: lib/spending_web/components/sync_status.ex:119
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN is disconnected, so this no longer updates."
 msgstr ""
@@ -2075,7 +2075,7 @@ msgstr ""
 msgid "Spending forgets its access. You can also take it away at SimpleFIN."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:284
+#: lib/spending_web/live/account_live.ex:293
 #, elixir-autogen, elixir-format
 msgid "This may be an Account you had here before."
 msgstr ""
@@ -2149,7 +2149,7 @@ msgstr ""
 msgid "Months"
 msgstr ""
 
-#: lib/spending_web/components.ex:315
+#: lib/spending_web/components.ex:317
 #: lib/spending_web/live/overview_live.ex:603
 #, elixir-autogen, elixir-format
 msgid "Moved"
@@ -2225,7 +2225,7 @@ msgstr ""
 msgid "spent"
 msgstr ""
 
-#: lib/spending/account.ex:93
+#: lib/spending/account.ex:105
 #, elixir-autogen, elixir-format
 msgid "%{account} (%{owner}'s)"
 msgstr ""
@@ -2242,38 +2242,38 @@ msgstr ""
 msgid "%{name} can't see it any more."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:246
+#: lib/spending_web/live/account_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "%{owner} shares this with you. You can look, but not change anything."
 msgstr ""
 
-#: lib/spending_web/components.ex:245
+#: lib/spending_web/components.ex:247
 #: lib/spending_web/live/budgets_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "%{owner}'s"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:259
+#: lib/spending_web/live/account_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Count it in my totals"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:303
+#: lib/spending_web/live/account_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "If it is, they become one, with all that is in both and what you changed. That can't be undone. Whoever you shared the earlier one with then sees all of it, and nobody else does."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:252
+#: lib/spending_web/live/account_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "It counts in your own totals."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:253
+#: lib/spending_web/live/account_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "It doesn't count in your own totals."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:258
+#: lib/spending_web/live/account_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Leave it out of my totals"
 msgstr ""
@@ -2300,7 +2300,7 @@ msgstr ""
 msgid "Not moved between Accounts"
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:67
+#: lib/spending_web/components/shared_transaction.ex:69
 #, elixir-autogen, elixir-format
 msgid "Only %{owner} can change this."
 msgstr ""
@@ -2321,13 +2321,13 @@ msgstr ""
 msgid "Pending: the bank hasn't settled it yet."
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:269
+#: lib/spending_web/live/account_live.ex:278
 #: lib/spending_web/live/possession_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr ""
 
-#: lib/spending_web/live/account_live.ex:264
+#: lib/spending_web/live/account_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Remove this Account from your Spending? Only %{owner} can share it again."
 msgstr ""
@@ -2615,7 +2615,7 @@ msgstr ""
 msgid "What you pay each month, or empty to go by your last payments"
 msgstr ""
 
-#: lib/spending/account.ex:179
+#: lib/spending/account.ex:191
 #, elixir-autogen, elixir-format
 msgid "Write a rate like 6.25"
 msgstr ""
@@ -4425,3 +4425,28 @@ msgid "with 1 day to go"
 msgid_plural "with %{count} days to go"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/spending/account.ex:102
+#, elixir-autogen, elixir-format
+msgid "%{account} (%{owner})"
+msgstr ""
+
+#: lib/spending/account.ex:91
+#, elixir-autogen, elixir-format
+msgid "Deleted user"
+msgstr ""
+
+#: lib/spending_web/components/shared_transaction.ex:68
+#, elixir-autogen, elixir-format
+msgid "Its User was deleted, so nobody can change this."
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:248
+#, elixir-autogen, elixir-format
+msgid "Its User was deleted. It stays here as it was then: it no longer updates, and nobody can change it."
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:271
+#, elixir-autogen, elixir-format
+msgid "Remove this Account from your Spending? Nobody can share it again."
+msgstr ""

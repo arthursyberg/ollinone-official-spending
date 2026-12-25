@@ -243,9 +243,15 @@ defmodule SpendingWeb.AccountLive do
     ~H"""
     <div id="shared">
       <p>
-        {gettext("%{owner} shares this with you. You can look, but not change anything.",
-          owner: @account.shared_by
-        )}
+        {if Account.frozen?(@account),
+          do:
+            gettext(
+              "Its User was deleted. It stays here as it was then: it no longer updates, and nobody can change it."
+            ),
+          else:
+            gettext("%{owner} shares this with you. You can look, but not change anything.",
+              owner: @account.shared_by
+            )}
       </p>
       <p>
         {if @account.counted,
@@ -261,9 +267,12 @@ defmodule SpendingWeb.AccountLive do
         <.button
           phx-click="remove"
           data-confirm={
-            gettext("Remove this Account from your Spending? Only %{owner} can share it again.",
-              owner: @account.shared_by
-            )
+            if Account.frozen?(@account),
+              do: gettext("Remove this Account from your Spending? Nobody can share it again."),
+              else:
+                gettext("Remove this Account from your Spending? Only %{owner} can share it again.",
+                  owner: @account.shared_by
+                )
           }
         >
           {gettext("Remove")}

@@ -160,7 +160,8 @@ defmodule Spending.Updates do
     accounts =
       Repo.all(
         from [account: a] in Access.accounts(user),
-          where: a.user_id != ^user.id,
+          # Also those of a Deleted User, which have none
+          where: is_nil(a.user_id) or a.user_id != ^user.id,
           order_by: a.id
       )
 
@@ -187,7 +188,7 @@ defmodule Spending.Updates do
   defp transactions(user) do
     shared =
       from [transaction: t, account: a, edit: e] in exclude(Access.transactions(user), :preload),
-        where: a.user_id != ^user.id
+        where: is_nil(a.user_id) or a.user_id != ^user.id
 
     ids = select(shared, [transaction: t], t.id)
 
@@ -195,7 +196,7 @@ defmodule Spending.Updates do
       from c in Access.recurring_choices(user),
         join: a in subquery(Access.accounts(user)),
         on: a.id == c.account_id,
-        where: a.user_id != ^user.id
+        where: is_nil(a.user_id) or a.user_id != ^user.id
 
     [
       select(

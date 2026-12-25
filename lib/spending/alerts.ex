@@ -50,7 +50,9 @@ defmodule Spending.Alerts do
     {:ok, alerts} =
       Repo.transact(fn ->
         lock(user)
-        {:ok, keep(user, problems(user, plans || Recurring.list(user)))}
+        # The page of a deleted User may still be loading.
+        there = Repo.exists?(from u in User, where: u.id == ^user.id, lock: "FOR KEY SHARE")
+        {:ok, if(there, do: keep(user, problems(user, plans || Recurring.list(user))), else: [])}
       end)
 
     Enum.reject(alerts, & &1.dismissed)

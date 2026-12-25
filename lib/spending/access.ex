@@ -20,6 +20,10 @@ defmodule Spending.Access do
   can see but not change raises `Forbidden`, a 403. In a live event either one
   ends the page, which the browser then loads again.
 
+  An Account of a Deleted User has no User (`Account.frozen?/1`), so nobody may change
+  it, and `shared_by` says so. A query that compares `user_id` with anyone's must do
+  what it should when it is null.
+
   Categories are the household's, so every User sees them all. One is changed only
   by the User who added it, or by anyone once that User was deleted; a ready-made
   one by nobody.
@@ -75,18 +79,26 @@ defmodule Spending.Access do
       left_join: s in Share,
       on: s.account_id == a.id and s.user_id == ^id,
       left_join: o in User,
-      on: o.id == a.user_id and o.id != ^id,
+      on: o.id == a.user_id,
       where: a.user_id == ^id or not is_nil(s.user_id),
       select_merge: %{
-        shared_by: o.username,
+        shared_by:
+          fragment(
+            "CASE WHEN ? = ? THEN NULL ELSE COALESCE(?, ?) END",
+            a.user_id,
+            type(^id, :binary_id),
+            o.username,
+            type(^Account.deleted_user(), :string)
+          ),
         counted: coalesce(s.counted, true),
         # What its owner keeps to themselves: their group, and the bank's name for one
         # that they gave another.
-        group: fragment("CASE WHEN ? IS NULL THEN ? END", o.id, a.group),
+        group: fragment("CASE WHEN ? = ? THEN ? END", a.user_id, type(^id, :binary_id), a.group),
         name:
           fragment(
-            "CASE WHEN ? IS NULL THEN ? ELSE COALESCE(?, ?) END",
-            o.id,
+            "CASE WHEN ? = ? THEN ? ELSE COALESCE(?, ?) END",
+            a.user_id,
+            type(^id, :binary_id),
             a.name,
             a.chosen_name,
             a.name

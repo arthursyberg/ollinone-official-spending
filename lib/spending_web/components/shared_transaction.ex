@@ -64,7 +64,9 @@ defmodule SpendingWeb.SharedTransaction do
         </ul>
       </div>
       <p>
-        {gettext("Only %{owner} can change this.", owner: @transaction.account.shared_by)}
+        {if Account.frozen?(@transaction.account),
+          do: gettext("Its User was deleted, so nobody can change this."),
+          else: gettext("Only %{owner} can change this.", owner: @transaction.account.shared_by)}
       </p>
     </.panel>
     """
