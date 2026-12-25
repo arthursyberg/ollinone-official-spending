@@ -12,6 +12,8 @@ defmodule SpendingWeb.AppCase do
   at once. Always pass `async: true`.
   """
   use ExUnit.CaseTemplate
+  import Phoenix.ConnTest, only: [get: 2]
+  import Phoenix.LiveViewTest, only: [live: 2]
 
   alias Spending.{Instance, StandInHub, TestBrowser, TestClock, TestDatabase}
 
@@ -112,6 +114,56 @@ defmodule SpendingWeb.AppCase do
     browser = app |> TestBrowser.new() |> TestBrowser.sign_in(username, follow: false)
     browser.conn
   end
+
+  @doc """
+  Adds a Manual Account as a User does and returns its page's path. Fields:
+  `:name`, `:currency` and `:starting_balance`.
+  """
+  def add_account(conn, fields \\ []) do
+    {:ok, view, _} = live(conn, "/accounts/new")
+    fields = Map.merge(%{name: "Wallet"}, Map.new(fields))
+
+    {:error, {:live_redirect, %{to: path}}} =
+      submit(view, "#account", account: as_text(fields, :starting_balance))
+
+    path
+  end
+
+  @doc """
+  Adds a Transaction to the Account at that path and returns its own page's path.
+  Fields: `:description`, `:amount`, `:direction` (`"debit"`, the default, or
+  `"credit"`) and `:date` (today).
+  """
+  def add_transaction(conn, account, fields \\ []) do
+    ids = fn ->
+      {:ok, _, html} = live(conn, account)
+
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("#transactions a")
+      |> LazyHTML.attribute("href")
+    end
+
+    before = ids.()
+    {:ok, view, _} = live(conn, account <> "/transactions/new")
+    fields = Map.merge(%{description: "Something", amount: "1"}, Map.new(fields))
+
+    {:error, {:live_redirect, _}} =
+      submit(view, "#transaction", transaction: as_text(fields, :amount))
+
+    List.first(ids.() -- before)
+  end
+
+  # The forms' names for amounts, which are text until they are read.
+  defp as_text(fields, name) do
+    case Map.pop(fields, name) do
+      {nil, fields} -> fields
+      {amount, fields} -> Map.put(fields, :"#{name}_text", amount)
+    end
+  end
+
+  defp submit(view, form, fields),
+    do: view |> Phoenix.LiveViewTest.form(form, fields) |> Phoenix.LiveViewTest.render_submit()
 
   @doc "Waits until `fun` returns something true, for what Spending does by itself."
   def until(fun, tries \\ 100) do

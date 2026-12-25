@@ -220,6 +220,171 @@ main {
   border-color: var(--ink);
 }
 
+/* Forms */
+
+.form {
+  width: 100%;
+  max-width: 560px;
+}
+
+.form form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field > label,
+.field > legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.field > input,
+.field > select {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.choices {
+  display: flex;
+  gap: 10px;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 2.5px solid var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choices label:has(:checked) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.choices input {
+  margin: 0;
+  accent-color: var(--on);
+}
+
+.field .error {
+  margin-top: 4px;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions .delete {
+  margin-left: auto;
+}
+
+/* Money */
+
+.amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amount.credit {
+  color: var(--pos);
+}
+
+.balance {
+  font: 400 40px/1.2 var(--heading);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  min-height: 84px;
+  padding: 11px 14px;
+  border: 2.5px solid var(--ink);
+  color: var(--cink);
+  text-decoration: none;
+}
+
+.cards a:hover .name {
+  text-decoration: underline;
+}
+
+.cards .name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cards .amount {
+  font-size: 20px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding: 5px 0;
+  text-decoration: none;
+}
+
+.rows a:hover b:first-child {
+  text-decoration: underline;
+}
+
+.rows span {
+  overflow-wrap: anywhere;
+}
+
+.rows small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.rows + .button {
+  margin-top: 12px;
+}
+
 .message {
   max-width: 520px;
   margin: 12vh auto 0;

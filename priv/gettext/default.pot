@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:17
-#: lib/spending_web/components/layouts.ex:51
+#: lib/spending_web/components/layouts.ex:52
 #: lib/spending_web/components/layouts/root.html.heex:7
 #, elixir-autogen, elixir-format
 msgid "Spending"
@@ -35,7 +35,7 @@ msgstr ""
 msgid "Can't reach your Hub"
 msgstr ""
 
-#: lib/spending_web/live/overview_live.ex:12
+#: lib/spending_web/live/overview_live.ex:18
 #, elixir-autogen, elixir-format
 msgid "Hello, %{name}"
 msgstr ""
@@ -51,8 +51,8 @@ msgid "Nothing you did is lost. Try again in a moment."
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:39
-#: lib/spending_web/live/overview_live.ex:6
-#: lib/spending_web/live/overview_live.ex:11
+#: lib/spending_web/live/overview_live.ex:9
+#: lib/spending_web/live/overview_live.ex:17
 #, elixir-autogen, elixir-format
 msgid "Overview"
 msgstr ""
@@ -83,7 +83,7 @@ msgstr ""
 msgid "Spending signs you in through your Hub, which isn't answering. It may be starting."
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:67
+#: lib/spending_web/components/layouts.ex:68
 #, elixir-autogen, elixir-format
 msgid "Switch light and dark"
 msgstr ""
@@ -93,7 +93,7 @@ msgstr ""
 msgid "The page is gone, or it isn't yours to see."
 msgstr ""
 
-#: lib/spending_web/live/overview_live.ex:13
+#: lib/spending_web/live/overview_live.ex:22
 #, elixir-autogen, elixir-format
 msgid "There is no money to show yet."
 msgstr ""
@@ -107,4 +107,184 @@ msgstr ""
 #: lib/spending_web/sign_in_controller.ex:44
 #, elixir-autogen, elixir-format
 msgid "Try again"
+msgstr ""
+
+#: lib/spending/money.ex:114
+#, elixir-autogen, elixir-format
+msgid "%{currency} has at most %{most} decimals"
+msgstr ""
+
+#: lib/spending/money.ex:111
+#, elixir-autogen, elixir-format
+msgid "%{currency} has no decimals"
+msgstr ""
+
+#: lib/spending_web/live/transactions_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "Accounts"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:46
+#, elixir-autogen, elixir-format
+msgid "Add"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:35
+#: lib/spending_web/live/transaction_form_live.ex:13
+#, elixir-autogen, elixir-format
+msgid "Add a Transaction"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:10
+#: lib/spending_web/live/account_form_live.ex:29
+#: lib/spending_web/live/overview_live.ex:20
+#: lib/spending_web/live/transactions_live.ex:31
+#, elixir-autogen, elixir-format
+msgid "Add an Account"
+msgstr ""
+
+#: lib/spending_web/live/transactions_live.ex:34
+#, elixir-autogen, elixir-format
+msgid "Add one for cash, or for a bank you want to keep by hand."
+msgstr ""
+
+#: lib/spending_web/live/transactions_live.ex:38
+#, elixir-autogen, elixir-format
+msgid "All Transactions"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:71
+#, elixir-autogen, elixir-format
+msgid "Amount in %{currency}"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:30
+#, elixir-autogen, elixir-format
+msgid "An Account you keep by hand"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:47
+#: lib/spending_web/live/transaction_form_live.ex:78
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:17
+#, elixir-autogen, elixir-format
+msgid "Change a Transaction"
+msgstr ""
+
+#: lib/spending/transaction.ex:41
+#, elixir-autogen, elixir-format
+msgid "Check the year"
+msgstr ""
+
+#: lib/spending/account.ex:36
+#, elixir-autogen, elixir-format
+msgid "Choose one from the list"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:36
+#, elixir-autogen, elixir-format
+msgid "Currency"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:75
+#, elixir-autogen, elixir-format
+msgid "Date"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Delete"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:83
+#, elixir-autogen, elixir-format
+msgid "Delete this Transaction? This can't be undone."
+msgstr ""
+
+#: lib/spending/account.ex:33
+#: lib/spending/transaction.ex:38
+#, elixir-autogen, elixir-format
+msgid "Fill this in"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "In"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "Kept by hand"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:32
+#, elixir-autogen, elixir-format
+msgid "Name"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Out"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr ""
+
+#: lib/spending_web/components.ex:187
+#, elixir-autogen, elixir-format
+msgid "Show more"
+msgstr ""
+
+#: lib/spending_web/live/account_live.ex:38
+#, elixir-autogen, elixir-format
+msgid "There are none yet."
+msgstr ""
+
+#: lib/spending_web/live/transactions_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "There are none yet. Open an Account to add one."
+msgstr ""
+
+#: lib/spending/account.ex:34
+#: lib/spending/transaction.ex:39
+#, elixir-autogen, elixir-format
+msgid "This is too long"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:40
+#: lib/spending_web/live/account_live.ex:32
+#: lib/spending_web/live/transactions_live.ex:13
+#: lib/spending_web/live/transactions_live.ex:28
+#, elixir-autogen, elixir-format
+msgid "Transactions"
+msgstr ""
+
+#: lib/spending_web/live/account_form_live.ex:41
+#, elixir-autogen, elixir-format
+msgid "What is in it now (below zero if you owe it)"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:59
+#, elixir-autogen, elixir-format
+msgid "What it was"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Which way the money went"
+msgstr ""
+
+#: lib/spending/transaction.ex:65
+#, elixir-autogen, elixir-format
+msgid "Write an amount above zero"
+msgstr ""
+
+#: lib/spending/money.ex:101
+#, elixir-autogen, elixir-format
+msgid "Write an amount like %{example}"
 msgstr ""

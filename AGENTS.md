@@ -32,6 +32,8 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/endpoint.ex`: `/healthz` and `/ollinone/notices` are plugs here (`plugs/`), before sessions and body parsing. Everything else is in `router.ex`.
 - `lib/spending/hub.ex`: all talk with the Hub (sign-in, renewal). `sessions.ex`: who a browser belongs to.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
+- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3` or `transaction!/3`, saying `:see` or `:change`. Anything else raises a 404.
+- `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.
@@ -52,7 +54,7 @@ Read `docs/look.md` first. A page is:
 ```
 
 - `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
-- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`. Icons are added one at a time from `docs/look/overview.html`.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`.
 - Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests
@@ -74,6 +76,7 @@ end
 - `start_spending/1` (`test/support/app_case.ex`) lists its options: an empty or unreachable database, a shared Hub, other config. `stop_spending/1` then `start_spending(database: app.database, hub: app.hub)` is a restart. With two running, `use_app/1` picks the one requests go to.
 - It costs about 35 ms. Files run at once but tests within a file don't, so split a slow file.
 - `StandInHub` does the whole sign-in: Users, Restriction, deletion, failed renewals, and `requests/2` for what reached it. Its `sub`s are unique across tests. Extend it rather than mocking Spending's code.
+- `add_account/2` and `add_transaction/3` add them as a User does, and return their page's path.
 - `sign_in/2` once per User gives several Users at once. `TestBrowser` is one browser over time, following redirects to the Hub and back.
 - For what needs a real browser, `use SpendingWeb.BrowserCase, async: true` (example: `test/browser_test.exs`). Every screen gets `assert_accessible/1`, also with `@tag :dark`, and `assert_translated/2`. Compare its `screenshot/2` in both modes with `docs/look/`.
 - `until/1` waits for what Spending does by itself. Advancing the clock 15 minutes makes open pages renew their session.
@@ -83,6 +86,8 @@ end
 
 - Read the time with `Spending.Clock.now/0`, never `DateTime.utc_now/0`, and don't let SQL read it (`now()`).
 - Start processes under `Spending.Instance` or with `Task`; a bare `spawn` can't find its database in tests. Whatever needs the database waits for `Instance.await_ready/2`.
+- Money is `Decimal` in Elixir and `numeric` in PostgreSQL, never a float. Add up in SQL, by currency. A Debit is negative.
+- "Today" for a User is `SpendingWeb.Today.date/1`, in their time zone.
 - Primary keys are UUIDs (`binary_id`).
 - Every text a User reads goes through `gettext`.
 - `/healthz` never touches the Hub, SimpleFIN or the database.

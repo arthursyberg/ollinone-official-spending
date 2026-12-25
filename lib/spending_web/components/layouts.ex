@@ -36,7 +36,8 @@ defmodule SpendingWeb.Layouts do
   # The navigation, in order: `page`, path, icon and name.
   defp pages do
     [
-      {:overview, ~p"/", "home", gettext("Overview")}
+      {:overview, ~p"/", "home", gettext("Overview")},
+      {:transactions, ~p"/transactions", "lines", gettext("Transactions")}
     ]
   end
 

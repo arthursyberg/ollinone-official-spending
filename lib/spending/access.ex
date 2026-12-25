@@ -1,0 +1,55 @@
+defmodule Spending.Access do
+  @moduledoc """
+  The one place that decides what a User may see and change. Every page, total,
+  export and live update starts from here, never from `Spending.Account` or
+  `Spending.Transaction` directly.
+
+  Every Account is Private: it and what is in it exist only for the User it
+  belongs to. Spending doesn't know who is an Admin, so they get no exception.
+
+  Lists start from the queries `accounts/1` and `transactions/1`. One Account or
+  Transaction is fetched with what it is for, `:see` or `:change`, and raises
+  `NotFound`, a 404, for a User who may not know it exists.
+  """
+  import Ecto.Query
+  alias Spending.{Account, Repo, Transaction, User}
+
+  defmodule NotFound do
+    @moduledoc "It isn't there, or this User can't see it. Which one is never said."
+    defexception message: "not found", plug_status: 404
+  end
+
+  @type purpose :: :see | :change
+
+  @doc "The Accounts a User can see."
+  @spec accounts(User.t()) :: Ecto.Query.t()
+  def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
+
+  @doc "The Transactions a User can see. The binding `:account` is joined and loaded."
+  @spec transactions(User.t()) :: Ecto.Query.t()
+  def transactions(%User{} = user) do
+    from t in Transaction,
+      as: :transaction,
+      join: a in subquery(accounts(user)),
+      as: :account,
+      on: a.id == t.account_id,
+      preload: [account: a]
+  end
+
+  @spec account!(User.t(), String.t(), purpose) :: Account.t()
+  def account!(user, id, purpose) when purpose in [:see, :change],
+    do: user |> accounts() |> where([account: a], a.id == ^uuid!(id)) |> one!()
+
+  @spec transaction!(User.t(), String.t(), purpose) :: Transaction.t()
+  def transaction!(user, id, purpose) when purpose in [:see, :change],
+    do: user |> transactions() |> where([transaction: t], t.id == ^uuid!(id)) |> one!()
+
+  defp one!(query), do: Repo.one(query) || raise(NotFound)
+
+  defp uuid!(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> id
+      :error -> raise NotFound
+    end
+  end
+end

@@ -4,16 +4,25 @@ defmodule SpendingWeb.Components do
   everywhere. Their styles, and the color names, are in `assets/css/app.css`.
   """
   use Phoenix.Component
+  use Gettext, backend: SpendingWeb.Gettext
+
+  use Phoenix.VerifiedRoutes,
+    endpoint: SpendingWeb.Endpoint,
+    router: SpendingWeb.Router,
+    statics: SpendingWeb.static_paths()
+
+  alias Spending.Money
 
   @doc "A flat block with a thick outline and a hard shadow."
   attr :title, :string, required: true
+  attr :class, :string, default: nil
   attr :rest, :global
   slot :aside, doc: "at the right of the title, such as a total or a link"
   slot :inner_block, required: true
 
   def panel(assigns) do
     ~H"""
-    <section class="panel" {@rest}>
+    <section class={["panel", @class]} {@rest}>
       <header>
         <h2>{@title}</h2>
         {render_slot(@aside)}
@@ -24,6 +33,8 @@ defmodule SpendingWeb.Components do
   end
 
   @doc "A button, or a link that looks like one when it has `href`, `navigate` or `patch`."
+  attr :class, :string, default: nil
+
   attr :rest, :global,
     include: ~w(href navigate patch method download type name value form disabled)
 
@@ -32,7 +43,7 @@ defmodule SpendingWeb.Components do
   def button(%{rest: rest} = assigns)
       when is_map_key(rest, :href) or is_map_key(rest, :navigate) or is_map_key(rest, :patch) do
     ~H"""
-    <.link class="button" {@rest}>{render_slot(@inner_block)}</.link>
+    <.link class={["button", @class]} {@rest}>{render_slot(@inner_block)}</.link>
     """
   end
 
@@ -40,9 +51,147 @@ defmodule SpendingWeb.Components do
     assigns = assign(assigns, :rest, Map.put_new(assigns.rest, :type, "button"))
 
     ~H"""
-    <button class="button" {@rest}>{render_slot(@inner_block)}</button>
+    <button class={["button", @class]} {@rest}>{render_slot(@inner_block)}</button>
     """
   end
+
+  @doc """
+  A labelled field of a form, with what is wrong with it. `type` is that of an
+  `<input>`, `"select"` or `"radio"`; the last two take `options`, as
+  `{text, value}`.
+  """
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :label, :string, required: true
+  attr :type, :string, default: "text"
+  attr :options, :list, default: []
+  attr :rest, :global, include: ~w(autocomplete inputmode maxlength min max required)
+
+  def input(%{type: "radio"} = assigns) do
+    ~H"""
+    <fieldset class="field">
+      <legend>{@label}</legend>
+      <div class="choices">
+        <label :for={{text, value} <- @options}>
+          <input
+            type="radio"
+            name={@field.name}
+            value={value}
+            checked={to_string(@field.value) == value}
+          />{text}
+        </label>
+      </div>
+      <.errors field={@field} />
+    </fieldset>
+    """
+  end
+
+  def input(assigns) do
+    assigns =
+      assign(assigns,
+        wrong: assigns.field.errors != [] && "true",
+        described: assigns.field.errors != [] && assigns.field.id <> "-errors"
+      )
+
+    ~H"""
+    <div class="field">
+      <label for={@field.id}>{@label}</label>
+      <select
+        :if={@type == "select"}
+        id={@field.id}
+        name={@field.name}
+        aria-invalid={@wrong}
+        aria-describedby={@described}
+        {@rest}
+      >
+        {Phoenix.HTML.Form.options_for_select(@options, @field.value)}
+      </select>
+      <input
+        :if={@type != "select"}
+        type={@type}
+        id={@field.id}
+        name={@field.name}
+        value={Phoenix.HTML.Form.normalize_value(@type, @field.value)}
+        aria-invalid={@wrong}
+        aria-describedby={@described}
+        {@rest}
+      />
+      <.errors field={@field} />
+    </div>
+    """
+  end
+
+  defp errors(assigns) do
+    ~H"""
+    <p :if={@field.errors != []} id={@field.id <> "-errors"} class="error">
+      {Enum.map_join(@field.errors, " ", fn {text, _} -> text end)}
+    </p>
+    """
+  end
+
+  @doc "An amount of money, written out in full. `signed` marks a Credit with a plus."
+  attr :value, Decimal, required: true
+  attr :currency, :string, required: true
+  attr :signed, :boolean, default: false
+  attr :class, :string, default: nil
+  attr :rest, :global
+
+  def amount(assigns) do
+    credit = assigns.signed and Decimal.positive?(assigns.value)
+    text = Money.format(assigns.value, assigns.currency)
+    assigns = assign(assigns, credit: credit, text: if(credit, do: "+" <> text, else: text))
+
+    ~H"""
+    <b class={["amount", @credit && "credit", @class]} {@rest}>{@text}</b>
+    """
+  end
+
+  @doc "Accounts as cards, one color each, leading to their pages."
+  attr :accounts, :list, required: true
+
+  def account_cards(assigns) do
+    ~H"""
+    <ul class="cards" id="accounts">
+      <li :for={{account, n} <- Enum.with_index(@accounts)}>
+        <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
+          <span class="name">{account.name} <.icon name="wallet" /></span>
+          <.amount value={account.balance} currency={account.currency} />
+        </.link>
+      </li>
+    </ul>
+    """
+  end
+
+  @doc """
+  Transactions as rows, each leading to its own page, with their `account`
+  loaded. `more` offers the next ones, with the event `"more"`.
+  """
+  attr :transactions, :list, required: true
+  attr :more, :boolean, default: false
+  attr :show_account, :boolean, default: true
+
+  def transaction_list(assigns) do
+    ~H"""
+    <ul class="rows" id="transactions">
+      <li :for={transaction <- @transactions}>
+        <.link navigate={~p"/transactions/#{transaction}"}>
+          <span>
+            <b>{transaction.description}</b>
+            <small>
+              {if @show_account,
+                do: "#{day(transaction.date)}, #{transaction.account.name}",
+                else: day(transaction.date)}
+            </small>
+          </span>
+          <.amount value={transaction.amount} currency={transaction.account.currency} signed />
+        </.link>
+      </li>
+    </ul>
+    <.button :if={@more} phx-click="more">{gettext("Show more")}</.button>
+    """
+  end
+
+  @doc "A date as text."
+  def day(date), do: Calendar.strftime(date, "%b %-d, %Y")
 
   @doc "A button that shows only an icon. `label` says what it does."
   attr :icon, :string, required: true
@@ -73,6 +222,14 @@ defmodule SpendingWeb.Components do
   end
 
   defp paths(%{name: "home"} = assigns), do: ~H|<path d="M4 11l8-7 8 7v9H4z" />|
+
+  defp paths(%{name: "lines"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h10" />|
+
+  defp paths(%{name: "wallet"} = assigns) do
+    ~H"""
+    <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01" />
+    """
+  end
 
   defp paths(%{name: "sun"} = assigns) do
     ~H"""

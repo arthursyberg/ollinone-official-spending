@@ -8,7 +8,8 @@ import "./theme"
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: {_csrf_token: csrfToken},
+  // The offset, in minutes, is for what "today" is here (SpendingWeb.Today).
+  params: () => ({_csrf_token: csrfToken, utc_offset: -new Date().getTimezoneOffset()}),
   hooks,
 })
 
