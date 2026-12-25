@@ -160,7 +160,7 @@ msgstr ""
 msgid "All Transactions"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:355
+#: lib/spending_web/live/transaction_form_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Amount in %{currency}"
 msgstr ""
@@ -181,7 +181,7 @@ msgstr ""
 #: lib/spending_web/live/possession_form_live.ex:55
 #: lib/spending_web/live/recurring_one_live.ex:112
 #: lib/spending_web/live/rule_form_live.ex:154
-#: lib/spending_web/live/transaction_form_live.ex:378
+#: lib/spending_web/live/transaction_form_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -206,7 +206,7 @@ msgstr ""
 #: lib/spending/account.ex:211
 #: lib/spending/budget.ex:58
 #: lib/spending/categories.ex:146
-#: lib/spending/edits.ex:134
+#: lib/spending/edits.ex:135
 #: lib/spending/goal.ex:59
 #: lib/spending/one_off.ex:35
 #: lib/spending/possession.ex:29
@@ -234,7 +234,7 @@ msgid "Currency"
 msgstr ""
 
 #: lib/spending_web/export_controller.ex:26
-#: lib/spending_web/live/transaction_form_live.ex:359
+#: lib/spending_web/live/transaction_form_live.ex:365
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr ""
@@ -247,12 +247,12 @@ msgstr ""
 #: lib/spending_web/live/goal_form_live.ex:124
 #: lib/spending_web/live/possession_live.ex:110
 #: lib/spending_web/live/rules_live.ex:114
-#: lib/spending_web/live/transaction_form_live.ex:385
+#: lib/spending_web/live/transaction_form_live.ex:391
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:383
+#: lib/spending_web/live/transaction_form_live.ex:389
 #, elixir-autogen, elixir-format
 msgid "Delete this Transaction? This can't be undone."
 msgstr ""
@@ -285,7 +285,7 @@ msgstr ""
 #: lib/spending_web/export_controller.ex:98
 #: lib/spending_web/live/reports_live.ex:380
 #: lib/spending_web/live/rule_form_live.ex:112
-#: lib/spending_web/live/transaction_form_live.ex:351
+#: lib/spending_web/live/transaction_form_live.ex:357
 #: lib/spending_web/live/transactions_live.ex:315
 #: lib/spending_web/report_pdf.ex:122
 #: lib/spending_web/report_pdf.ex:176
@@ -306,7 +306,7 @@ msgstr ""
 #: lib/spending_web/live/category_form_live.ex:58
 #: lib/spending_web/live/possession_live.ex:102
 #: lib/spending_web/live/recurring_one_live.ex:89
-#: lib/spending_web/live/transaction_form_live.ex:286
+#: lib/spending_web/live/transaction_form_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
@@ -318,7 +318,7 @@ msgstr ""
 #: lib/spending_web/export_controller.ex:99
 #: lib/spending_web/live/reports_live.ex:381
 #: lib/spending_web/live/rule_form_live.ex:111
-#: lib/spending_web/live/transaction_form_live.ex:351
+#: lib/spending_web/live/transaction_form_live.ex:357
 #: lib/spending_web/live/transactions_live.ex:315
 #: lib/spending_web/report_pdf.ex:128
 #: lib/spending_web/report_pdf.ex:177
@@ -335,8 +335,8 @@ msgstr ""
 #: lib/spending_web/live/recurring_one_live.ex:111
 #: lib/spending_web/live/reports_live.ex:185
 #: lib/spending_web/live/settings_live.ex:62
-#: lib/spending_web/live/transaction_form_live.ex:312
-#: lib/spending_web/live/transaction_form_live.ex:377
+#: lib/spending_web/live/transaction_form_live.ex:318
+#: lib/spending_web/live/transaction_form_live.ex:383
 #: lib/spending_web/live/transactions_live.ex:244
 #, elixir-autogen, elixir-format
 msgid "Save"
@@ -391,13 +391,13 @@ msgstr ""
 msgid "What is in it now (below zero if you owe it)"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:343
+#: lib/spending_web/live/transaction_form_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "What it was"
 msgstr ""
 
 #: lib/spending_web/live/rule_form_live.ex:108
-#: lib/spending_web/live/transaction_form_live.ex:350
+#: lib/spending_web/live/transaction_form_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "Which way the money went"
 msgstr ""
@@ -497,8 +497,8 @@ msgstr ""
 #: lib/spending_web/export_controller.ex:30
 #: lib/spending_web/export_controller.ex:115
 #: lib/spending_web/live/rule_form_live.ex:137
-#: lib/spending_web/live/transaction_form_live.ex:300
-#: lib/spending_web/live/transaction_form_live.ex:364
+#: lib/spending_web/live/transaction_form_live.ex:306
+#: lib/spending_web/live/transaction_form_live.ex:370
 #: lib/spending_web/live/transactions_component.ex:160
 #: lib/spending_web/live/transactions_live.ex:282
 #, elixir-autogen, elixir-format
@@ -1056,7 +1056,7 @@ msgstr ""
 
 #: lib/spending_web/live/account_share_live.ex:82
 #: lib/spending_web/live/budget_share_live.ex:87
-#: lib/spending_web/live/transaction_form_live.ex:313
+#: lib/spending_web/live/transaction_form_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -1136,7 +1136,7 @@ msgstr ""
 msgid "Paste it here. It works only once."
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:326
+#: lib/spending_web/live/transaction_form_live.ex:332
 #, elixir-autogen, elixir-format
 msgid "Pending: your bank hasn't settled it yet."
 msgstr ""
@@ -1338,7 +1338,7 @@ msgstr[1] ""
 msgid "Add tags, with commas between"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:294
+#: lib/spending_web/live/transaction_form_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "All %{count} with the same name"
 msgstr ""
@@ -1361,7 +1361,7 @@ msgstr[1] ""
 msgid "Change them"
 msgstr ""
 
-#: lib/spending/edits.ex:122
+#: lib/spending/edits.ex:123
 #: lib/spending/rule.ex:143
 #, elixir-autogen, elixir-format
 msgid "Choose what to change"
@@ -1379,7 +1379,7 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:293
+#: lib/spending_web/live/transaction_form_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "Only this one"
 msgstr ""
@@ -1415,7 +1415,7 @@ msgstr ""
 msgid "There is nothing to undo."
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:327
+#: lib/spending_web/live/transaction_form_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "This can't be changed."
 msgstr ""
@@ -1435,12 +1435,12 @@ msgstr ""
 msgid "Undone."
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:317
+#: lib/spending_web/live/transaction_form_live.ex:323
 #, elixir-autogen, elixir-format
 msgid "What your bank says"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:291
+#: lib/spending_web/live/transaction_form_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "Which ones get this name"
 msgstr ""
@@ -1685,6 +1685,7 @@ msgstr ""
 msgid "Split off another part"
 msgstr ""
 
+#: lib/spending_web/live/receipts_component.ex:136
 #: lib/spending_web/live/rule_form_live.ex:195
 #: lib/spending_web/live/transaction_form_live.ex:195
 #, elixir-autogen, elixir-format
@@ -2009,11 +2010,6 @@ msgstr ""
 msgid "the text has “%{text}”"
 msgstr ""
 
-#: lib/spending_web/live/account_delete_live.ex:24
-#, elixir-autogen, elixir-format
-msgid "All its Transactions and what you changed in them are erased, for everyone. This can't be undone."
-msgstr ""
-
 #: lib/spending_web/components/sync_status.ex:119
 #, elixir-autogen, elixir-format
 msgid "Connect again"
@@ -2287,7 +2283,7 @@ msgstr ""
 msgid "Not moved between Accounts"
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:57
+#: lib/spending_web/components/shared_transaction.ex:67
 #, elixir-autogen, elixir-format
 msgid "Only %{owner} can change this."
 msgstr ""
@@ -2298,12 +2294,12 @@ msgstr ""
 msgid "Only you."
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:54
+#: lib/spending_web/components/shared_transaction.ex:56
 #, elixir-autogen, elixir-format
 msgid "Paid back by:"
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:37
+#: lib/spending_web/components/shared_transaction.ex:39
 #, elixir-autogen, elixir-format
 msgid "Pending: the bank hasn't settled it yet."
 msgstr ""
@@ -2373,12 +2369,12 @@ msgstr ""
 msgid "This is your own username."
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:47
+#: lib/spending_web/components/shared_transaction.ex:49
 #, elixir-autogen, elixir-format
 msgid "This money moved between Accounts. The other side is:"
 msgstr ""
 
-#: lib/spending_web/components/shared_transaction.ex:51
+#: lib/spending_web/components/shared_transaction.ex:53
 #, elixir-autogen, elixir-format
 msgid "This pays back:"
 msgstr ""
@@ -4018,4 +4014,74 @@ msgstr ""
 #: lib/spending_web/live/forecast_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "in 12 months"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:109
+#, elixir-autogen, elixir-format
+msgid "%{number} KB"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:113
+#, elixir-autogen, elixir-format
+msgid "%{number} MB"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:99
+#, elixir-autogen, elixir-format
+msgid "%{size}, added %{date}"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:143
+#, elixir-autogen, elixir-format
+msgid "Add photos or PDFs, up to %{size} each"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:151
+#, elixir-autogen, elixir-format
+msgid "Adding: %{percent}%"
+msgstr ""
+
+#: lib/spending_web/live/account_delete_live.ex:24
+#, elixir-autogen, elixir-format
+msgid "All its Transactions, with what you changed in them and their receipts, are erased, for everyone. This can't be undone."
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:87
+#, elixir-autogen, elixir-format
+msgid "Choose up to %{count} files at a time."
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:97
+#, elixir-autogen, elixir-format
+msgid "PDF"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:97
+#, elixir-autogen, elixir-format
+msgid "Photo"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:126
+#, elixir-autogen, elixir-format
+msgid "Receipts"
+msgstr ""
+
+#: lib/spending_web/components/shared_transaction.ex:59
+#, elixir-autogen, elixir-format
+msgid "Receipts:"
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:84
+#, elixir-autogen, elixir-format
+msgid "That file is too big. It can be up to %{size}."
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:80
+#, elixir-autogen, elixir-format
+msgid "That isn't a photo or PDF that Spending can keep. Use JPEG, PNG, WebP or PDF."
+msgstr ""
+
+#: lib/spending_web/live/receipts_component.ex:89
+#, elixir-autogen, elixir-format
+msgid "The file couldn't be kept. Try again."
 msgstr ""

@@ -46,11 +46,17 @@ defmodule SpendingWeb.TransactionFormLive do
       else: {:ok, assign(socket, :links, SharedTransaction.links(user, transaction))}
   end
 
-  # For whoever may change it, it is a form to fill in.
+  # For whoever may change it, it is a form to fill in, which stays as it is. What was done
+  # to its receipts is already kept.
   def refresh(%{assigns: %{links: _}} = socket) do
     %{current_user: user, transaction: %{id: id}} = socket.assigns
     transaction = Access.transaction!(user, id, :see)
     assign(socket, transaction: transaction, links: SharedTransaction.links(user, transaction))
+  end
+
+  def refresh(%{assigns: %{transaction: %{id: id}}} = socket) when id != nil do
+    send_update(SpendingWeb.ReceiptsComponent, id: "receipts")
+    socket
   end
 
   def refresh(socket), do: socket
@@ -254,6 +260,12 @@ defmodule SpendingWeb.TransactionFormLive do
 
   defp links(assigns) do
     ~H"""
+    <.live_component
+      module={SpendingWeb.ReceiptsComponent}
+      id="receipts"
+      current_user={@current_user}
+      transaction={@transaction}
+    />
     <.live_component
       module={SpendingWeb.TransferComponent}
       id="transferred"

@@ -224,6 +224,10 @@ defmodule Spending.Updates do
         where: r.refund_id in subquery(ids),
         select: digest([r.refund_id, r.purchase_id])
       ),
+      from(r in Access.receipts(user),
+        where: r.transaction_id in subquery(ids),
+        select: digest([r.id, r.transaction_id])
+      ),
       select(choices, [c], digest([c.id, c.dismissed, c.name, c.cadence, c.amount, c.date]))
     ]
     |> Enum.map(&Repo.one!/1)

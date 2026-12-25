@@ -37,6 +37,7 @@ defmodule Spending.Access do
     Goal,
     HiddenTransaction,
     Possession,
+    Receipt,
     RecurringChoice,
     Refund,
     Repo,
@@ -327,6 +328,14 @@ defmodule Spending.Access do
       do: Enum.map(found, &permit!(&1, user, purpose)),
       else: raise(NotFound)
   end
+
+  @doc "The receipts of the Transactions that the User can see."
+  @spec receipts(User.t()) :: Ecto.Query.t()
+  def receipts(user),
+    do: from(r in Receipt, where: not r.removed and r.transaction_id in subquery(seen_ids(user)))
+
+  @spec receipt!(User.t(), String.t()) :: Receipt.t()
+  def receipt!(user, id), do: user |> receipts() |> where([r], r.id == ^uuid!(id)) |> one!()
 
   @spec category!(User.t(), String.t(), purpose) :: Category.t()
   def category!(user, id, purpose) when purpose in [:see, :change],

@@ -40,6 +40,8 @@ defmodule Spending.Config do
                 test_simplefin_url: nil,
                 # How long a stop waits for jobs. The Hub kills the container after 10 s.
                 jobs_shutdown_ms: 3_000,
+                # Where the files of receipts are: the Hub's storage in the image
+                receipts_path: "/var/lib/spending/receipts",
                 # nil means priv/repo/migrations
                 migrations_path: nil
               ]
