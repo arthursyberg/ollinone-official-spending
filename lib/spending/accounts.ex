@@ -148,6 +148,7 @@ defmodule Spending.Accounts do
       parts: [],
       refund: nil,
       transfer: nil,
+      splits_by_rule: [],
       may_have_become: [],
       may_have_been: [],
       date: date

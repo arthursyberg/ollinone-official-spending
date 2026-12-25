@@ -19,6 +19,7 @@ defmodule Spending.Transaction do
     Money,
     PossibleDuplicate,
     Refund,
+    SplitByRule,
     TransactionEdit,
     TransactionPart,
     Transfer
@@ -57,6 +58,12 @@ defmodule Spending.Transaction do
     # Only the latter is loaded.
     belongs_to :guessed_transfer_to, __MODULE__
     has_one :transfer, Transfer, foreign_key: :transaction_id
+    # What Rules gave it (`Spending.Rules`). A Category is where the guessed one is.
+    field :category_by_rule, :boolean, default: false
+    field :merchant_by_rule, :string
+    field :tags_by_rule, {:array, :string}
+    field :ruled_from, :string
+    has_many :splits_by_rule, SplitByRule, preload_order: [asc: :position, asc: :id]
     has_many :parts, TransactionPart, preload_order: [asc: :position]
     # The amount as a form has it
     field :direction, Ecto.Enum, values: [:debit, :credit], virtual: true, default: :debit
@@ -71,7 +78,12 @@ defmodule Spending.Transaction do
   def name(%__MODULE__{} = transaction), do: default_name(transaction)
 
   @doc "What it is called when its User hasn't renamed it."
-  def default_name(transaction), do: transaction.merchant || transaction.description
+  def default_name(transaction),
+    do: transaction.merchant_by_rule || transaction.merchant || transaction.description
+
+  @doc "Its tags: those its User decided on, or else those of a Rule."
+  def tags(%__MODULE__{edit: %TransactionEdit{tags: tags}}) when tags != nil, do: tags
+  def tags(%__MODULE__{} = transaction), do: transaction.tags_by_rule || []
 
   @doc """
   Its Category: the one its User chose, or else that of the purchase it pays
@@ -141,7 +153,12 @@ defmodule Spending.Transaction do
   defp put_edit(changeset) do
     if get_field(changeset, :edit),
       do: changeset,
-      else: put_assoc(changeset, :edit, %TransactionEdit{})
+      else:
+        put_assoc(
+          changeset,
+          :edit,
+          TransactionEdit.changeset(%TransactionEdit{}, %{}, changeset.data)
+        )
   end
 
   defp fill_form_fields(%{amount: nil} = transaction), do: transaction

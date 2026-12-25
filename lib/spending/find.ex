@@ -3,6 +3,19 @@ defmodule Spending.Find do
   import Ecto.Query
   alias Spending.Repo
 
+  @doc "The name a User sees, in a query of a Transaction and its edit."
+  defmacro called(t, e) do
+    quote do
+      coalesce(
+        unquote(e).merchant,
+        coalesce(
+          unquote(t).merchant_by_rule,
+          coalesce(unquote(t).merchant, unquote(t).description)
+        )
+      )
+    end
+  end
+
   @doc "Those with that in the name their User sees, or of that amount, whichever way it went."
   def by_text(query, search) do
     case Decimal.parse(search) do
@@ -15,7 +28,7 @@ defmodule Spending.Find do
           [transaction: t, edit: e],
           fragment(
             "strpos(lower(?), lower(?)) > 0",
-            coalesce(e.merchant, coalesce(t.merchant, t.description)),
+            called(t, e),
             ^search
           )
         )

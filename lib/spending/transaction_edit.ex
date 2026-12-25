@@ -11,15 +11,16 @@ defmodule Spending.TransactionEdit do
   `merchant` is what they renamed it to. One in a Manual Account never has it:
   its `description` is theirs already.
 
-  `splits` (`Spending.Split`) are parts for other Categories. `refund_chosen` is
-  whether they said what it pays back: `refund_of`, or nothing. `no_transfer` is
-  that they said it is no Transfer, and `transfer_to`, on a Debit, the Credit that
-  they said it became.
+  `splits` (`Spending.Split`) are parts for other Categories, once `splits_chosen`
+  says that they decided about them, which may be that there are none. Until then
+  it has those of a Rule. `refund_chosen` is whether they said what it pays back:
+  `refund_of`, or nothing. `no_transfer` is that they said it is no Transfer, and
+  `transfer_to`, on a Debit, the Credit that they said it became.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Category, Clock, Money, Split, Transaction}
+  alias Spending.{Category, Clock, Money, Split, SplitByRule, Transaction}
 
   @type t :: %__MODULE__{}
 
@@ -33,6 +34,7 @@ defmodule Spending.TransactionEdit do
     field :merchant, :string
     field :note, :string
     field :tags, {:array, :string}
+    field :splits_chosen, :boolean, default: false
     field :refund_chosen, :boolean, default: false
     belongs_to :refund_of, Transaction
     field :no_transfer, :boolean, default: false
@@ -57,7 +59,9 @@ defmodule Spending.TransactionEdit do
   def changeset(edit, params, transaction) do
     wrong = gettext("Choose one from the list")
 
-    %{edit | tags_text: Enum.join(edit.tags || [], ", "), splits: shown_splits(edit, transaction)}
+    tags = Transaction.tags(%{transaction | edit: edit})
+
+    %{edit | tags_text: Enum.join(tags, ", "), splits: shown_splits(edit, transaction)}
     |> cast(params, [:category_id, :note, :tags_text], message: fn _, _ -> wrong end)
     # The cast takes any text for an id.
     |> validate_change(:category_id, fn field, id ->
@@ -66,16 +70,80 @@ defmodule Spending.TransactionEdit do
     |> put_category_at()
     |> validate_length(:note, max: 2000, message: too_long())
     |> validate_tags(:tags_text)
-    |> put_tags()
+    |> put_tags(tags)
     |> cast_assoc(:splits,
       with: &Split.changeset(&1, &2, &3, transaction.account.currency),
       sort_param: :splits_sort,
       drop_param: :splits_drop
     )
+    |> put_splits_chosen()
     |> foreign_key_constraint(:category_id, message: wrong)
   end
 
+  # Those of a Rule become the User's own only when they change them.
+  defp put_splits_chosen(%{data: %{splits_chosen: false, splits: [_ | _] = shown}} = changeset) do
+    changeset = prepare_changes(changeset, &store_splits/1)
+
+    cond do
+      not is_map_key(changeset.changes, :splits) -> changeset
+      changeset.valid? and same?(changeset, shown) -> delete_change(changeset, :splits)
+      true -> put_change(changeset, :splits_chosen, true)
+    end
+  end
+
+  defp put_splits_chosen(%{changes: %{splits: _}} = changeset),
+    do: put_change(changeset, :splits_chosen, true)
+
+  defp put_splits_chosen(changeset), do: changeset
+
+  defp same?(changeset, shown) do
+    [now, shown] =
+      for splits <- [get_assoc(changeset, :splits, :struct), shown] do
+        for s <- splits, do: {s.category_id, s.amount && Decimal.normalize(s.amount)}
+      end
+
+    now == shown
+  end
+
+  # Those shown are the Rule's, so either all are new here or none is stored.
+  defp store_splits(changeset) do
+    changes = Map.delete(changeset.changes, :splits)
+
+    changes =
+      if changes[:splits_chosen] do
+        splits =
+          for %{action: action} = split <- changeset.changes.splits,
+              action in [:insert, :update] do
+            fields = split |> apply_changes() |> Map.take([:position, :category_id, :amount])
+            %{split | data: %Split{}, action: :insert, changes: fields}
+          end
+
+        Map.put(changes, :splits, splits)
+      else
+        changes
+      end
+
+    %{changeset | data: %{changeset.data | splits: []}, changes: changes}
+  end
+
   # With as much as there is for each, which is less if the bank lowered the amount.
+  defp shown_splits(%{splits_chosen: false}, transaction) do
+    # A Rule's don't count for a refund.
+    splits = if transaction.refund, do: [], else: transaction.splits_by_rule
+
+    for %SplitByRule{} = s <- splits do
+      %Split{
+        id: s.id,
+        position: s.position,
+        category_id: s.category_id,
+        amount: s.amount,
+        amount_text: Money.plain(s.amount, transaction.account.currency)
+      }
+      # So that a form tells each one from a new one
+      |> Ecto.put_meta(state: :loaded)
+    end
+  end
+
   defp shown_splits(%{splits: splits}, transaction) when is_list(splits) do
     {splits, _} =
       Enum.map_reduce(splits, Decimal.abs(transaction.amount), fn split, left ->
@@ -120,10 +188,11 @@ defmodule Spending.TransactionEdit do
   @doc "The `category_at` that goes with a newly chosen Category, or with none."
   def category_at(id), do: if(id, do: Clock.now())
 
-  defp put_tags(changeset) do
-    case fetch_change(changeset, :tags_text) do
-      {:ok, text} -> put_change(changeset, :tags, read_tags(text))
-      :error -> changeset
+  # Sending the form as it was decides nothing.
+  defp put_tags(changeset, shown) do
+    case changeset |> get_field(:tags_text) |> read_tags() do
+      ^shown -> changeset
+      tags -> put_change(changeset, :tags, tags)
     end
   end
 

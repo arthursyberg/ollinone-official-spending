@@ -2,7 +2,19 @@ defmodule Spending.Categories do
   @moduledoc "The household's one list of Categories, and what each User hides from theirs."
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Query
-  alias Spending.{Access, Category, Edits, Repo, Split, Transaction, TransactionEdit}
+
+  alias Spending.{
+    Access,
+    Category,
+    Edits,
+    Repo,
+    Rule,
+    RuleSplit,
+    Split,
+    SplitByRule,
+    Transaction,
+    TransactionEdit
+  }
 
   @hidden "hidden_categories"
 
@@ -88,18 +100,15 @@ defmodule Spending.Categories do
       with {:ok, to} <- Ecto.UUID.cast(to),
            true <- to != category.id,
            %Category{} <- Repo.one(from c in Category, where: c.id == ^to, lock: "FOR KEY SHARE") do
-        Repo.update_all(
-          from(e in TransactionEdit, where: e.category_id == ^category.id),
-          set: [category_id: to]
-        )
+        for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule] do
+          Repo.update_all(from(x in table, where: x.category_id == ^category.id),
+            set: [category_id: to]
+          )
+        end
 
         Repo.update_all(
           from(t in Transaction, where: t.guessed_category_id == ^category.id),
           set: [guessed_category_id: to]
-        )
-
-        Repo.update_all(from(s in Split, where: s.category_id == ^category.id),
-          set: [category_id: to]
         )
 
         Edits.move_category(category.id, to)

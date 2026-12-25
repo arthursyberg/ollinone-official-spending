@@ -8,6 +8,7 @@ defmodule Spending.Refunds do
   a Transfer (`Spending.Transfers`) pays back nothing until its User says it is none.
   """
   import Ecto.Query
+  require Spending.Find
   alias Spending.{Access, Edits, Find, Refund, Repo, Transaction, TransactionEdit, Transfer, User}
 
   # How long after the purchase one is still guessed
@@ -183,11 +184,7 @@ defmodule Spending.Refunds do
       "" ->
         name = Transaction.name(refund)
 
-        where(
-          query,
-          [transaction: t, edit: e],
-          coalesce(e.merchant, coalesce(t.merchant, t.description)) == ^name
-        )
+        where(query, [transaction: t, edit: e], Find.called(t, e) == ^name)
 
       search ->
         Find.by_text(query, search)
