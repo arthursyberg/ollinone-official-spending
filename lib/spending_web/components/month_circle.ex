@@ -83,7 +83,7 @@ defmodule SpendingWeb.MonthCircle do
             :if={match?([_], day.bills)}
             transform={"translate(#{day.sign.x - 8} #{day.sign.y - 8}) scale(0.667)"}
           >
-            <SpendingWeb.CategoryIcons.paths name={Recurring.icon_of(hd(day.bills).plan)} />
+            <SpendingWeb.Components.paths name={Recurring.icon_of(hd(day.bills).plan)} />
           </g>
         </.link>
         <g :for={day <- @days} :if={day.pill} class="now">

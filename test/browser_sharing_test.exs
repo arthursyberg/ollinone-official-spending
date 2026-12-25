@@ -53,7 +53,7 @@ defmodule Spending.BrowserSharingTest do
     share(ctx.ana, ctx.joint, "ben")
 
     page
-    |> click_link("Transactions")
+    |> click_link("nav a", "Transactions")
     |> assert_has("#transactions li", count: 2)
     |> screen("shared-list", mode)
     |> click_link("#accounts a", "Joint")

@@ -34,7 +34,7 @@ defmodule Spending.BrowserSplitsTest do
 
   defp walk(page, mode) do
     page
-    |> click_link("Transactions")
+    |> click_link("nav a", "Transactions")
     |> assert_live()
     |> click("#transactions li:last-child a")
     |> assert_has("#cost", text: "$55.00")
