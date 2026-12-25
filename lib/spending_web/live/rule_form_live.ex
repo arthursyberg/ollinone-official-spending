@@ -255,7 +255,11 @@ defmodule SpendingWeb.RuleFormLive do
           id="save-past"
           phx-click="save"
           phx-value-past="true"
-          data-confirm={gettext("Change past Transactions? You can't undo it all at once.")}
+          data-confirm={
+            gettext(
+              "Change past Transactions? You can undo it on the Transactions page, until you change something else."
+            )
+          }
         >
           {ngettext("Save, and change this one", "Save, and change these %{count}", @preview.count)}
         </.button>

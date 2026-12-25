@@ -14,13 +14,15 @@ defmodule Spending.Rules do
   New Transactions go through all Rules, by `Spending.Categorizing.run/1`, and so
   does one whose name, text or amount becomes another. Past ones change only when
   the User says so for a Rule, and then only where that Rule wins. What a Rule
-  gave stays when it is changed or deleted.
+  gave stays when it is changed or deleted. Changing past ones is a change like any
+  other, which its User can undo (`Spending.Edits`). The Rule itself then stays.
   """
   import Ecto.Query
 
   alias Spending.{
     Access,
     Categories,
+    Edits,
     Money,
     Refund,
     Refunds,
@@ -77,6 +79,8 @@ defmodule Spending.Rules do
 
           before = look(user, ids)
           give_past(user, rule, matching)
+          Refunds.run(user.id)
+          Transfers.run(user.id)
           pairs = Enum.zip(before, look(user, ids))
           changes = for {was, is} <- pairs, seen(was) != seen(is), do: {was, is}
           {:error, {:preview, %{matches: length(matching), changes: changes}}}
@@ -106,12 +110,22 @@ defmodule Spending.Rules do
   @spec save(User.t(), Rule.t(), map, past: boolean) ::
           {:ok, Rule.t()} | {:error, Ecto.Changeset.t()}
   def save(user, rule, params, opts) do
-    Repo.transact(fn ->
-      with {:ok, rule} <- write(user, rule, params) do
-        if opts[:past], do: give_past(user, rule, matching(user, rule))
-        {:ok, rule}
-      end
-    end)
+    if opts[:past] do
+      Edits.record(user, fn ->
+        with {:ok, rule} <- write(user, rule, params) do
+          matching = matching(user, rule)
+
+          give = fn _ ->
+            give_past(user, rule, matching)
+            {:ok, rule}
+          end
+
+          {:ok, Enum.map(matching, & &1.id), give}
+        end
+      end)
+    else
+      Repo.transact(fn -> write(user, rule, params) end)
+    end
     |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
@@ -217,9 +231,66 @@ defmodule Spending.Rules do
         {t, for({what, {^id, value}} <- decide(rules, t), into: %{}, do: {what, value})}
       end
     )
+  end
 
-    Refunds.run(user.id)
-    Transfers.run(user.id)
+  # Undoing, for `Spending.Edits`
+
+  @given [
+    :guessed_category_id,
+    :category_unsure,
+    :guessed_from,
+    :category_by_rule,
+    :merchant_by_rule,
+    :tags_by_rule,
+    :ruled_from
+  ]
+
+  @doc "What the Rules gave a Transaction, or in their place was guessed."
+  def given(transaction) do
+    splits =
+      for s <- transaction.splits_by_rule,
+          do: %{
+            position: s.position,
+            category_id: s.category_id,
+            amount: Decimal.normalize(s.amount)
+          }
+
+    transaction |> Map.take(@given) |> Map.put(:splits, splits)
+  end
+
+  @doc "Puts back what `given/1` gave, as `{id, given}`, with text keys. `categories` are those still there."
+  def restore(all, categories) do
+    there = &if(&1 in categories, do: &1)
+
+    store_rows(
+      for {id, given} <- all do
+        fields =
+          %Transaction{} |> Ecto.Changeset.cast(given, @given) |> Ecto.Changeset.apply_changes()
+
+        category_id = there.(fields.guessed_category_id)
+
+        fields
+        |> Map.take([:id | @given])
+        |> Map.merge(%{id: id, guessed_category_id: category_id})
+      end
+    )
+
+    Repo.delete_all(
+      from s in SplitByRule, where: s.transaction_id in ^Enum.map(all, &elem(&1, 0))
+    )
+
+    rows =
+      for {id, %{"splits" => splits}} <- all, s <- splits, there.(s["category_id"]) do
+        %{
+          id: Ecto.UUID.generate(),
+          transaction_id: id,
+          position: s["position"],
+          category_id: s["category_id"],
+          amount: Decimal.new(s["amount"])
+        }
+      end
+
+    for rows <- Enum.chunk_every(rows, @chunk), do: Repo.insert_all(SplitByRule, rows)
   end
 
   defp transactions(user_id) do
@@ -297,6 +368,11 @@ defmodule Spending.Rules do
           given != %{},
           do: given |> Enum.reduce(t, &put/2) |> Map.take(Map.keys(@stored))
 
+    store_rows(rows)
+    store_splits(for {t, %{splits: splits}} <- all, do: {t, splits})
+  end
+
+  defp store_rows(rows) do
     for rows <- Enum.chunk_every(rows, @chunk) do
       Repo.update_all(
         from(t in Transaction,
@@ -317,8 +393,6 @@ defmodule Spending.Rules do
         []
       )
     end
-
-    store_splits(for {t, %{splits: splits}} <- all, do: {t, splits})
   end
 
   # `Spending.Categorizing` guesses again where there is none.

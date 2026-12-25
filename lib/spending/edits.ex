@@ -5,7 +5,7 @@ defmodule Spending.Edits do
 
   Everything that changes a Transaction for a User goes through `record/3`, which
   keeps how each one was in `Spending.LastChange`. A new kind of change needs
-  only its place in `state/2` and `restore/1`, and one that points at a Category
+  only its place in `state/3` and `restore/1`, and one that points at a Category
   also in `move_category/2`.
   """
   use Gettext, backend: SpendingWeb.Gettext
@@ -25,6 +25,7 @@ defmodule Spending.Edits do
     Receipts,
     Refunds,
     Repo,
+    Rules,
     Split,
     Transaction,
     TransactionEdit,
@@ -228,13 +229,17 @@ defmodule Spending.Edits do
   or `{:error, reason}` to change nothing. One that leaves all as it was isn't
   the last change.
   """
-  def record(user, ids, change) do
+  def record(user, ids, change), do: record(user, fn -> {:ok, ids, change} end)
+
+  @doc "As `record/3`, for when only `prepare`, in the same database transaction, can say which ones and what."
+  def record(user, prepare) do
     fn ->
       one_at_a_time(user)
-      transactions = Access.transactions!(user, ids, :change)
-      before = states(transactions)
 
-      with {:ok, result} <- change.(transactions) do
+      with {:ok, ids, change} <- prepare.(),
+           transactions = Access.transactions!(user, ids, :change),
+           before = states(transactions),
+           {:ok, result} <- change.(transactions) do
         now = states(Access.transactions!(user, ids, :change))
 
         changed =
@@ -266,8 +271,10 @@ defmodule Spending.Edits do
   end
 
   # A sync may hide one after this change, which undoing it must not show. So whether it
-  # was Hidden is kept only if that was the change.
+  # was Hidden is kept only if that was the change, and so is what Rules gave it.
   defp changed(before, now) do
+    before = if before.by_rules == now.by_rules, do: Map.delete(before, :by_rules), else: before
+
     edit =
       if before.edit.hidden == now.edit.hidden,
         do: Map.delete(before.edit, :hidden),
@@ -294,7 +301,8 @@ defmodule Spending.Edits do
           s <- if(transaction.edit, do: transaction.edit.splits, else: []),
           do: %{category_id: s.category_id, amount: Decimal.normalize(s.amount)}
         ),
-      typed: if(Account.manual?(transaction.account), do: Map.take(transaction, @typed))
+      typed: if(Account.manual?(transaction.account), do: Map.take(transaction, @typed)),
+      by_rules: Rules.given(transaction)
     }
   end
 
@@ -351,7 +359,11 @@ defmodule Spending.Edits do
 
   defp categories(before) do
     for {_, before} <- before,
-        %{"category_id" => id} when id != nil <- [before["edit"] | before["splits"] || []],
+        by_rules = before["by_rules"] || %{},
+        id <-
+          [by_rules["guessed_category_id"], before["edit"]["category_id"]] ++
+            for(s <- (before["splits"] || []) ++ (by_rules["splits"] || []), do: s["category_id"]),
+        id != nil,
         uniq: true,
         do: id
   end
@@ -392,6 +404,7 @@ defmodule Spending.Edits do
     restore_splits(before, there)
     for {_, before} <- before, do: Receipts.restore(before["receipts"])
     for {id, before} <- before, do: Duplicates.restore(id, before["answers"])
+    Rules.restore(for({id, %{"by_rules" => given}} <- before, do: {id, given}), there)
 
     for {id, %{"typed" => %{} = typed}} <- before do
       typed = %Transaction{} |> cast(typed, @typed) |> apply_changes() |> Map.take(@typed)
@@ -434,44 +447,61 @@ defmodule Spending.Edits do
 
   @doc "For `Spending.Categories.delete/3`: what everyone can undo to one Category becomes another."
   def move_category(from, to) do
-    Repo.update_all(
-      from(l in LastChange,
-        where: fragment("? #>> '{edit,category_id}'", l.before) == ^from,
-        update: [
-          set: [
-            before:
-              fragment("jsonb_set(?, '{edit,category_id}', to_jsonb(?::text))", l.before, ^to)
+    for path <- [["edit", "category_id"], ["by_rules", "guessed_category_id"]] do
+      Repo.update_all(
+        from(l in LastChange,
+          where: fragment("? #>> ?", l.before, type(^path, {:array, :string})) == ^from,
+          update: [
+            set: [
+              before:
+                fragment(
+                  "jsonb_set(?, ?, to_jsonb(?::text))",
+                  l.before,
+                  type(^path, {:array, :string}),
+                  ^to
+                )
+            ]
           ]
-        ]
-      ),
-      []
-    )
+        ),
+        []
+      )
+    end
 
-    Repo.update_all(
-      from(l in LastChange,
-        where: fragment("? -> 'splits' @> ?", l.before, ^[%{category_id: from}]),
-        update: [
-          set: [
-            before:
-              fragment(
-                """
-                jsonb_set(?, '{splits}', (
-                  SELECT jsonb_agg(
-                    CASE WHEN s ->> 'category_id' = ? THEN s || jsonb_build_object('category_id', ?::text) ELSE s END
-                    ORDER BY n
-                  )
-                  FROM jsonb_array_elements(? -> 'splits') WITH ORDINALITY AS x(s, n)
-                ))
-                """,
-                l.before,
-                ^from,
-                ^to,
-                l.before
-              )
+    for path <- [["splits"], ["by_rules", "splits"]] do
+      Repo.update_all(
+        from(l in LastChange,
+          where:
+            fragment(
+              "? #> ? @> ?",
+              l.before,
+              type(^path, {:array, :string}),
+              ^[%{category_id: from}]
+            ),
+          update: [
+            set: [
+              before:
+                fragment(
+                  """
+                  jsonb_set(?, ?, (
+                    SELECT jsonb_agg(
+                      CASE WHEN s ->> 'category_id' = ? THEN s || jsonb_build_object('category_id', ?::text) ELSE s END
+                      ORDER BY n
+                    )
+                    FROM jsonb_array_elements(? #> ?) WITH ORDINALITY AS x(s, n)
+                  ))
+                  """,
+                  l.before,
+                  type(^path, {:array, :string}),
+                  ^from,
+                  ^to,
+                  l.before,
+                  type(^path, {:array, :string})
+                )
+            ]
           ]
-        ]
-      ),
-      []
-    )
+        ),
+        []
+      )
+    end
   end
 end

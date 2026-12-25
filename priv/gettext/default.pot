@@ -212,7 +212,7 @@ msgstr ""
 #: lib/spending/account.ex:226
 #: lib/spending/budget.ex:58
 #: lib/spending/categories.ex:153
-#: lib/spending/edits.ex:135
+#: lib/spending/edits.ex:136
 #: lib/spending/goal.ex:59
 #: lib/spending/one_off.ex:35
 #: lib/spending/possession.ex:29
@@ -1376,7 +1376,7 @@ msgstr[1] ""
 msgid "Change them"
 msgstr ""
 
-#: lib/spending/edits.ex:123
+#: lib/spending/edits.ex:124
 #: lib/spending/rule.ex:143
 #, elixir-autogen, elixir-format
 msgid "Choose what to change"
@@ -1791,11 +1791,6 @@ msgstr ""
 msgid "Change a Rule"
 msgstr ""
 
-#: lib/spending_web/live/rule_form_live.ex:258
-#, elixir-autogen, elixir-format
-msgid "Change past Transactions? You can't undo it all at once."
-msgstr ""
-
 #: lib/spending_web/live/rules_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Delete Rule %{number}"
@@ -1900,14 +1895,14 @@ msgstr ""
 msgid "Percent of part %{number}"
 msgstr ""
 
-#: lib/spending_web/live/rule_form_live.ex:260
+#: lib/spending_web/live/rule_form_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "Save, and change this one"
 msgid_plural "Save, and change these %{count}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/spending_web/live/rule_form_live.ex:263
+#: lib/spending_web/live/rule_form_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Save, only for new Transactions"
 msgstr ""
@@ -4715,4 +4710,9 @@ msgstr ""
 #: lib/spending_web/live/year_in_review_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "The PDF has only the letters of Latin alphabets, and shows empty boxes for others. The full report has CSV files with them all."
+msgstr ""
+
+#: lib/spending_web/live/rule_form_live.ex:259
+#, elixir-autogen, elixir-format
+msgid "Change past Transactions? You can undo it on the Transactions page, until you change something else."
 msgstr ""

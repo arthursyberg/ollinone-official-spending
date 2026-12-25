@@ -288,6 +288,60 @@ defmodule Spending.RulesTest do
              rows(ctx.conn)
   end
 
+  describe "applying a Rule to past Transactions can be undone at once" do
+    defp undo(conn), do: conn |> open("/transactions") |> element("#undo") |> render_click()
+
+    test "with all that it set, and the Rule stays for new ones", ctx do
+      add_rule(ctx.conn, merchant: "Zorblax", tags_text: "first", splits: [{"Fun", "50"}])
+      for amount <- ["-10", "-20"], do: buy(ctx, "Zorblax", amount: amount)
+      buy(ctx, "Zorblax", amount: "20")
+      connect(ctx)
+      before = rows(ctx.conn)
+
+      [path] = rule_paths(ctx.conn)
+
+      rule = [
+        category: "Gifts",
+        new_name: "The Z",
+        tags_text: "odd",
+        splits: [{"Groceries", "25"}]
+      ]
+
+      ctx.conn |> preview(path, rule) |> save(:past)
+
+      assert rows(ctx.conn)["−$10.00"] ==
+               {"The Z", ["Gifts $2.50", "Groceries $2.50", "Fun $5.00"], ["odd"]}
+
+      assert undo(ctx.conn) =~ "Undone."
+      assert rows(ctx.conn) == before
+      buy(ctx, "Zorblax", amount: "-40")
+      sync_now(ctx)
+      now = rows(ctx.conn)
+      assert Map.take(now, Map.keys(before)) == before
+
+      assert {"The Z", ["Gifts $10.00", "Groceries $10.00", "Fun $20.00"], ["odd"]} =
+               now["−$40.00"]
+    end
+
+    test "also when a Category from before was deleted meanwhile", ctx do
+      category = add_category(ctx.conn, name: "Oddities")
+      rule = [merchant: "Zorblax", category: "Oddities", splits: [{"Oddities", "50"}]]
+      add_rule(ctx.conn, rule)
+      buy(ctx, "Zorblax", amount: "-10")
+      connect(ctx)
+      [path] = rule_paths(ctx.conn)
+
+      ctx.conn
+      |> preview(path, category: "Gifts", splits: [{"Groceries", "50"}])
+      |> save(:past)
+
+      view = open(ctx.conn, category <> "/delete")
+      view |> form("#delete", delete: %{to: option(view, "Fun")}) |> render_submit()
+      undo(ctx.conn)
+      assert %{"−$10.00" => {_, ["Fun $5.00", "Fun $5.00"], _}} = rows(ctx.conn)
+    end
+  end
+
   test "in a Manual Account the typed name stays, and splits can be corrected", ctx do
     rule = [text: "zorblax", new_name: "The Z", tags_text: "odd", splits: [{"Fun", "25"}]]
     add_rule(ctx.conn, rule)
