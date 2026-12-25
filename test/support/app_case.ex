@@ -357,16 +357,18 @@ defmodule SpendingWeb.AppCase do
 
   # Phoenix keeps a page that long polls in a process that nothing leads from to this app.
   # Its first answer has a token, in which that process is.
-  defp own_long_poll(%{request_path: "/live/longpoll", status: 410} = conn, instance) do
-    %{"token" => token} = conn.resp_body |> IO.iodata_to_binary() |> Jason.decode!()
-    [_, data, _] = String.split(token, ".")
-    data = data |> Base.url_decode64!(padding: false) |> :erlang.binary_to_term()
-    {{:v1, _, pid, _}, _, _} = data
+  defp own_long_poll(%{request_path: "/live/longpoll", status: 200} = conn, instance) do
+    with %{"status" => 410, "token" => token} <-
+           conn.resp_body |> IO.iodata_to_binary() |> Jason.decode!() do
+      [_, data, _] = String.split(token, ".")
+      data = data |> Base.url_decode64!(padding: false) |> :erlang.binary_to_term()
+      {{:v1, _, pid, _}, _, _} = data
 
-    :sys.replace_state(pid, fn state ->
-      Instance.put(instance)
-      state
-    end)
+      :sys.replace_state(pid, fn state ->
+        Instance.put(instance)
+        state
+      end)
+    end
 
     conn
   end
