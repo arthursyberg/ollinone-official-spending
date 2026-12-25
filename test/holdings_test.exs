@@ -107,4 +107,18 @@ defmodule Spending.HoldingsTest do
              ["XYZ", "1.5", "Not given"]
            ]
   end
+
+  test "only the owner sees them, as they would show what a Hidden purchase bought", ctx do
+    ben = sign_in(ctx.app, "ben")
+    holds(ctx, [holding([])])
+    connect(ctx)
+    path = path(ctx)
+    share(ctx.conn, path, "ben")
+
+    assert shown(ctx.conn, path) =~ "Total Market"
+    seen = shown(ben, path)
+    assert seen =~ "IRA"
+    refute seen =~ "Total Market"
+    refute seen =~ "Holdings"
+  end
 end

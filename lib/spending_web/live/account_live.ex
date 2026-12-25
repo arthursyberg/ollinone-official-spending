@@ -28,7 +28,8 @@ defmodule SpendingWeb.AccountLive do
        account: account,
        connection: connection,
        viewers: viewers,
-       holdings: Holding.list(account),
+       # They would show a viewer the shares that a Hidden purchase bought.
+       holdings: if(account.shared_by, do: [], else: Holding.list(account)),
        payoff: Loan.payoff(socket.assigns.current_user, account)
      )
      |> ask()}
