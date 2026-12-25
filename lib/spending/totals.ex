@@ -61,15 +61,16 @@ defmodule Spending.Totals do
   end
 
   @doc """
-  The totals of a selection by month, Category or merchant, and by currency, those with
+  The totals of a selection by month, Category, merchant or Account, and by currency, those with
   the least Net first. What comes with each is its:
 
     * month, one of the `{:months, ranges}` asked for, which follow each other
     * `:category`: an id, or nil for what has none. What is in another counts for that
       one. A refund is money in of what it pays back.
     * `:merchant`: a name, in one of the ways it is written
+    * `:account`: an id
   """
-  @spec by(User.t(), selection, {:months, [Date.Range.t()]} | :category | :merchant) ::
+  @spec by(User.t(), selection, {:months, [Date.Range.t()]} | :category | :merchant | :account) ::
           [{Date.Range.t() | String.t() | nil, t}]
   def by(user, selection, {:months, months}) do
     starts = Enum.map(months, & &1.first)
@@ -90,6 +91,14 @@ defmodule Spending.Totals do
     |> select_merge([transaction: t, edit: e], %{
       key: fragment("min(?) OVER (PARTITION BY lower(?))", called(t, e), called(t, e))
     })
+    |> select_merge(^%{amount: amount(selection)})
+    |> grouped()
+  end
+
+  def by(user, selection, :account) do
+    user
+    |> each(selection)
+    |> select_merge([account: a], %{key: a.id})
     |> select_merge(^%{amount: amount(selection)})
     |> grouped()
   end

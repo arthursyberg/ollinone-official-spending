@@ -55,9 +55,13 @@ defmodule SpendingWeb.ReceiptCase do
     view |> element("#undo") |> render_click()
   end
 
+  # One may be deleted between being listed and being read.
   def files(app) do
-    case File.ls(app.receipts) do
-      {:ok, files} -> for file <- Enum.sort(files), do: File.read!(Path.join(app.receipts, file))
+    with {:ok, names} <- File.ls(app.receipts) do
+      for name <- Enum.sort(names),
+          {:ok, content} <- [File.read(Path.join(app.receipts, name))],
+          do: content
+    else
       {:error, :enoent} -> []
     end
   end

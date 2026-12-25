@@ -1865,3 +1865,53 @@ form + [role="status"]:not(:empty) {
 #alerts li {
   align-items: center;
 }
+
+/* Forecast */
+
+.chart.estimate .line {
+  stroke-dasharray: 10 9;
+}
+
+.chart .second {
+  stroke: var(--ink2);
+  stroke-width: 2.5;
+}
+
+.tried {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.tried span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tried i {
+  width: 28px;
+  height: 9px;
+  border: 2.5px solid var(--ink);
+  background: var(--ok);
+}
+
+.tried .without {
+  height: 0;
+  border-width: 2.5px 0 0;
+  border-color: var(--ink2);
+}
+
+.chart td + td {
+  padding-left: 28px;
+}
+
+#forecasts [aria-current] .name {
+  padding: 2px 8px;
+  background: var(--acc);
+  color: var(--on);
+}
+
+.coming-up + .button {
+  margin-top: 14px;
+}

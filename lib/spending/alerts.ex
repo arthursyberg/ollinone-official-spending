@@ -29,6 +29,7 @@ defmodule Spending.Alerts do
     Budgets,
     Connection,
     Connections,
+    Forecast,
     Recurring,
     RecurringPlan,
     Repo,
@@ -111,6 +112,12 @@ defmodule Spending.Alerts do
       connection ->
         [{connection.id, [], %{connection: connection, error: nil}}]
     end)
+  end
+
+  # The same one until it no longer is, whichever day it is expected on.
+  defp find(:below, user, now) do
+    for forecast <- user |> Forecast.list(now.accounts, now.plans) |> Forecast.short(),
+        do: {forecast.account.id, [], %{forecast: forecast}}
   end
 
   defp find(:budget, user, %{settings: %{budget_percent: percent}}) do

@@ -12,7 +12,7 @@ defmodule Spending.Alert do
   @type t :: %__MODULE__{}
 
   # In the order in which they are shown. Those in `Spending.AlertSettings` can be turned off.
-  @kinds [:connection, :missed, :low, :budget, :due, :large, :rise, :new]
+  @kinds [:connection, :below, :missed, :low, :budget, :due, :large, :rise, :new]
 
   def kinds, do: @kinds
 

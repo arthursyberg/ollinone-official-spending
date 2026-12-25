@@ -50,6 +50,7 @@ defmodule SpendingWeb.Router do
       live "/net-worth", NetWorthLive
       live "/possessions/new", PossessionFormLive
       live "/possessions/:id", PossessionLive
+      live "/forecast", ForecastLive
       live "/bills", RecurringLive
       live "/bills/:id", RecurringOneLive
       live "/budgets", BudgetsLive

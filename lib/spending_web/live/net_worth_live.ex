@@ -73,6 +73,7 @@ defmodule SpendingWeb.NetWorthLive do
         </ul>
       </.panel>
       <.panel :if={Enum.any?(@accounts, & &1.counted)} title={gettext("Your Accounts")}>
+        <:aside><.button navigate={~p"/forecast"}>{gettext("See the forecast")}</.button></:aside>
         <.account_cards accounts={@accounts} counted />
       </.panel>
     </Layouts.app>

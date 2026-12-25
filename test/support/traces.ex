@@ -180,11 +180,20 @@ defmodule SpendingWeb.Traces do
 
     pages = for {"/transactions/" <> _ = path, _} <- seen, live?(path), do: path
 
-    for word <- words do
-      never = if word =~ ~r/^[\d.,]+$/, do: "98765.43", else: "qqzzqq"
+    # Nothing changes meanwhile, so what never was is asked for once and not for each word.
+    never_for = &if &1 =~ ~r/^[\d.,]+$/, do: "98765.43", else: "qqzzqq"
 
-      for {{what, found}, {what, nothing}} <-
-            Enum.zip(asks(conn, pages, word), asks(conn, pages, never)) do
+    nothing =
+      Map.new(
+        Enum.uniq_by(words, never_for),
+        &{never_for.(&1), asks(conn, pages, never_for.(&1))}
+      )
+
+    for word <- words, never = never_for.(word) do
+      found = asks(conn, pages, word)
+      assert length(found) == length(nothing[never])
+
+      for {{what, found}, {what, nothing}} <- Enum.zip(found, nothing[never]) do
         assert without(found, word) == without(nothing, never),
                "#{what} has a trace: #{word}"
       end
