@@ -570,6 +570,58 @@ main {
   flex: none;
 }
 
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.splits {
+  display: grid;
+  gap: 12px;
+}
+
+.splits > .button {
+  justify-self: start;
+}
+
+.splits p {
+  margin: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 130px auto;
+  align-items: end;
+  gap: 10px;
+}
+
+/* A purchase and what to say about it */
+
+.refund .panel > * + * {
+  margin-top: 12px;
+}
+
+.refund .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.refund p a,
+.refund .rows a {
+  display: inline;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 /* Tags */
 
 .rows a > span:first-child {

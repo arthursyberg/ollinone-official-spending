@@ -12,7 +12,16 @@ defmodule Spending.Transaction do
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Account, Category, Money, PossibleDuplicate, TransactionEdit}
+
+  alias Spending.{
+    Account,
+    Category,
+    Money,
+    PossibleDuplicate,
+    Refund,
+    TransactionEdit,
+    TransactionPart
+  }
 
   @type t :: %__MODULE__{}
 
@@ -40,6 +49,10 @@ defmodule Spending.Transaction do
     belongs_to :guessed_category, Category
     field :category_unsure, :boolean, default: false
     field :guessed_from, :string
+    # What `Spending.Refunds` guessed it pays back, and what counts. Only the latter is loaded.
+    belongs_to :guessed_refund_of, __MODULE__
+    has_one :refund, Refund, foreign_key: :refund_id
+    has_many :parts, TransactionPart, preload_order: [asc: :position]
     # The amount as a form has it
     field :direction, Ecto.Enum, values: [:debit, :credit], virtual: true, default: :debit
     field :amount_text, :string, virtual: true
@@ -55,9 +68,23 @@ defmodule Spending.Transaction do
   @doc "What it is called when its User hasn't renamed it."
   def default_name(transaction), do: transaction.merchant || transaction.description
 
-  @doc "Its Category: the one its User chose, or else the guessed one."
-  def category(%__MODULE__{edit: %TransactionEdit{category: %Category{} = chosen}}), do: chosen
-  def category(%__MODULE__{} = transaction), do: transaction.guessed_category
+  @doc """
+  Its Category: the one its User chose, or else that of the purchase it pays
+  back, or else the guessed one. If it is split, that of what is left.
+  """
+  def category(%__MODULE__{parts: [%TransactionPart{position: 0, category: category} | _]}),
+    do: category
+
+  def category(%__MODULE__{}), do: nil
+
+  @doc "What of it is for which Category, which adds up to its amount. More than one if it is split."
+  @spec parts(t) :: [TransactionPart.t()]
+  def parts(%__MODULE__{parts: parts}) do
+    case Enum.reject(parts, &Decimal.equal?(&1.amount, 0)) do
+      [] -> Enum.take(parts, 1)
+      parts -> parts
+    end
+  end
 
   @doc """
   What the App isn't sure of, which marks it To Review: its `:category`, which is
@@ -65,7 +92,10 @@ defmodule Spending.Transaction do
   """
   @spec to_review(t) :: [:category | :duplicate]
   def to_review(%__MODULE__{edit: edit} = transaction) do
-    category = transaction.category_unsure and (edit == nil or edit.category_id == nil)
+    category =
+      transaction.category_unsure and transaction.refund == nil and
+        (edit == nil or edit.category_id == nil)
+
     duplicate = transaction.may_have_become != [] or transaction.may_have_been != []
     for {what, true} <- [category: category, duplicate: duplicate], do: what
   end
@@ -77,7 +107,7 @@ defmodule Spending.Transaction do
     transaction
     |> fill_form_fields()
     |> cast(params, required)
-    |> cast_assoc(:edit)
+    |> cast_assoc(:edit, with: &TransactionEdit.changeset(&1, &2, transaction))
     |> put_edit()
     |> validate_required(required, message: gettext("Fill this in"))
     |> validate_length(:description, max: 200, message: gettext("This is too long"))
@@ -86,6 +116,20 @@ defmodule Spending.Transaction do
     end)
     |> Money.cast_amount(:amount_text, :amount, transaction.account.currency)
     |> put_sign()
+    |> check_splits()
+  end
+
+  defp check_splits(changeset) do
+    case {changeset.changes, get_field(changeset, :amount)} do
+      {%{edit: edit}, %Decimal{} = amount} ->
+        %{
+          changeset
+          | changes: Map.put(changeset.changes, :edit, TransactionEdit.check_splits(edit, amount))
+        }
+
+      _ ->
+        changeset
+    end
   end
 
   # So that a form has one to show.
@@ -113,7 +157,7 @@ defmodule Spending.Transaction do
         changeset
 
       Decimal.equal?(amount, 0) ->
-        add_error(changeset, :amount_text, gettext("Write an amount above zero"))
+        add_error(changeset, :amount_text, Money.above_zero())
 
       get_field(changeset, :direction) == :debit ->
         put_change(changeset, :amount, amount |> Decimal.abs() |> Decimal.negate())

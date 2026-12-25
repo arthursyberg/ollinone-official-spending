@@ -9,9 +9,22 @@ defmodule Spending.Categorizing do
 
   What is learned is read from the User's own choices: the latest for a merchant
   counts. So undoing one, or deleting its Category, needs nothing done here.
+
+  A refund takes the Category of what it pays back over the guessed one, so
+  `Spending.Refunds` guesses after this.
   """
   import Ecto.Query
-  alias Spending.{Categories, Category, MerchantList, Repo, Transaction, TransactionEdit, User}
+
+  alias Spending.{
+    Categories,
+    Category,
+    MerchantList,
+    Refunds,
+    Repo,
+    Transaction,
+    TransactionEdit,
+    User
+  }
 
   # PostgreSQL takes 65,535 values at a time.
   @chunk 5000
@@ -41,7 +54,7 @@ defmodule Spending.Categorizing do
         end
       end)
 
-    :ok
+    Refunds.run(user_id)
   end
 
   # One being changed right now is left to whoever changes it, who calls this next.

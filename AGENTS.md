@@ -44,6 +44,8 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component.
 - `lib/spending/transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`, apart from what the source said. Show its name with `Transaction.name/1`, never `.description`. `merchant.ex`: readable names from banks' texts.
 - `lib/spending/edits.ex`: changing one or many Transactions, and undo. Every change a User makes to one goes through `Edits.record/3`; add a new kind of change to its `state/2` and `restore/1`.
+- `lib/spending/transaction_part.ex`: what of a Transaction counts for which Category, always adding up to its amount. Anything by Category adds up this view, joined to `Access.transactions/2`; show `Transaction.parts/1`. `split.ex`: what a User took off for other Categories; what is left has the Transaction's own.
+- `lib/spending/refunds.ex`: which purchase a refund pays back, guessed after every `Categorizing.run/1` or said by the User. It goes back to its purchase's Categories unless its User chose one. `refund.ex` is the link that counts.
 - `lib/spending_web/components/sync_status.ex`: how current a SimpleFIN Account is and what is wrong. Also `moment/2`, a time on the User's clock.
 - `lib/spending/categorizing.ex`: gives each Transaction a Category by itself, from what was learned and then `merchant_list.ex`; a new source goes in its `guess/3`. Call `Categorizing.run/1` after committing anything that adds or renames Transactions. Show `Transaction.category/1`; `Transaction.to_review/1` says what is unsure, and `/review` lists it.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
@@ -66,7 +68,7 @@ Read `docs/look.md` first. A page is:
 ```
 
 - `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
-- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `balance` (an Account's, with "owed" in words), `to_review`, `category`, `account_cards`, `transaction_list`. For possible duplicates, `SpendingWeb.DuplicatesComponent`. For a list to select from, with changing many and undo, use `SpendingWeb.TransactionsComponent`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `balance` (an Account's, with "owed" in words), `to_review`, `category`, `account_cards`, `transaction_list`. For possible duplicates, `SpendingWeb.DuplicatesComponent`; for refunds, `SpendingWeb.RefundComponent`. For a list to select from, with changing many and undo, use `SpendingWeb.TransactionsComponent`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
 - Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests

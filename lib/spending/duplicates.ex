@@ -15,7 +15,9 @@ defmodule Spending.Duplicates do
     Clock,
     Edits,
     PossibleDuplicate,
+    Refunds,
     Repo,
+    Split,
     Transaction,
     TransactionEdit
   }
@@ -135,6 +137,7 @@ defmodule Spending.Duplicates do
   @doc "For `Spending.Sync`, which is sure: makes the two one, and forgets the other."
   def merge(gone_id, came_id) do
     add_work(gone_id, came_id)
+    Refunds.move(came_id, gone_id)
     said = Repo.one!(from t in Transaction, where: t.id == ^came_id, select: map(t, @said))
     # Its id at the bank can be used again only once it is gone.
     Repo.delete_all(from t in Transaction, where: t.id == ^came_id)
@@ -172,6 +175,7 @@ defmodule Spending.Duplicates do
     if other = Enum.find(edits, &(&1.transaction_id == from)) do
       own = Enum.find(edits, %TransactionEdit{}, &(&1.transaction_id == to))
       chosen = Enum.max_by([own, other], &chosen_at/1)
+      refund = if own.refund_chosen, do: own, else: other
 
       work = %{
         transaction_id: to,
@@ -179,7 +183,9 @@ defmodule Spending.Duplicates do
         category_at: chosen.category_at,
         merchant: own.merchant || other.merchant,
         note: notes(own.note, other.note),
-        tags: own.tags && other.tags && TransactionEdit.add_tags(other.tags, own.tags)
+        tags: own.tags && other.tags && TransactionEdit.add_tags(other.tags, own.tags),
+        refund_chosen: refund.refund_chosen,
+        refund_of_id: refund.refund_of_id
       }
 
       work = %{work | tags: work.tags || own.tags || other.tags}
@@ -188,6 +194,21 @@ defmodule Spending.Duplicates do
         on_conflict: {:replace, Map.keys(work) -- [:transaction_id]},
         conflict_target: :transaction_id
       )
+
+      # The other keeps its own, for if this is undone.
+      if not Repo.exists?(from s in Split, where: s.transaction_id == ^to) do
+        splits =
+          Repo.all(
+            from s in Split,
+              where: s.transaction_id == ^from,
+              select: map(s, [:position, :category_id, :amount])
+          )
+
+        Repo.insert_all(
+          Split,
+          for(s <- splits, do: Map.merge(s, %{id: Ecto.UUID.generate(), transaction_id: to}))
+        )
+      end
     end
   end
 

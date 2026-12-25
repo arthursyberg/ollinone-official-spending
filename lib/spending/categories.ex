@@ -2,7 +2,7 @@ defmodule Spending.Categories do
   @moduledoc "The household's one list of Categories, and what each User hides from theirs."
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Query
-  alias Spending.{Access, Category, Edits, Repo, Transaction, TransactionEdit}
+  alias Spending.{Access, Category, Edits, Repo, Split, Transaction, TransactionEdit}
 
   @hidden "hidden_categories"
 
@@ -32,10 +32,10 @@ defmodule Spending.Categories do
 
   @doc """
   What a User can choose from, as `{full name, id}`: all they haven't hidden,
-  and the one with the id `keep`, which is chosen now.
+  and those with the ids `keep`, which are chosen now.
   """
-  def choices(user, keep \\ nil),
-    do: for(c <- flat(user), !c.hidden or c.id == keep, do: choice(c))
+  def choices(user, keep \\ []),
+    do: for(c <- flat(user), !c.hidden or c.id in keep, do: choice(c))
 
   @doc "Where the Transactions of a Category can go when it is deleted: any other one."
   def other_choices(user, category),
@@ -96,6 +96,10 @@ defmodule Spending.Categories do
         Repo.update_all(
           from(t in Transaction, where: t.guessed_category_id == ^category.id),
           set: [guessed_category_id: to]
+        )
+
+        Repo.update_all(from(s in Split, where: s.category_id == ^category.id),
+          set: [category_id: to]
         )
 
         Edits.move_category(category.id, to)

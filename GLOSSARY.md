@@ -36,6 +36,14 @@ _Avoid_: Expense, spending, withdrawal
 What a **Transaction** was for, from one list the whole household uses. The list starts with ready-made ones, and any **User** can add to it.
 _Avoid_: Tag, label, group
 
+**Split**:
+Parts of one **Transaction** that its **User** gave other **Categories**. What they leave keeps the **Transaction**'s own, so together they always come to its amount.
+_Avoid_: Sub-transaction, allocation
+
+**Refund**:
+A **Credit** that pays back a purchase, a **Debit** of the same **User**, and is linked to it. It still counts as money in, and lowers the total of the purchase's **Category**.
+_Avoid_: Return, chargeback, reversal
+
 **Transfer**:
 A **Debit** in one **Account** and the **Credit** it became in another **Account** of the same **User**, such as paying a card bill from checking. Both still count; totals name them as moved, not spent.
 _Avoid_: Payment, internal transaction

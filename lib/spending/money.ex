@@ -116,6 +116,9 @@ defmodule Spending.Money do
     end
   end
 
+  @doc "What to say of an amount that is zero, where that makes no sense."
+  def above_zero, do: gettext("Write an amount above zero")
+
   defp example(currency) do
     amount = if decimals(currency) == 0, do: "1234", else: "1234.5"
     plain(Decimal.new(amount), currency)

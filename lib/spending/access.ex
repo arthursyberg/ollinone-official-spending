@@ -36,7 +36,7 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: the unanswered `:may_have_become` and `:may_have_been`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:refund`, and the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from t in Transaction,
@@ -51,6 +51,7 @@ defmodule Spending.Access do
       left_join: g in assoc(t, :guessed_category),
       where: is_nil(t.dropped_at),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
+      preload: [:refund, parts: :category, edit: :splits],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end
 
