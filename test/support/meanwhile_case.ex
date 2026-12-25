@@ -49,7 +49,7 @@ defmodule SpendingWeb.MeanwhileCase do
   def assert_holds_up(ctx, path, change, undo) do
     test = self()
     repo = ctx.app.instance.repo
-    asked = :counters.new(2, [])
+    asked = :atomics.new(2, [])
     handler = {__MODULE__, make_ref()}
 
     :telemetry.attach(
@@ -57,9 +57,8 @@ defmodule SpendingWeb.MeanwhileCase do
       [:spending, :repo, :query],
       fn _, _, %{query: query}, _ ->
         if Instance.current().repo == repo do
-          :counters.add(asked, 1, 1)
-
-          if :counters.get(asked, 1) == :counters.get(asked, 2) do
+          # In one step, as a page makes some of its queries at the same time.
+          if :atomics.add_get(asked, 1, 1) == :atomics.get(asked, 2) do
             send(test, {:changed_after, query, tried(fn -> change(ctx, change) end)})
           end
         end
@@ -76,10 +75,10 @@ defmodule SpendingWeb.MeanwhileCase do
   end
 
   defp try_from(ctx, path, undo, asked, at) do
-    :counters.put(asked, 1, 0)
-    :counters.put(asked, 2, at)
+    :atomics.put(asked, 1, 0)
+    :atomics.put(asked, 2, at)
     broke = open(ctx.conn, path)
-    :counters.put(asked, 2, 0)
+    :atomics.put(asked, 2, 0)
 
     receive do
       {:changed_after, query, failed} ->
