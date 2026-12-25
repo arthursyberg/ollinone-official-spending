@@ -57,7 +57,7 @@ _Avoid_: Payment, internal transaction
 _Avoid_: Spending, savings, profit
 
 **Left to Spend**:
-What a **User** can still spend this month: what came in and is still expected, minus what was spent, the bills still to come and what their **Goals** need set aside. **Transfers** don't change it. Not **Net**, which looks only at what has happened.
+What a **User** can still spend this month: what came in and is still expected, minus what was spent, the bills still to come and what their **Goals** planned to set aside this month, whether that is done yet or not. **Transfers** don't change it. Not **Net**, which looks only at what has happened.
 _Avoid_: Safe to spend, balance, allowance
 
 **Recurring Transaction**:

@@ -39,7 +39,7 @@ defmodule Spending.SearchSpeedTest do
         assert quick?(ctx.app, @most, page), search <> " is slow"
       end
 
-      for path <- ["/budgets", "/budgets/new"] do
+      for path <- ["/", "/budgets", "/budgets/new"] do
         page = fn -> {:ok, _, _} = live(conn, path) end
         assert quick?(ctx.app, @most, page), path <> " is slow"
       end
