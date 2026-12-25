@@ -32,7 +32,7 @@ defmodule Spending.PrivateTest do
     add_account(ben, name: "Ben's own")
 
     for path <- ["/", "/transactions"] do
-      {:ok, _, html} = live(ben, path)
+      html = read_page(ben, path)
       assert html =~ "Ben&#39;s own"
       refute html =~ "Secret wallet"
       refute html =~ "Present"
@@ -61,7 +61,7 @@ defmodule Spending.PrivateTest do
     {:ok, view, _} = live(ctx.ben, bens_transaction)
     render_click(view, "delete", %{"id" => id})
 
-    {:ok, _, html} = live(ctx.ana, ctx.account)
+    html = read_page(ctx.ana, ctx.account)
     assert html =~ "$6.00"
     assert html =~ "Present"
     refute html =~ "Taken"

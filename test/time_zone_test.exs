@@ -78,7 +78,7 @@ defmodule Spending.TimeZoneTest do
     connect_simplefin(conn, StandInSimpleFIN.setup_token(app.simplefin))
 
     days = fn ->
-      {:ok, _, html} = live(conn, "/transactions")
+      html = read_page(conn, "/transactions")
 
       for row <- html |> LazyHTML.from_document() |> LazyHTML.query("#transactions a"),
           into: %{} do

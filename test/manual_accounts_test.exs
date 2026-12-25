@@ -38,7 +38,7 @@ defmodule Spending.ManualAccountsTest do
 
   test "a User adds one with what is in it now", %{conn: conn} do
     account = add_account(conn, name: "Cash wallet", starting_balance: "85.10")
-    {:ok, _, html} = live(conn, account)
+    html = read_page(conn, account)
     assert html =~ "Cash wallet"
     assert balance(conn, account) == "$85.10"
   end
@@ -179,7 +179,7 @@ defmodule Spending.ManualAccountsTest do
   end
 
   test "the Overview leads to them", %{conn: conn} do
-    {:ok, _, html} = live(conn, "/")
+    html = read_page(conn, "/")
     assert html =~ "There is no money to show yet"
     add_account(conn, name: "Cash wallet", starting_balance: "5")
     {:ok, view, html} = live(conn, "/")

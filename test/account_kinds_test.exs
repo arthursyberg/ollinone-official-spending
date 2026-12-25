@@ -211,7 +211,7 @@ defmodule Spending.AccountKindsTest do
     {:ok, overview, _} = live(conn, "/")
     assert overview |> element("#accounts section", "Groceries") |> render() =~ "Household"
     refute overview |> element("#accounts section", "Everyday 2") |> render() =~ "Household"
-    {:ok, _, html} = live(conn, "/transactions")
+    html = read_page(conn, "/transactions")
     assert text(html) =~ ", Groceries To ReviewOther −$5.00"
   end
 

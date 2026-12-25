@@ -23,7 +23,7 @@ defmodule Spending.MixProject do
   end
 
   def cli do
-    [preferred_envs: [check: :test]]
+    [preferred_envs: [check: :test, "check.code": :test]]
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/support"]
@@ -63,13 +63,16 @@ defmodule Spending.MixProject do
       ],
       # Everything CI checks without Docker images.
       check: [
-        "deps.unlock --check-unused",
-        "format --check-formatted",
-        "compile --warnings-as-errors",
-        "gettext.extract --check-up-to-date",
+        "check.code",
         # For the browser tests.
         "assets.build",
         "test --warnings-as-errors"
+      ],
+      "check.code": [
+        "deps.unlock --check-unused",
+        "format --check-formatted",
+        "compile --warnings-as-errors",
+        "gettext.extract --check-up-to-date"
       ]
     ]
   end

@@ -35,9 +35,8 @@ defmodule SpendingWeb.SyncCase do
   end
 
   def shown(conn, path) do
-    {:ok, _, html} = live(conn, path)
-
-    html
+    conn
+    |> read_page(path)
     |> String.replace("<", " <")
     |> LazyHTML.from_document()
     |> LazyHTML.text()

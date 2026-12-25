@@ -12,7 +12,7 @@ defmodule Spending.ConnectSimpleFINTest do
     do: app.clock |> TestClock.now() |> DateTime.to_date() |> Date.add(-days)
 
   defp shown(conn, path) do
-    {:ok, _, html} = live(conn, path)
+    html = read_page(conn, path)
     text(html)
   end
 
@@ -408,7 +408,7 @@ defmodule Spending.ConnectSimpleFINTest do
     )
 
     connect_simplefin(conn, StandInSimpleFIN.setup_token(simplefin))
-    {:ok, _, html} = live(conn, "/transactions")
+    html = read_page(conn, "/transactions")
     refute html =~ "<script>alert"
     refute html =~ "<img"
     assert text(html) =~ "Shop <img src=x>"

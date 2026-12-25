@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request ends the run of the last one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Format, warnings, seam 1 and browser tests
+  # With `test`, what `mix check` does.
+  format:
+    name: Format, warnings and texts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,11 +33,32 @@ jobs:
             _build
           key: mix-${{ github.job }}-${{ hashFiles('.tool-versions', 'mix.lock') }}
       - run: mix deps.get --check-locked
+      - run: mix check.code
+
+  test:
+    name: Seam 1 and browser tests (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      # Each part tells what fails in it.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - *beam
+      - *cache
+      - run: mix deps.get --check-locked
       # For the browser tests.
       - run: npm ci && npx playwright install --with-deps --only-shell chromium
         working-directory: test/browser
       # The tests start their own PostgreSQL in Docker.
-      - run: mix check
+      - run: |
+          mix assets.build
+          mix test --warnings-as-errors --partitions 4
+        env:
+          MIX_ENV: test
+          MIX_TEST_PARTITION: ${{ matrix.part }}
 
   package:
     name: App Package check

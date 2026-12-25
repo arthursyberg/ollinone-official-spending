@@ -78,7 +78,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild. When a page updates, what has an `id` stays where it is on the screen (`place.js`), so rows of a list with something to click need one, and the same as `:key`. A `<details>` keeps open only with `JS.ignore_attributes("open")`. A form that isn't sent as it is typed (`phx-change`) loses what is typed if the server draws that field differently.
 - `apps/spending/`: the App Package. `Dockerfile`, `rel/`: the image.
-- `test/support/`: the seam 1 harness. `test/image/`: image tests. `test/seam2/`: the App Package on a real Hub, in Go with OllinOne's harness. It drives pages over HTTP as the browser does (`page_test.go`) and sets `SPENDING_TEST_ACCESS_TOKEN_SECONDS`, which no release may. The OllinOne commit is pinned in `scripts/seam2.sh`, `scripts/check-package.sh` and `test/seam2/go.mod`: raise them together.
+- `test/support/`: the seam 1 harness. Look at a page with `read_page/2`, which closes it again, or `close/1` what `live/2` opened and is done with: every open page loads again after each change, so a test that leaves many open gets slower with all it does. `test/image/`: image tests. `test/seam2/`: the App Package on a real Hub, in Go with OllinOne's harness. It drives pages over HTTP as the browser does (`page_test.go`) and sets `SPENDING_TEST_ACCESS_TOKEN_SECONDS`, which no release may. The OllinOne commit is pinned in `scripts/seam2.sh`, `scripts/check-package.sh` and `test/seam2/go.mod`: raise them together.
 
 ## Screens
 

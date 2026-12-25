@@ -200,7 +200,7 @@ defmodule SpendingWeb.AppCase do
   def share(conn, account, username) do
     {:ok, view, _} = live(conn, account <> "/share")
     submit(view, "#share", share: %{username: username})
-    :ok
+    close(view)
   end
 
   @doc "Stops sharing it with the first one it is shared with."
@@ -211,14 +211,14 @@ defmodule SpendingWeb.AppCase do
     |> Phoenix.LiveViewTest.element("#viewers li:first-child button")
     |> Phoenix.LiveViewTest.render_click()
 
-    :ok
+    close(view)
   end
 
   @doc "Moves the User to another time zone, as they do in Settings."
   def change_time_zone(conn, zone) do
     {:ok, view, _} = live(conn, "/settings")
     submit(view, "#settings", settings: %{time_zone: zone})
-    :ok
+    close(view)
   end
 
   @doc """
@@ -252,9 +252,8 @@ defmodule SpendingWeb.AppCase do
   """
   def add_transaction(conn, account, fields \\ []) do
     ids = fn ->
-      {:ok, _, html} = live(conn, account)
-
-      html
+      conn
+      |> read_page(account)
       |> LazyHTML.from_document()
       |> LazyHTML.query("#transactions a")
       |> LazyHTML.attribute("href")
@@ -293,10 +292,8 @@ defmodule SpendingWeb.AppCase do
 
   @doc "The id of the Category with that name, such as `\"Eating out › Coffee\"`, for a User who hasn't hidden it."
   def category_id(conn, name) do
-    {:ok, view, _} = live(conn, "/categories")
-
-    view
-    |> Phoenix.LiveViewTest.render()
+    conn
+    |> read_page("/categories")
     |> LazyHTML.from_document()
     |> LazyHTML.query(~s([data-category="#{name}"]))
     |> LazyHTML.attribute("id")
@@ -325,6 +322,25 @@ defmodule SpendingWeb.AppCase do
 
   defp submit(view, form, fields),
     do: view |> Phoenix.LiveViewTest.form(form, fields) |> Phoenix.LiveViewTest.render_submit()
+
+  @doc """
+  Opens the page, closes it again and returns its HTML. An open page loads again after every
+  change, so one that nobody looks at any more makes all that follows in the test slower.
+  """
+  def read_page(conn, path) do
+    {:ok, view, html} = live(conn, path)
+    close(view)
+    html
+  end
+
+  @doc "Closes a page, as a User closes its tab."
+  def close(view) do
+    # The test is linked to it, and goes on.
+    {_, _, proxy} = view.proxy
+    Process.unlink(proxy)
+    GenServer.stop(view.pid, {:shutdown, :closed})
+    :ok
+  end
 
   @doc "Waits until `fun` returns something true, for what Spending does by itself."
   def until(fun), do: until(fun, System.monotonic_time(:millisecond) + @patience_ms)

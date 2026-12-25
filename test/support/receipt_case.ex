@@ -5,6 +5,7 @@ defmodule SpendingWeb.ReceiptCase do
   """
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
+  import SpendingWeb.AppCase, only: [read_page: 2]
 
   @endpoint SpendingWeb.Endpoint
 
@@ -33,9 +34,8 @@ defmodule SpendingWeb.ReceiptCase do
 
   @doc "The addresses of those on the page."
   def receipts(conn, path) do
-    {:ok, _, html} = live(conn, path)
-
-    html
+    conn
+    |> read_page(path)
     |> LazyHTML.from_document()
     |> LazyHTML.query("#receipts li a")
     |> LazyHTML.attribute("href")
