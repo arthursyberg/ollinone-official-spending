@@ -41,6 +41,7 @@ defmodule SpendingWeb.Layouts do
       {:review, ~p"/review", "check", gettext("To Review")},
       {:categories, ~p"/categories", "tag", gettext("Categories")},
       {:net_worth, ~p"/net-worth", "bank", gettext("Net Worth")},
+      {:goals, ~p"/goals", "flag", gettext("Goals")},
       {:settings, ~p"/settings", "wrench", gettext("Settings")}
     ]
   end

@@ -1129,3 +1129,52 @@ div#shared {
 form + [role="status"]:not(:empty) {
   margin-top: 12px;
 }
+
+/* Goals */
+
+.share {
+  height: 22px;
+  margin: 6px 0 8px;
+  border: 2.5px solid var(--ink);
+  overflow: hidden;
+  background: var(--track);
+}
+
+/* Its outline is outside, so that a full one has only that of the whole. */
+.share i {
+  display: block;
+  height: 100%;
+  background: var(--in);
+  box-shadow: 2.5px 0 0 var(--ink);
+}
+
+#goals .number {
+  min-width: 26px;
+}
+
+#goals .rule p {
+  margin: 0 0 4px;
+}
+
+.saved {
+  font-weight: 700;
+}
+
+.set-aside + .set-aside {
+  margin-top: 12px;
+}
+
+.set-aside p {
+  margin: 0;
+}
+
+.choices.many {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choices.many span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

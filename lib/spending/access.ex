@@ -30,6 +30,7 @@ defmodule Spending.Access do
     Category,
     Connection,
     Duplicates,
+    Goal,
     Possession,
     Refund,
     Repo,
@@ -160,6 +161,13 @@ defmodule Spending.Access do
 
   @spec possession!(User.t(), String.t()) :: %Possession{}
   def possession!(user, id), do: user |> possessions() |> where([p], p.id == ^uuid!(id)) |> one!()
+
+  @doc "The User's own Goals. Nobody else ever sees one."
+  @spec goals(User.t()) :: Ecto.Query.t()
+  def goals(%User{id: id}), do: from(g in Goal, where: g.user_id == ^id)
+
+  @spec goal!(User.t(), String.t()) :: Goal.t()
+  def goal!(user, id), do: user |> goals() |> where([g], g.id == ^uuid!(id)) |> one!()
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],

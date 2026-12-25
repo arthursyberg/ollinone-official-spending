@@ -50,6 +50,9 @@ defmodule SpendingWeb.Router do
       live "/net-worth", NetWorthLive
       live "/possessions/new", PossessionFormLive
       live "/possessions/:id", PossessionLive
+      live "/goals", GoalsLive
+      live "/goals/new", GoalFormLive, :new
+      live "/goals/:id", GoalFormLive, :edit
       live "/settings", SettingsLive
       live "/categories", CategoriesLive
       live "/rules", RulesLive

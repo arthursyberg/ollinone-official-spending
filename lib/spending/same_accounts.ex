@@ -23,6 +23,7 @@ defmodule Spending.SameAccounts do
     Connections,
     Duplicates,
     FormerAccountId,
+    Goals,
     Holding,
     Matching,
     Recognizing,
@@ -331,6 +332,8 @@ defmodule Spending.SameAccounts do
 
     from(r in Rule, where: r.account_id == ^account.id)
     |> Repo.update_all(set: [account_id: earlier.id])
+
+    Goals.move_account(account.id, earlier.id)
 
     if feeds do
       Balance.move(account.id, earlier.id)
