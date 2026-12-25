@@ -5,8 +5,6 @@ defmodule Spending.NoMatchTest do
   describe "a Pending purchase that went away didn't become" do
     for {how, name, amount, later} <- [
           {"one at another shop", "Another Shop", "-20", 0},
-          {"one that is too dear", "Corner Bistro", "-45", 0},
-          {"one that is cheaper", "Corner Bistro", "-19", 0},
           {"one the other way", "Corner Bistro", "20", 0},
           {"one that is too late", "Corner Bistro", "-20", 30}
         ] do
@@ -20,6 +18,16 @@ defmodule Spending.NoMatchTest do
         buy(ctx, unquote(name), amount: unquote(amount))
         sync(ctx)
         refute Enum.any?(rows(ctx.conn), &(&1.name == "Lunch"))
+      end
+    end
+
+    for {how, amount} <- [{"one that is too dear", "-45"}, {"one that is cheaper", "-19"}] do
+      test "#{how}, if nothing would be lost", ctx do
+        id = hold(ctx, "Corner Bistro", "-20")
+        connect(ctx)
+        settle_as(ctx, id, amount: unquote(amount))
+        sync(ctx)
+        assert amounts(ctx.conn) == ["-$" <> String.trim(unquote(amount), "-") <> ".00"]
       end
     end
   end

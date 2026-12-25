@@ -22,6 +22,11 @@ defmodule Spending.Matching do
   because some banks take it away days before they send the settled one, which
   then still finds it.
 
+  Some holds are for a very different amount than what they settle at, as at a hotel or for
+  fuel. If the User worked on a Pending one that is gone, and only the amount of what came
+  there doesn't fit, the two are possible duplicates, never taken for one. When they say
+  that it is another one, the Pending one was dropped after all.
+
   Whatever may be a Hidden one is hidden, also where nothing is asked: that asks for
   less than the above, as banks may give a purchase another name when it settles.
   """
@@ -52,11 +57,14 @@ defmodule Spending.Matching do
     * `latest`: it has everything since the last complete one, up to now
     * `expected`: from when to when it must have every settled one that is known,
       or nil
+    * `worked_on`: not of the answer, but the ids of those stored that have work of the
+      User, from `Spending.Duplicates.worked_on/1`
   """
   @type answer :: %{
           complete: boolean,
           latest: boolean,
-          expected: {DateTime.t(), DateTime.t()} | nil
+          expected: {DateTime.t(), DateTime.t()} | nil,
+          worked_on: MapSet.t()
         }
 
   @typedoc """
@@ -65,7 +73,7 @@ defmodule Spending.Matching do
     * `save`: rows to add, or to update by their `source_id`
     * `replace`: a stored one, and the new row that takes its place
     * `merge`: a stored one, and another stored one that takes its place
-    * `ask`: possible duplicates, a gone one with a came one
+    * `ask`: possible duplicates, a gone one with a came one, neither of which is dropped then
     * `present`: those asked about that aren't gone after all, so that nothing is asked
     * `drop`: Pending ones that the bank dropped
     * `hide`: those that may be a Hidden one
@@ -95,7 +103,7 @@ defmodule Spending.Matching do
     new = Enum.reject(arrived, &is_map_key(known, &1.source_id))
 
     {answered, open} = Enum.split_with(pairs, & &1.answered)
-    kept = MapSet.new(answered, & &1.gone_id)
+    kept = for %{gone_id: g, came_id: c} <- answered, fits?(by_id[g], by_id[c]), do: g
     present_ids = MapSet.new(present, & &1.id)
     {over, open} = Enum.split_with(open, &(&1.gone_id in present_ids))
     asked = MapSet.new(open, & &1.gone_id)
@@ -107,11 +115,17 @@ defmodule Spending.Matching do
           t.pending or t.id in asked or expected?(t, answer.expected),
           do: t
 
+    # Those asked about because of their amount stay so, unless one that fits comes.
+    {open, other_amount} =
+      open
+      |> Enum.map(&{by_id[&1.gone_id], by_id[&1.came_id]})
+      |> Enum.split_with(fn {g, c} -> fits?(g, c) end)
+
     edges =
-      for(%{gone_id: g, came_id: c} <- open, do: {by_id[g], by_id[c]}) ++
+      open ++
         for g <- gone, c <- new, not c.pending, fits?(g, c), do: {g, c}
 
-    with_match = MapSet.new(edges, fn {g, _} -> g.id end)
+    with_match = MapSet.new(edges ++ other_amount, fn {g, _} -> g.id end)
     alone = Enum.reject(gone, &(&1.id in with_match or &1.id in kept))
     {pending, missing} = Enum.split_with(alone, & &1.pending)
     complete = answer.complete and missing == []
@@ -124,6 +138,18 @@ defmodule Spending.Matching do
     left = without(left, again)
     earlier = Enum.filter(absent, &((&1.pending and &1.dropped_at) && !&1.duplicate_of_id))
     late = certain(earlier, left)
+    left = without(left, late)
+
+    other_amount =
+      for g <- dropped ++ if(answer.complete, do: earlier, else: []),
+          g.id in answer.worked_on,
+          not Enum.any?(again ++ late, fn {matched, _} -> matched.id == g.id end),
+          c <- left,
+          not c.pending,
+          same_but_amount?(g, c),
+          do: {g, c}
+
+    asked_now = MapSet.new(other_amount, fn {g, _} -> g.id end)
 
     new_ids = MapSet.new(new, & &1.id)
     matches = matches ++ again ++ late
@@ -136,9 +162,9 @@ defmodule Spending.Matching do
         Enum.reject(arrived, &(&1.id in replaced or settled_by_user?(known[&1.source_id], &1))),
       replace: for({g, c} <- replace, do: {g.id, c}),
       merge: for({g, c} <- merge, do: {g.id, c.id}),
-      ask: for({g, c} <- unsure, do: {g.id, c.id}),
+      ask: for({g, c} <- unsure ++ other_amount, do: {g.id, c.id}),
       present: over |> Enum.map(& &1.gone_id) |> Enum.uniq(),
-      drop: for(t <- dropped, t.id not in became, do: t.id),
+      drop: for(t <- dropped, t.id not in became and t.id not in asked_now, do: t.id),
       hide: hide(absent, new, matches)
     }
   end
@@ -244,17 +270,21 @@ defmodule Spending.Matching do
     do: if(time = transacted_at || posted_at, do: DateTime.to_unix(time), else: 0)
 
   # Whether `came` may be what `gone` became
-  defp fits?(%{pending: true} = gone, came) do
-    days = Date.diff(came.date, gone.date)
-    late = if bought_on?(came), do: @early, else: @late
-
-    days in -@early..late//1 and amount_fits?(gone.amount, came.amount) and
-      same_merchant?(gone, came)
-  end
+  defp fits?(%{pending: true} = gone, came),
+    do: amount_fits?(gone.amount, came.amount) and same_but_amount?(gone, came)
 
   # A settled one doesn't change any more, only its id.
   defp fits?(gone, came) do
     not came.pending and gone.date == came.date and Decimal.equal?(gone.amount, came.amount) and
+      same_merchant?(gone, came)
+  end
+
+  defp same_but_amount?(gone, came) do
+    days = Date.diff(came.date, gone.date)
+    late = if bought_on?(came), do: @early, else: @late
+
+    days in -@early..late//1 and
+      Decimal.negative?(gone.amount) == Decimal.negative?(came.amount) and
       same_merchant?(gone, came)
   end
 

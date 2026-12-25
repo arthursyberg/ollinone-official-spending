@@ -543,6 +543,7 @@ defmodule Spending.Sync do
     # What an answer with errors lacks may still be there.
     if source.holdings && answer.complete, do: Holding.replace(account.id, source.holdings)
     {stored, pairs} = stored(account, rows, answer.expected)
+    answer = Map.put(answer, :worked_on, Duplicates.worked_on(stored))
     carry_out(Matching.plan(stored, pairs, rows, answer), now)
 
     AccountGuess.learn(account.id, before, source)
@@ -618,6 +619,9 @@ defmodule Spending.Sync do
       )
     end
 
+    # The bank may have taken it away before.
+    gone = for {gone, _} <- plan.ask, do: gone
+    Repo.update_all(from(t in Transaction, where: t.id in ^gone), set: [dropped_at: nil])
     asked = for {gone, came} <- plan.ask, do: %{gone_id: gone, came_id: came, answered: false}
     Repo.insert_all(PossibleDuplicate, asked, on_conflict: :nothing)
 

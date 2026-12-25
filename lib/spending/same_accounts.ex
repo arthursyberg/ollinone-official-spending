@@ -316,7 +316,8 @@ defmodule Spending.SameAccounts do
       Matching.plan(stored, pairs, arrived, %{
         complete: complete,
         latest: covers != nil and since != nil and not DateTime.after?(covers, since),
-        expected: first && {first, DateTime.add(Clock.now(), 1, :day)}
+        expected: first && {first, DateTime.add(Clock.now(), 1, :day)},
+        worked_on: Duplicates.worked_on(stored)
       })
 
     from(t in Transaction, where: t.account_id == ^account.id)

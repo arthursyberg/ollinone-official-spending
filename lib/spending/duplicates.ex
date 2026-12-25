@@ -5,7 +5,8 @@ defmodule Spending.Duplicates do
 
   The one that the bank no longer has stays, with its id and all that its User
   did to it, and takes over what the bank says about the other. The User's work
-  on the other is added to it: a new kind of work needs its place in `add_work/2`.
+  on the other is added to it: a new kind of work needs its place in `add_work/2`, and in
+  `worked_on/1`.
   """
   import Ecto.Query
 
@@ -17,6 +18,7 @@ defmodule Spending.Duplicates do
     Edits,
     Hiding,
     PossibleDuplicate,
+    Receipt,
     Receipts,
     Recurring,
     Refunds,
@@ -178,6 +180,32 @@ defmodule Spending.Duplicates do
 
   defp set(id, fields),
     do: Repo.update_all(from(t in Transaction, where: t.id == ^id), set: fields)
+
+  @doc """
+  Which of these Pending ones have work of their User that would be lost with them, by id,
+  and which they weren't asked about before.
+  """
+  def worked_on(transactions) do
+    ids = for t <- transactions, t.pending, do: t.id
+    answered = from d in PossibleDuplicate, where: d.gone_id in ^ids and d.answered
+    ids = ids -- Repo.all(select(answered, [d], d.gone_id))
+
+    edited =
+      from e in TransactionEdit,
+        where: e.transaction_id in ^ids,
+        where:
+          not is_nil(e.category_id) or not is_nil(e.merchant) or not is_nil(e.tags) or
+            coalesce(e.note, "") != "" or e.splits_chosen or e.refund_chosen or e.no_transfer or
+            not is_nil(e.transfer_to_id),
+        select: e.transaction_id
+
+    receipts =
+      from r in Receipt,
+        where: r.transaction_id in ^ids and not r.removed,
+        select: r.transaction_id
+
+    MapSet.new(Repo.all(edited) ++ Repo.all(receipts))
+  end
 
   # What was decided about the first counts, but for the Category, of which the
   # latest choice does.
