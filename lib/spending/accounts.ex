@@ -67,7 +67,7 @@ defmodule Spending.Accounts do
   @doc "A Transaction to fill in and give to `save_transaction/3`."
   def new_transaction!(user, account_id, date) do
     account = Access.account!(user, account_id, :change)
-    %Transaction{account_id: account.id, account: account, date: date}
+    %Transaction{account_id: account.id, account: account, edit: nil, date: date}
   end
 
   def change_transaction(transaction, params \\ %{}),

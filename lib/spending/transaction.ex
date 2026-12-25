@@ -4,13 +4,13 @@ defmodule Spending.Transaction do
   Debit. `date` is a plain date, without a time zone.
 
   These fields are what the Account's source says: for a Manual Account, what
-  its User typed. What a User changes about a bank's Transaction must be stored
-  apart from them, so that a sync can't overwrite it.
+  its User typed. What a User decides about it, such as its Category, is in its
+  `edit` (`Spending.TransactionEdit`), so that a sync can't overwrite it.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Account, Money}
+  alias Spending.{Account, Money, TransactionEdit}
 
   @type t :: %__MODULE__{}
 
@@ -26,6 +26,7 @@ defmodule Spending.Transaction do
     field :amount_text, :string, virtual: true
     field :inserted_at, :utc_datetime_usec
     belongs_to :account, Account
+    has_one :edit, TransactionEdit, on_replace: :update
   end
 
   @doc "What a User types for one in a Manual Account, whose `account` is loaded."
@@ -35,6 +36,8 @@ defmodule Spending.Transaction do
     transaction
     |> fill_form_fields()
     |> cast(params, required)
+    |> cast_assoc(:edit)
+    |> put_edit()
     |> validate_required(required, message: gettext("Fill this in"))
     |> validate_length(:description, max: 200, message: gettext("This is too long"))
     |> validate_change(:date, fn :date, date ->
@@ -42,6 +45,13 @@ defmodule Spending.Transaction do
     end)
     |> Money.cast_amount(:amount_text, :amount, transaction.account.currency)
     |> put_sign()
+  end
+
+  # So that a form has one to show.
+  defp put_edit(changeset) do
+    if get_field(changeset, :edit),
+      do: changeset,
+      else: put_assoc(changeset, :edit, %TransactionEdit{})
   end
 
   defp fill_form_fields(%{amount: nil} = transaction), do: transaction

@@ -10,9 +10,13 @@ defmodule Spending.Access do
   Lists start from the queries `accounts/1` and `transactions/1`. One Account or
   Transaction is fetched with what it is for, `:see` or `:change`, and raises
   `NotFound`, a 404, for a User who may not know it exists.
+
+  Categories are the household's, so every User sees them all. One is changed only
+  by the User who added it, or by anyone once that User was deleted; a ready-made
+  one by nobody.
   """
   import Ecto.Query
-  alias Spending.{Account, Repo, Transaction, User}
+  alias Spending.{Account, Category, Repo, Transaction, User}
 
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
@@ -25,7 +29,7 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see. The binding `:account` is joined and loaded."
+  @doc "The Transactions a User can see. Joined and loaded: `:account`, and `:edit` with its `:category`."
   @spec transactions(User.t()) :: Ecto.Query.t()
   def transactions(%User{} = user) do
     from t in Transaction,
@@ -33,7 +37,11 @@ defmodule Spending.Access do
       join: a in subquery(accounts(user)),
       as: :account,
       on: a.id == t.account_id,
-      preload: [account: a]
+      left_join: e in assoc(t, :edit),
+      as: :edit,
+      left_join: c in assoc(e, :category),
+      as: :category,
+      preload: [account: a, edit: {e, category: c}]
   end
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
@@ -43,6 +51,17 @@ defmodule Spending.Access do
   @spec transaction!(User.t(), String.t(), purpose) :: Transaction.t()
   def transaction!(user, id, purpose) when purpose in [:see, :change],
     do: user |> transactions() |> where([transaction: t], t.id == ^uuid!(id)) |> one!()
+
+  @spec category!(User.t(), String.t(), purpose) :: Category.t()
+  def category!(user, id, purpose) when purpose in [:see, :change] do
+    category = one!(from c in Category, where: c.id == ^uuid!(id))
+    if purpose == :see or may_change?(user, category), do: category, else: raise(NotFound)
+  end
+
+  @doc "Whether the User may rename and delete the Category."
+  @spec may_change?(User.t(), Category.t()) :: boolean
+  def may_change?(%User{id: id}, %Category{} = category),
+    do: is_nil(category.key) and category.user_id in [nil, id]
 
   defp one!(query), do: Repo.one(query) || raise(NotFound)
 

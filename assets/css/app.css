@@ -385,6 +385,97 @@ main {
   margin-top: 12px;
 }
 
+/* Categories */
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 10px;
+  border: 2.5px solid var(--ink);
+  color: var(--cink);
+  font-weight: 600;
+}
+
+.rows .category {
+  margin-left: auto;
+}
+
+.categories {
+  columns: 340px;
+  column-gap: 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categories > li {
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+
+.categories ul {
+  margin: 0 0 0 14px;
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--ink);
+  list-style: none;
+}
+
+.categories .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.categories .row .category {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatches label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2.5px solid var(--ink);
+  cursor: pointer;
+}
+
+/* It covers its swatch, which shows whether it is chosen. */
+.swatches input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  appearance: none;
+  outline: 0;
+  cursor: pointer;
+}
+
+.swatches label:has(:checked) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.swatches label:has(.icon):has(:checked) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.swatches label:has(:focus-visible) {
+  outline: 3px dashed var(--ink);
+  outline-offset: 2px;
+}
+
 .message {
   max-width: 520px;
   margin: 12vh auto 0;

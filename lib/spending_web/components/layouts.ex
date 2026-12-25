@@ -37,7 +37,8 @@ defmodule SpendingWeb.Layouts do
   defp pages do
     [
       {:overview, ~p"/", "home", gettext("Overview")},
-      {:transactions, ~p"/transactions", "lines", gettext("Transactions")}
+      {:transactions, ~p"/transactions", "lines", gettext("Transactions")},
+      {:categories, ~p"/categories", "tag", gettext("Categories")}
     ]
   end
 
