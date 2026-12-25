@@ -36,14 +36,14 @@ jobs:
       - run: mix check.code
 
   test:
-    name: Seam 1 and browser tests (${{ matrix.part }} of 4)
+    name: Seam 1 and browser tests (${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       # Each part tells what fails in it.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - *beam
@@ -55,7 +55,7 @@ jobs:
       # The tests start their own PostgreSQL in Docker.
       - run: |
           mix assets.build
-          mix test --warnings-as-errors --partitions 4
+          mix test --warnings-as-errors --partitions 8
         env:
           MIX_ENV: test
           MIX_TEST_PARTITION: ${{ matrix.part }}
