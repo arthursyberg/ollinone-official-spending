@@ -469,7 +469,7 @@ defmodule SpendingWeb.Chart do
       </svg>
       <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
-        <table>
+        <table class="flow">
           <thead>
             <tr>
               <th scope="col">{gettext("Way")}</th>

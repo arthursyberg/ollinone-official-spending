@@ -922,9 +922,20 @@ kbd {
   text-align: left;
 }
 
+/* Amounts, under their names */
+.chart th + th,
 .chart td {
-  padding-right: 0;
+  padding: 4px 0 4px 28px;
   text-align: right;
+}
+
+.chart th:first-child {
+  padding-right: 0;
+}
+
+.chart .flow :is(th, td):nth-child(-n + 2) {
+  padding: 4px 28px 4px 0;
+  text-align: left;
 }
 
 /* Categories */
@@ -1257,9 +1268,8 @@ kbd {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -1749,6 +1759,11 @@ form + [role="status"]:not(:empty) {
   overflow: auto;
   border: 2.5px solid var(--ink);
   background: var(--panel);
+}
+
+/* The last in its row would stick out of the panel. */
+.several:nth-child(6n) fieldset {
+  left: auto;
 }
 
 .several label {

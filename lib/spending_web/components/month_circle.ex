@@ -233,6 +233,7 @@ defmodule SpendingWeb.MonthCircle do
         if(cut and not now,
           do:
             angle
+            |> beside(bills != [])
             |> point(@inner + @most + 14, 22)
             |> Map.update!(:y, &(&1 + 4))
             |> Map.put(:text, Money.brief(amount, plan.currency))
@@ -268,6 +269,11 @@ defmodule SpendingWeb.MonthCircle do
     width = 24 + 7 * String.length(text)
     angle |> point(@inner + length + 16, width / 2) |> Map.merge(%{width: width, text: text})
   end
+
+  # Its amount goes next to a bar that has a bill at its end, or no room there, as those
+  # to the left and right have.
+  defp beside(angle, bill?),
+    do: if(bill? or abs(:math.sin(angle * :math.pi() / 180)) > 0.96, do: angle - 6, else: angle)
 
   # At that angle from the top, and as far from the middle, but inside the drawing
   defp point(angle, far, half) do

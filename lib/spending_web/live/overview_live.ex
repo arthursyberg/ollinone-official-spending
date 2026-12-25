@@ -109,34 +109,52 @@ defmodule SpendingWeb.OverviewLive do
   defp load(socket) do
     user = socket.assigns.current_user
     accounts = Accounts.list(user)
-    plans = Recurring.list(user)
-    alerts = Alerts.check(user, plans)
-    socket = assign(socket, loaded: true, accounts: accounts, plans: plans, alerts: alerts)
+    socket = assign(socket, loaded: true, accounts: accounts)
+
+    told = fn ->
+      plans = Recurring.list(user)
+      {plans, Alerts.check(user, plans)}
+    end
 
     if accounts == [] do
-      socket
+      {plans, alerts} = told.()
+      assign(socket, plans: plans, alerts: alerts)
     else
-      {latest, _} = Accounts.list_transactions(user, @latest)
+      # With years of Transactions, each of these takes a while.
+      [{plans, alerts}, month, now] =
+        Repo.together([told, fn -> of_month(socket) end, fn -> now(user) end])
 
       socket
+      |> assign(now)
       |> assign(
+        plans: plans,
+        alerts: alerts,
         today: SpendingWeb.Today.date(socket),
-        budgets: Budgets.list(user),
         net_worth: NetWorth.now(user, accounts),
-        latest: latest,
-        to_review: Accounts.count_to_review(user),
         unsure: Enum.count(accounts, &(Account.to_review(&1) != []))
       )
-      |> put_month()
+      |> put_month(month)
     end
   end
 
-  defp put_month(%{assigns: %{accounts: []}} = socket), do: socket
+  # What is the same in every month
+  defp now(user) do
+    {latest, _} = Accounts.list_transactions(user, @latest)
+    %{latest: latest, to_review: Accounts.count_to_review(user), budgets: Budgets.list(user)}
+  end
 
-  defp put_month(socket) do
+  defp put_month(%{assigns: %{accounts: []}} = socket), do: socket
+  defp put_month(socket), do: put_month(socket, of_month(socket))
+
+  # The month's Net, and what each Category took in it, by currency
+  defp of_month(socket) do
+    net = Net.load(socket, socket.assigns.params).assigns.net
+    {net, by_category(socket.assigns.current_user, Map.put(net.selection, :moved, false))}
+  end
+
+  defp put_month(socket, {net, by_category}) do
     %{current_user: user, accounts: accounts, plans: plans, params: params} = socket.assigns
-    socket = Net.load(socket, params)
-    %{selection: %{period: month} = selection, totals: totals} = socket.assigns.net
+    %{selection: %{period: month} = selection, totals: totals} = net
     left = LeftToSpend.list(user, month, accounts, plans, totals)
 
     counted = for account <- accounts, account.counted, do: account.currency
@@ -145,18 +163,17 @@ defmodule SpendingWeb.OverviewLive do
     currency =
       if params["currency"] in currencies, do: params["currency"], else: List.first(currencies)
 
-    # Every currency has its own places.
-    spent = Map.merge(selection, %{currency: currency, moved: false})
-
     assign(socket,
+      net: net,
       left: left,
       currencies: currencies,
       currency: currency,
       plan: Enum.find(left, &(&1.currency == currency)),
       spent: %{
-        selection: spent,
+        # Every currency has its own places.
+        selection: Map.merge(selection, %{currency: currency, moved: false}),
         all: Enum.find(totals, &(&1.currency == currency)),
-        by_category: if(currency, do: by_category(user, spent), else: [])
+        by_category: by_category[currency] || []
       }
     )
   end
@@ -168,9 +185,10 @@ defmodule SpendingWeb.OverviewLive do
     for {id, totals} <- Totals.by(user, selection, :category),
         spent = if(id, do: Decimal.negate(totals.net), else: totals.out.all),
         Decimal.positive?(spent) do
-      {categories[id], spent}
+      {totals.currency, {categories[id], spent}}
     end
-    |> Enum.sort_by(&elem(&1, 1), {:desc, Decimal})
+    |> Enum.sort_by(fn {_, {_, spent}} -> spent end, {:desc, Decimal})
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
   defp name(:month), do: gettext("Left to spend")

@@ -130,7 +130,7 @@ defmodule SpendingWeb.Screens do
 
   def fill(app, :large) do
     TestClock.set(app.clock, ~U[2026-06-15 12:00:00.000000Z])
-    %{ana: ana, accounts: [checking, card]} = SpeedCase.ten_years(%{app: app})
+    ana = sign_in(app, "ana")
     most = "999999999999.99"
 
     # One that breaks between words, and one that has none
@@ -149,7 +149,7 @@ defmodule SpendingWeb.Screens do
 
     for {name, n} <- Enum.with_index(names.("Shop")) do
       fields = [description: String.duplicate(name, 2), amount: most, category: "Travel"]
-      path = add_transaction(ana, checking, fields)
+      path = add_transaction(ana, long, fields)
       {:ok, view, _} = live(ana, path)
       tags = Enum.map_join(1..12, ", ", &"tag number #{&1}#{n}")
       note = String.duplicate("A long note. ", 150)
@@ -165,9 +165,14 @@ defmodule SpendingWeb.Screens do
       # Many bills, and more spent this month in each
       for day <- ~w(2026-04 2026-05 2026-06), n < 14 do
         fields = [description: "Bill #{name}", amount: "#{n + 1}0000", date: "#{day}-#{n + 1}"]
-        add_transaction(ana, card, dated(fields, category: name))
+        add_transaction(ana, long, dated(fields, category: name))
       end
     end
+
+    # Last, as it is quick to add to little only.
+    %{accounts: [checking, card]} = SpeedCase.ten_years(%{app: app})
+    {:ok, view, _} = live(ana, checking <> "/edit")
+    view |> form("#account", account: %{group: group}) |> render_submit()
 
     limits = Map.new(~w(Groceries Housing Car Gifts Travel Fun Health), &{&1, most})
     for name <- names.("Budget"), do: add_budget(ana, [checking, card], limits, name: name)

@@ -20,8 +20,8 @@ defmodule SpendingWeb.SpeedCase do
     end
   end
 
-  def ten_years(_ctx) do
-    app = start_spending()
+  def ten_years(ctx) do
+    app = ctx[:app] || start_spending()
     TestClock.set(app.clock, ~U[2026-06-15 12:00:00.000000Z])
     [ana, ben] = for name <- ["ana", "ben"], do: sign_in(app, name)
 

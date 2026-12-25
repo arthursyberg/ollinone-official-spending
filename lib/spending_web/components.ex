@@ -395,7 +395,8 @@ defmodule SpendingWeb.Components do
 
   @doc "A month as text: by its name if it is one of the calendar, or else by its first day."
   def month(%Date.Range{first: first, last: last}) do
-    if first.day == 1 and last == Date.end_of_month(first),
+    # The one that is running may end today.
+    if first.day == 1 and not Date.after?(last, Date.end_of_month(first)),
       do: Locale.month(first),
       else: day(first)
   end

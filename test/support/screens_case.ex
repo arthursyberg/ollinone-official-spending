@@ -47,7 +47,7 @@ defmodule SpendingWeb.ScreensCase do
 
     dark(page, true)
     picture(page, path, size, "dark")
-    in_dark = axe(page, ["color-contrast"])
+    in_dark = for what <- axe(page, ["color-contrast"]), do: "dark: " <> what
     dark(page, false)
 
     opened = if ask(page, open_all()) > 0, do: opened(page, path, size), else: []
@@ -102,7 +102,8 @@ defmodule SpendingWeb.ScreensCase do
 
     ask(page, """
     axe.run(document, {resultTypes: ["violations"]#{only}}).then(result => result.violations.map(
-      v => `${v.id} (${v.help}): ${v.nodes.slice(0, 4).map(n => n.target.join(" ")).join(", ")}`))
+      v => `${v.id} (${v.help}): ${v.nodes.slice(0, 4).map(n =>
+        n.target.join(" ") + (v.id === "color-contrast" ? ` (${n.any[0]?.message})` : "")).join(", ")}`))
     """)
   end
 
