@@ -38,32 +38,45 @@ defmodule Spending.Categorizing do
   Guesses for all of a User's Transactions that need it: those without a chosen
   Category that are new or have another name now. A guess that was made stays.
 
-  Call it after what changed them is committed. It locks Categories before
-  Transactions, as `Spending.Categories.delete/3` does.
+  Call it after what changed them is committed. It locks the User first, as
+  `Spending.UserDeletion` does, and does nothing if they are gone. Then it locks
+  Categories before Transactions, as `Spending.Categories.delete/3` does.
   """
   @spec run(user_id :: String.t()) :: :ok
   def run(user_id) do
-    {:ok, _} =
+    {:ok, there} =
       Repo.transaction(fn ->
-        Categories.keep_all()
-        # One that has its Category from them isn't waiting for a guess.
-        Rules.give(user_id)
-        transactions = waiting(user_id)
+        there =
+          Repo.exists?(from u in User, where: u.id == ^user_id, lock: "FOR NO KEY UPDATE")
 
-        if transactions != [] do
-          categories = categories(user_id)
-          learned = learned(user_id, transactions |> Enum.map(& &1.merchant) |> Enum.uniq())
-
-          transactions
-          |> Enum.map(&row(&1, guess(&1, learned, categories)))
-          |> Enum.chunk_every(@chunk)
-          |> Enum.each(&store/1)
-        end
+        if there, do: sort(user_id)
+        there
       end)
 
-    Refunds.run(user_id)
-    # A refund is no Transfer, so these come after.
-    Transfers.run(user_id)
+    if there do
+      Refunds.run(user_id)
+      # A refund is no Transfer, so these come after.
+      Transfers.run(user_id)
+    end
+
+    :ok
+  end
+
+  defp sort(user_id) do
+    Categories.keep_all()
+    # One that has its Category from them isn't waiting for a guess.
+    Rules.give(user_id)
+    transactions = waiting(user_id)
+
+    if transactions != [] do
+      categories = categories(user_id)
+      learned = learned(user_id, transactions |> Enum.map(& &1.merchant) |> Enum.uniq())
+
+      transactions
+      |> Enum.map(&row(&1, guess(&1, learned, categories)))
+      |> Enum.chunk_every(@chunk)
+      |> Enum.each(&store/1)
+    end
   end
 
   # One being changed right now is left to whoever changes it, who calls this next.

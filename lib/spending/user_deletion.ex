@@ -39,8 +39,9 @@ defmodule Spending.UserDeletion do
     User
   }
 
-  # Longer than whoever has the User locked can take: a renewal asks the Hub.
-  @opts [timeout: 60_000]
+  # Ten years of Transactions take about ten seconds on a fast computer. On a slow one the Hub
+  # may stop waiting, but this goes on, so that a later Notice finds it done.
+  @opts [timeout: 600_000]
 
   @doc """
   Erases the User with that `sub`. `:ok` says that nothing is left, also if they were
