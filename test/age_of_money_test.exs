@@ -109,4 +109,24 @@ defmodule Spending.AgeOfMoneyTest do
     kind(conn, account, "loan")
     assert texts(page(conn), ".age") == []
   end
+
+  test "what a Deleted User left is not the money of who sees it", %{app: app, conn: conn} do
+    account = add_account(conn, name: "Purse")
+    come(conn, account, "100", "2026-05-01")
+    go(conn, account, "100", "2026-06-01")
+    ben = sign_in(app, "ben")
+    joint = add_account(ben, name: "Joint")
+    come(ben, joint, "900", "2026-01-01")
+    go(ben, joint, "900", "2026-06-01")
+    share(ben, joint, "ana")
+    {:ok, view, _} = live(conn, joint)
+    view |> element("button", "Count it in my totals") |> render_click()
+    assert age(conn) == ["139 days"]
+
+    sub = StandInHub.sub(app.hub, "ben")
+    StandInHub.delete_user(app.hub, sub)
+    assert send_notice(app, %{subject: sub}).status == 204
+    assert age(conn) == ["31 days"]
+    refute hd(texts(page(conn), ".age")) =~ "Joint"
+  end
 end

@@ -162,4 +162,17 @@ defmodule Spending.RecurringTest do
              "2026-07-27" => ["Internet −$65.00"]
            }
   end
+
+  test "a bill that just came is shown before it has a Category", ctx do
+    [path | _] = repeat(ctx, "Streaming", ["15.49"], ~w(2026-04-05 2026-05-05 2026-06-05))
+
+    # As between a sync saving it and sorting it
+    TestDatabase.query!(
+      ctx.app.database,
+      "UPDATE transactions SET guessed_category_id = NULL, guessed_from = NULL"
+    )
+
+    for page <- ["/", "/bills", "/bills/" <> Path.basename(path), "/transactions", path],
+        do: assert(shown(ctx.conn, page) =~ "Streaming", page)
+  end
 end

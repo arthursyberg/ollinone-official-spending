@@ -14,8 +14,8 @@ defmodule Spending.Transfers do
   is no refund, and the other way round.
   """
   import Ecto.Query
-  alias Spending.{Access, Edits, Find, Refund, Refunds, Repo, Transaction, TransactionEdit}
-  alias Spending.{Transfer, User}
+  alias Spending.{Access, Edits, Find, GuessedLinks, Refund, Repo}
+  alias Spending.{Transaction, TransactionEdit, Transfer, User}
 
   # How many days after the Debit the Credit may be, and before it: a card often has
   # its payment before the bank that paid it says so.
@@ -29,38 +29,9 @@ defmodule Spending.Transfers do
   @doc "For `Spending.Categorizing.run/1`, after the refunds: guesses again for all of the User's."
   @spec run(user_id :: String.t()) :: :ok
   def run(user_id) do
-    {:ok, _} =
-      Repo.transaction(fn ->
-        # So that no sync or change of theirs is halfway.
-        Repo.one!(
-          from u in User, where: u.id == ^user_id, select: u.id, lock: "FOR NO KEY UPDATE"
-        )
-
-        links = user_id |> candidates() |> only_pairs()
-        there = links |> Map.values() |> Refunds.keep() |> MapSet.new()
-        had = had(user_id)
-
-        for id <- Enum.uniq(Map.keys(links) ++ Map.keys(had)),
-            # In a list, as `for` would leave out one that is nil.
-            link <- [if(links[id] in there, do: links[id])],
-            link != had[id] do
-          Repo.update_all(from(t in Transaction, where: t.id == ^id),
-            set: [guessed_transfer_to_id: link]
-          )
-        end
-      end)
-
-    :ok
-  end
-
-  defp had(user_id) do
-    from(t in Transaction,
-      join: a in assoc(t, :account),
-      where: a.user_id == ^user_id and not is_nil(t.guessed_transfer_to_id),
-      select: {t.id, t.guessed_transfer_to_id}
-    )
-    |> Repo.all()
-    |> Map.new()
+    GuessedLinks.replace(user_id, :guessed_transfer_to_id, fn ->
+      user_id |> candidates() |> only_pairs()
+    end)
   end
 
   # Every Debit with every Credit that it could have become
@@ -178,7 +149,7 @@ defmodule Spending.Transfers do
       one = Enum.find(transactions, &(&1.id == one.id))
       fits = user |> may_link(one) |> where([transaction: t], t.id == ^other.id) |> Repo.exists?()
 
-      if fits and one.refund == nil and Refunds.keep([other.id]) != [] do
+      if fits and one.refund == nil and GuessedLinks.keep([other.id]) != [] do
         {debit, credit} =
           if Decimal.negative?(one.amount), do: {one.id, other.id}, else: {other.id, one.id}
 

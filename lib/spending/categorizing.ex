@@ -29,7 +29,8 @@ defmodule Spending.Categorizing do
     TransactionEdit,
     Transfers,
     Updates,
-    User
+    User,
+    UserLock
   }
 
   # PostgreSQL takes 65,535 values at a time.
@@ -45,16 +46,7 @@ defmodule Spending.Categorizing do
   """
   @spec run(user_id :: String.t()) :: :ok
   def run(user_id) do
-    {:ok, there} =
-      Repo.transaction(fn ->
-        there =
-          Repo.exists?(from u in User, where: u.id == ^user_id, lock: "FOR NO KEY UPDATE")
-
-        if there, do: sort(user_id)
-        there
-      end)
-
-    if there do
+    if UserLock.run(user_id, fn -> sort(user_id) end) do
       Refunds.run(user_id)
       # A refund is no Transfer, so these come after.
       Transfers.run(user_id)

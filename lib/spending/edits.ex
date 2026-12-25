@@ -22,16 +22,16 @@ defmodule Spending.Edits do
     Clock,
     Duplicates,
     Find,
+    GuessedLinks,
     Hiding,
     LastChange,
     Receipts,
-    Refunds,
     Repo,
     Rules,
     Split,
     Transaction,
     TransactionEdit,
-    User
+    UserLock
   }
 
   @edited [
@@ -236,7 +236,7 @@ defmodule Spending.Edits do
   @doc "As `record/3`, for when only `prepare`, in the same database transaction, can say which ones and what."
   def record(user, prepare) do
     fn ->
-      one_at_a_time(user)
+      UserLock.hold!(user.id)
 
       with {:ok, ids, change} <- prepare.(),
            transactions = Access.transactions!(user, ids, :change),
@@ -265,7 +265,7 @@ defmodule Spending.Edits do
   @doc "Runs `insert`, which adds one Transaction of the User's at that time, as their last change."
   def add(user, at, insert) do
     fn ->
-      one_at_a_time(user)
+      UserLock.hold!(user.id)
 
       with {:ok, transaction} <- insert.() do
         keep(user, [
@@ -281,7 +281,7 @@ defmodule Spending.Edits do
   @doc "Deletes one of the User's, as their last change."
   def delete(user, id) do
     fn ->
-      one_at_a_time(user)
+      UserLock.hold!(user.id)
       query = from t in Transaction, where: t.id == ^id and is_nil(t.dropped_at)
       {count, _} = Repo.update_all(query, set: [dropped_at: Clock.now()])
 
@@ -376,7 +376,7 @@ defmodule Spending.Edits do
   @doc "Takes back the User's last change, if there is one, and returns how many it was of."
   def undo(user) do
     fn ->
-      one_at_a_time(user)
+      UserLock.hold!(user.id)
       # Their Categories are kept from being deleted first. One that was being
       # deleted has then given its place to another, so they are read again.
       user |> before() |> categories() |> keep_categories()
@@ -432,7 +432,7 @@ defmodule Spending.Edits do
           field <- ["refund_of_id", "transfer_to_id"],
           do: edit[field]
 
-    linked = Refunds.keep(linked)
+    linked = GuessedLinks.keep(linked)
 
     before
     |> Enum.map(fn {id, %{"edit" => edit} = before} ->
@@ -504,11 +504,6 @@ defmodule Spending.Edits do
 
     Repo.delete_all(last)
   end
-
-  # Two changes by one User, in two windows, come one after the other.
-  defp one_at_a_time(user),
-    do:
-      Repo.one!(from u in User, where: u.id == ^user.id, select: u.id, lock: "FOR NO KEY UPDATE")
 
   # Which of these there are. They can't be deleted before this is done.
   defp keep_categories(ids),

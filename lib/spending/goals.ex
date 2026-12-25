@@ -20,7 +20,8 @@ defmodule Spending.Goals do
     Repo,
     TimeZone,
     Transaction,
-    User
+    User,
+    UserLock
   }
 
   @doc "The User's Goals in their order with how far each is, and what this month asks for, by currency."
@@ -112,7 +113,7 @@ defmodule Spending.Goals do
   @spec save(User.t(), Goal.t(), map) :: {:ok, Goal.t()} | {:error, Ecto.Changeset.t()}
   def save(user, goal, params) do
     Repo.transact(fn ->
-      one_at_a_time(user)
+      UserLock.hold!(user.id)
 
       goal =
         if goal.id,
@@ -145,7 +146,7 @@ defmodule Spending.Goals do
   def move!(user, id, way) when way in [:up, :down] do
     {:ok, _} =
       Repo.transaction(fn ->
-        one_at_a_time(user)
+        UserLock.hold!(user.id)
         goal = Access.goal!(user, id)
         ids = user |> Access.goals() |> in_order() |> select([g], g.id) |> Repo.all()
         at = Enum.find_index(ids, &(&1 == goal.id))
@@ -158,10 +159,6 @@ defmodule Spending.Goals do
 
     :ok
   end
-
-  defp one_at_a_time(user),
-    do:
-      Repo.one!(from u in User, where: u.id == ^user.id, select: u.id, lock: "FOR NO KEY UPDATE")
 
   @doc "When two Accounts become one, what counted the one counts the other."
   def move_account(from_id, to_id) do

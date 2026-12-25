@@ -64,4 +64,42 @@ defmodule Spending.AlertsSyncTest do
     assert [%{amount: "-$800.00", pending: false}] = rows(ctx.conn)
     assert alerts(ctx.conn) == []
   end
+
+  # Dismisses the one that leads there.
+  defp dismiss_about(conn, path) do
+    view = open(conn, "/alerts")
+    [id] = view |> query("#alerts li:has(a[href='#{path}'])") |> LazyHTML.attribute("id")
+    view |> element("##{id} button", "Dismiss") |> render_click()
+  end
+
+  test "a dismissed one stays so when its Account turns out to be an earlier one", ctx do
+    connect(ctx)
+    choose(ctx.conn, on: ["", "low"], amounts: %{low: %{"USD" => "5000"}})
+    [earlier] = cards(ctx.conn)
+    SpendingWeb.ReconnectCase.disconnect(ctx)
+    connect(SpendingWeb.ReconnectCase.renew(ctx))
+    [^earlier, new] = cards(ctx.conn)
+    assert length(alerts(ctx.conn, "low")) == 2
+    dismiss_about(ctx.conn, new)
+    assert length(alerts(ctx.conn, "low")) == 1
+
+    ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
+    assert cards(ctx.conn) == [earlier]
+    assert alerts(ctx.conn, "low") == []
+  end
+
+  defp cards(conn), do: conn |> open("/") |> query("#accounts a") |> LazyHTML.attribute("href")
+
+  test "and when two purchases turn out to be one", ctx do
+    held = hold(ctx, "Grand Hotel", "-800")
+    connect(ctx)
+    choose(ctx.conn, on: ["", "large"], amounts: %{large: %{"USD" => "500"}})
+    work_on(ctx, page(ctx.conn, "Grand Hotel"))
+    settle_as(ctx, held, amount: "-600")
+    unsure(ctx, [1])
+    assert length(alerts(ctx.conn, "large")) == 2
+    dismiss_about(ctx.conn, page(ctx.conn, "Grand Hotel"))
+    say(ctx, :same)
+    assert alerts(ctx.conn, "large") == []
+  end
 end

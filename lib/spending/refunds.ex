@@ -9,7 +9,8 @@ defmodule Spending.Refunds do
   """
   import Ecto.Query
   require Spending.Find
-  alias Spending.{Access, Edits, Find, Refund, Repo, Transaction, TransactionEdit, Transfer, User}
+  alias Spending.{Access, Edits, Find, GuessedLinks, Refund, Repo}
+  alias Spending.{Transaction, TransactionEdit, Transfer, User}
 
   # How long after the purchase one is still guessed
   @most_days 180
@@ -23,38 +24,9 @@ defmodule Spending.Refunds do
   @doc "For `Spending.Categorizing.run/1`: guesses again for all of the User's Credits."
   @spec run(user_id :: String.t()) :: :ok
   def run(user_id) do
-    {:ok, _} =
-      Repo.transaction(fn ->
-        # So that no sync or change of theirs is halfway.
-        Repo.one!(
-          from u in User, where: u.id == ^user_id, select: u.id, lock: "FOR NO KEY UPDATE"
-        )
-
-        links = guess(candidates(user_id), taken(user_id))
-        there = links |> Map.values() |> keep()
-        had = had(user_id)
-
-        for id <- Enum.uniq(Map.keys(links) ++ Map.keys(had)),
-            # In a list, as `for` would leave out one that is nil.
-            link <- [if(links[id] in there, do: links[id])],
-            link != had[id] do
-          Repo.update_all(from(t in Transaction, where: t.id == ^id),
-            set: [guessed_refund_of_id: link]
-          )
-        end
-      end)
-
-    :ok
-  end
-
-  defp had(user_id) do
-    from(t in Transaction,
-      join: a in assoc(t, :account),
-      where: a.user_id == ^user_id and not is_nil(t.guessed_refund_of_id),
-      select: {t.id, t.guessed_refund_of_id}
-    )
-    |> Repo.all()
-    |> Map.new()
+    GuessedLinks.replace(user_id, :guessed_refund_of_id, fn ->
+      guess(candidates(user_id), taken(user_id))
+    end)
   end
 
   # Each Credit with the purchases before it at the same shop that were as much or more.
@@ -132,19 +104,6 @@ defmodule Spending.Refunds do
       {Map.put(links, id, purchase_id),
        Map.update(taken, purchase_id, amount, &Decimal.add(&1, amount))}
 
-  @doc "Which of these Transactions there are. They can't be deleted before the database transaction ends."
-  def keep(ids) do
-    ids = ids |> Enum.reject(&is_nil/1) |> Enum.uniq()
-
-    Repo.all(
-      from t in Transaction,
-        where: t.id in ^ids,
-        order_by: t.id,
-        select: t.id,
-        lock: "FOR KEY SHARE"
-    )
-  end
-
   # What a page shows
 
   @doc "The purchase that this pays back, or nil."
@@ -217,7 +176,7 @@ defmodule Spending.Refunds do
              |> Repo.exists?())
 
       # A purchase that was deleted just now doesn't fit either.
-      if fits and keep([purchase_id]) == List.wrap(purchase_id),
+      if fits and GuessedLinks.keep([purchase_id]) == List.wrap(purchase_id),
         do: {:ok, %{refund_chosen: true, refund_of_id: purchase_id}},
         else: {:error, :no_refund}
     end)

@@ -34,7 +34,8 @@ defmodule Spending.Budgets do
     TimeZone,
     Totals,
     Updates,
-    User
+    User,
+    UserLock
   }
 
   # Suggestions are from this many past months.
@@ -133,8 +134,7 @@ defmodule Spending.Budgets do
   @spec save(User.t(), Budget.t(), map) :: {:ok, Budget.t()} | {:error, Ecto.Changeset.t()}
   def save(user, budget, params) do
     Repo.transact(fn ->
-      # One at a time
-      Repo.one!(from u in User, where: u.id == ^user.id, select: u.id, lock: "FOR NO KEY UPDATE")
+      UserLock.hold!(user.id)
       Categories.keep_all()
 
       budget =

@@ -54,4 +54,45 @@ defmodule Spending.UserDeletionSyncTest do
     let_it_end(ctx)
     assert left(ctx) == %{}
   end
+
+  # The two once waited for each other, and one of them failed.
+  test "while something of theirs is being sorted waits for that", ctx do
+    account = add_account(ctx.conn)
+    options = ctx.app.database |> Ecto.Repo.Supervisor.parse_url() |> Keyword.delete(:scheme)
+    {:ok, other} = Postgrex.start_link(options)
+
+    # Sorting needs every Category, and has the User by then.
+    Postgrex.query!(other, "BEGIN", [])
+    Postgrex.query!(other, "SELECT id FROM categories FOR UPDATE", [])
+
+    erasing =
+      Task.async(fn ->
+        until(fn -> waiting(ctx) == 1 end)
+        erasing = Task.async(fn -> erase(ctx) end)
+        until(fn -> waiting(ctx) == 2 end)
+        Postgrex.query!(other, "COMMIT", [])
+        Task.await(erasing, 30_000)
+      end)
+
+    ctx.conn
+    |> open(account <> "/transactions/new")
+    |> form("#transaction", transaction: %{description: "Bakery", amount_text: "3"})
+    |> render_submit()
+    |> assert_redirected_to(account)
+
+    assert Task.await(erasing, 30_000) == :ok
+    assert left(ctx) == %{}
+  end
+
+  defp assert_redirected_to({:error, {:live_redirect, %{to: to}}}, path), do: assert(to == path)
+
+  defp waiting(ctx) do
+    [[count]] =
+      TestDatabase.query!(
+        ctx.app.database,
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+      )
+
+    count
+  end
 end

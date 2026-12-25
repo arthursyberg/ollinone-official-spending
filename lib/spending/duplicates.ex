@@ -98,6 +98,8 @@ defmodule Spending.Duplicates do
         add_work(gone.id, came.id)
         Receipts.lend(came.id, gone.id)
         swap(gone.id, came.id)
+        # What they dismissed about either, they saw.
+        Alerts.move(came.id, gone.id)
         # The bank may bring the other back.
         Hiding.hide_alike([gone.id, came.id])
         set(came.id, dropped_at: Clock.now(), duplicate_of_id: gone.id)

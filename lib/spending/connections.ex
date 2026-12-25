@@ -12,12 +12,12 @@ defmodule Spending.Connections do
     Connection,
     Jobs,
     Repo,
-    SameAccounts,
     SimpleFIN,
     Sync,
     Transaction,
     Updates,
-    User
+    User,
+    UserLock
   }
 
   @doc "The User's Connections, the oldest first, with their Accounts and how many Transactions came in."
@@ -118,7 +118,7 @@ defmodule Spending.Connections do
 
     {:ok, _} =
       Repo.transact(fn ->
-        SameAccounts.lock(user.id)
+        UserLock.hold!(user.id)
 
         from(u in User, where: u.id == ^user.id)
         |> Repo.update_all(push: [used_tokens: connection.token_hash])

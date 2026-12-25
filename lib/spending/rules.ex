@@ -32,7 +32,8 @@ defmodule Spending.Rules do
     Transaction,
     Transfers,
     Updates,
-    User
+    User,
+    UserLock
   }
 
   # PostgreSQL takes 65,535 values at a time.
@@ -130,9 +131,9 @@ defmodule Spending.Rules do
   end
 
   defp write(user, rule, params) do
-    # Categories before Transactions, as in `Spending.Categories.delete/3`.
+    UserLock.hold!(user.id)
+    # Before Transactions, as in `Spending.Categories.delete/3`.
     Categories.keep_all()
-    one_at_a_time(user)
     rule = if rule.id, do: get!(user, rule.id), else: %Rule{user_id: user.id, splits: []}
     changeset = change(user, rule, params)
 
@@ -153,7 +154,7 @@ defmodule Spending.Rules do
   def move!(user, id, way) when way in [:up, :down] do
     {:ok, _} =
       Repo.transaction(fn ->
-        one_at_a_time(user)
+        UserLock.hold!(user.id)
         rule = Access.rule!(user, id)
         ids = user |> list() |> Enum.map(& &1.id)
         at = Enum.find_index(ids, &(&1 == rule.id))
@@ -166,10 +167,6 @@ defmodule Spending.Rules do
 
     :ok
   end
-
-  defp one_at_a_time(user),
-    do:
-      Repo.one!(from u in User, where: u.id == ^user.id, select: u.id, lock: "FOR NO KEY UPDATE")
 
   # What they do
 

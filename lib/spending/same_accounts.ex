@@ -41,7 +41,7 @@ defmodule Spending.SameAccounts do
     Transaction,
     Transfers,
     Updates,
-    User
+    UserLock
   }
 
   @doc """
@@ -256,7 +256,7 @@ defmodule Spending.SameAccounts do
   # `covers` are about what came for the new one, for `Spending.Matching`.
   defp join(user_id, id, earlier_id, here, complete, covers) do
     Repo.transact(fn ->
-      lock(user_id)
+      UserLock.hold!(user_id)
       # Before any Transaction, as in `Spending.Categories.delete/3`.
       Categories.keep_all()
       account = Repo.get(Account, id)
@@ -434,7 +434,7 @@ defmodule Spending.SameAccounts do
     {:ok, {account, viewers}} =
       Repo.transact(fn ->
         account = Access.account!(user, id, :change)
-        lock(account.user_id)
+        UserLock.hold!(account.user_id)
         # As it is after a sync that was saving it.
         account = Access.account!(user, account.id, :change)
         forget_question(account.id, account.user_id)
@@ -465,9 +465,4 @@ defmodule Spending.SameAccounts do
   defp fed_by(account), do: Repo.get(Connection, account.simplefin_connection_id)
 
   defp tell(account), do: if(connection = fed_by(account), do: Connections.changed(connection))
-
-  @doc "No sync of the User saves anything until the running database transaction ends."
-  def lock(user_id),
-    do:
-      Repo.one!(from u in User, where: u.id == ^user_id, select: u.id, lock: "FOR NO KEY UPDATE")
 end
