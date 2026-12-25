@@ -5,7 +5,7 @@ defmodule Spending.Edits do
 
   Everything that changes a Transaction for a User goes through `record/3`, which
   keeps how each one was in `Spending.LastChange`. A new kind of change needs
-  only its place in `state/1` and `restore/1`, and one that points at a Category
+  only its place in `state/2` and `restore/1`, and one that points at a Category
   also in `move_category/2`.
   """
   use Gettext, backend: SpendingWeb.Gettext
@@ -17,6 +17,7 @@ defmodule Spending.Edits do
     Account,
     Categorizing,
     Category,
+    Duplicates,
     LastChange,
     Repo,
     Transaction,
@@ -204,15 +205,15 @@ defmodule Spending.Edits do
     fn ->
       one_at_a_time(user)
       transactions = Access.transactions!(user, ids, :change)
+      before = states(transactions)
 
       with {:ok, result} <- change.(transactions) do
-        now = Map.new(Access.transactions!(user, ids, :change), &{&1.id, state(&1)})
+        now = states(Access.transactions!(user, ids, :change))
 
         changed =
-          for transaction <- transactions,
-              before = state(transaction),
-              before != now[transaction.id],
-              do: %{user_id: user.id, transaction_id: transaction.id, before: before}
+          for {id, before} <- before,
+              before != now[id],
+              do: %{user_id: user.id, transaction_id: id, before: before}
 
         if changed != [] do
           forget(user)
@@ -226,9 +227,15 @@ defmodule Spending.Edits do
     |> tap(fn _ -> Categorizing.run(user.id) end)
   end
 
+  defp states(transactions) do
+    answers = transactions |> Enum.map(& &1.id) |> Duplicates.answers()
+    Map.new(transactions, &{&1.id, state(&1, answers[&1.id])})
+  end
+
   # All that a User can change about one. What a bank says isn't in it.
-  defp state(transaction) do
+  defp state(transaction, answers) do
     %{
+      answers: answers,
       edit: Map.take(transaction.edit || %TransactionEdit{}, @edited),
       typed: if(Account.manual?(transaction.account), do: Map.take(transaction, @typed))
     }
@@ -296,6 +303,8 @@ defmodule Spending.Edits do
       Map.merge(edit, %{transaction_id: id, category_id: category_id})
     end)
     |> write_edits(@edited)
+
+    for {id, before} <- before, do: Duplicates.restore(id, before["answers"])
 
     for {id, %{"typed" => %{} = typed}} <- before do
       typed = %Transaction{} |> cast(typed, @typed) |> apply_changes() |> Map.take(@typed)

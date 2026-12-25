@@ -161,7 +161,10 @@ defmodule SpendingWeb.TransactionsComponent do
             <.button type="submit">{gettext("Change them")}</.button>
             <.button
               :if={
-                Enum.any?(@transactions, &(&1.id in @selected and Transaction.to_review(&1) != []))
+                Enum.any?(
+                  @transactions,
+                  &(&1.id in @selected and :category in Transaction.to_review(&1))
+                )
               }
               phx-click="confirm"
               phx-target={@myself}

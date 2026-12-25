@@ -351,7 +351,26 @@ main {
   margin-top: 12px;
 }
 
-.connection .rows {
+.connection .duplicate + .duplicate {
+  margin-top: 22px;
+}
+.duplicate h3 {
+  margin: 14px 0 6px;
+}
+.duplicate .rows li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.duplicate .rows {
+  margin-bottom: 12px;
+}
+.duplicate a {
+  display: inline;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.rows {
   margin-bottom: 14px;
 }
 

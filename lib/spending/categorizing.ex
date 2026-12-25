@@ -27,8 +27,7 @@ defmodule Spending.Categorizing do
   def run(user_id) do
     {:ok, _} =
       Repo.transaction(fn ->
-        # None can be deleted until this is done.
-        Repo.all(from c in Category, select: c.id, order_by: c.id, lock: "FOR KEY SHARE")
+        Categories.keep_all()
         transactions = waiting(user_id)
 
         if transactions != [] do

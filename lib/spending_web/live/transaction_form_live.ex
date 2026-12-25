@@ -71,6 +71,10 @@ defmodule SpendingWeb.TransactionFormLive do
     {:noreply, back(socket)}
   end
 
+  @impl true
+  def handle_info({:answered, id}, socket),
+    do: {:noreply, push_navigate(socket, to: ~p"/transactions/#{id}")}
+
   defp load_categories(socket) do
     %{current_user: user, transaction: %{edit: edit}} = socket.assigns
     assign(socket, :categories, Categories.choices(user, edit && edit.category_id))
@@ -95,7 +99,7 @@ defmodule SpendingWeb.TransactionFormLive do
 
   defp review(assigns) do
     ~H"""
-    <div :if={@transaction.id && Transaction.to_review(@transaction) != []} class="review">
+    <div :if={@transaction.id && :category in Transaction.to_review(@transaction)} class="review">
       <.to_review />
       <p>{gettext("Spending isn't sure of this Category. Choose one, and it learns from that.")}</p>
     </div>
@@ -120,6 +124,12 @@ defmodule SpendingWeb.TransactionFormLive do
   def render(%{transaction: %{source_id: "" <> _}} = assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>
+      <.live_component
+        module={SpendingWeb.DuplicatesComponent}
+        id="duplicates"
+        current_user={@current_user}
+        transaction={@transaction.id}
+      />
       <.panel title={Transaction.name(@transaction)} class="form">
         <.review transaction={@transaction} />
         <.form for={@form} phx-change="change_edit" phx-submit="save_edit">

@@ -12,7 +12,7 @@ defmodule Spending.Transaction do
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Account, Category, Money, TransactionEdit}
+  alias Spending.{Account, Category, Money, PossibleDuplicate, TransactionEdit}
 
   @type t :: %__MODULE__{}
 
@@ -30,6 +30,12 @@ defmodule Spending.Transaction do
     field :pending, :boolean, default: false
     field :posted_at, :utc_datetime_usec
     field :transacted_at, :utc_datetime_usec
+    # When the bank no longer had it (`Spending.Matching`), or its User said that it
+    # is the same as another (`Spending.Duplicates`). Nobody sees one that is dropped.
+    field :dropped_at, :utc_datetime_usec
+    belongs_to :duplicate_of, __MODULE__
+    has_many :may_have_become, PossibleDuplicate, foreign_key: :gone_id
+    has_many :may_have_been, PossibleDuplicate, foreign_key: :came_id
     # The Category that is guessed, whether that is unsure, and the name it is from
     belongs_to :guessed_category, Category
     field :category_unsure, :boolean, default: false
@@ -53,12 +59,15 @@ defmodule Spending.Transaction do
   def category(%__MODULE__{edit: %TransactionEdit{category: %Category{} = chosen}}), do: chosen
   def category(%__MODULE__{} = transaction), do: transaction.guessed_category
 
-  @doc "What the App guessed and isn't sure of, which marks it To Review: `:category`."
-  @spec to_review(t) :: [:category]
+  @doc """
+  What the App isn't sure of, which marks it To Review: its `:category`, which is
+  guessed, or whether it is a `:duplicate`.
+  """
+  @spec to_review(t) :: [:category | :duplicate]
   def to_review(%__MODULE__{edit: edit} = transaction) do
-    if transaction.category_unsure and (edit == nil or edit.category_id == nil),
-      do: [:category],
-      else: []
+    category = transaction.category_unsure and (edit == nil or edit.category_id == nil)
+    duplicate = transaction.may_have_become != [] or transaction.may_have_been != []
+    for {what, true} <- [category: category, duplicate: duplicate], do: what
   end
 
   @doc "What a User types for one in a Manual Account, whose `account` is loaded."

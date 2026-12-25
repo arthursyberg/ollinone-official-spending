@@ -110,7 +110,7 @@ defmodule Spending.AccountGuess do
   # What the settled Transactions come to, and all of them.
   defp sums(account_id) do
     from(t in Transaction,
-      where: t.account_id == ^account_id,
+      where: t.account_id == ^account_id and is_nil(t.dropped_at),
       select: [
         coalesce(filter(sum(t.amount), not t.pending), 0),
         coalesce(sum(t.amount), 0)

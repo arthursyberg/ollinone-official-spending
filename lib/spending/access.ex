@@ -18,7 +18,7 @@ defmodule Spending.Access do
   one by nobody.
   """
   import Ecto.Query
-  alias Spending.{Account, Category, Connection, Repo, Transaction, User}
+  alias Spending.{Account, Category, Connection, Duplicates, Repo, Transaction, User}
 
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
@@ -36,7 +36,7 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from t in Transaction,
@@ -49,7 +49,9 @@ defmodule Spending.Access do
       left_join: c in assoc(e, :category),
       as: :category,
       left_join: g in assoc(t, :guessed_category),
-      preload: [account: a, guessed_category: g, edit: {e, category: c}]
+      where: is_nil(t.dropped_at),
+      preload: [account: a, guessed_category: g, edit: {e, category: c}],
+      preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end
 
   @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."

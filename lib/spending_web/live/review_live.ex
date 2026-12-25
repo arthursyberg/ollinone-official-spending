@@ -10,7 +10,16 @@ defmodule SpendingWeb.ReviewLive do
   end
 
   @impl true
-  def handle_info(:transactions_changed, socket), do: {:noreply, socket}
+  # What was changed in the one is shown in the other as well.
+  def handle_info(:transactions_changed, socket) do
+    send_update(SpendingWeb.DuplicatesComponent, id: "duplicates")
+    {:noreply, socket}
+  end
+
+  def handle_info({:answered, _id}, socket) do
+    send_update(SpendingWeb.TransactionsComponent, id: "transactions-to-review")
+    {:noreply, socket}
+  end
 
   @impl true
   def render(assigns) do
@@ -19,10 +28,15 @@ defmodule SpendingWeb.ReviewLive do
       <.panel :if={Enum.any?(@accounts, &(Account.to_review(&1) != []))} title={gettext("Accounts")}>
         <.account_cards accounts={@accounts} to_review />
       </.panel>
+      <.live_component
+        module={SpendingWeb.DuplicatesComponent}
+        id="duplicates"
+        current_user={@current_user}
+      />
       <.panel title={gettext("Transactions")}>
         <p>
           {gettext(
-            "Spending chose these Categories without being sure. Correct one, and it learns for next time. You can also leave them: they count either way."
+            "Spending isn't sure of the Category of these, or whether they are duplicates. Correct a Category, and it learns for next time. You can also leave them: they count either way."
           )}
         </p>
         <.live_component

@@ -121,6 +121,14 @@ defmodule Spending.StandInSimpleFIN do
     end)
   end
 
+  @doc "A Pending one settles now, as banks do it: under a new id, which it returns. Fields replace others, such as `:amount`."
+  def settle_transaction(sf, account, id, fields \\ []) do
+    new = unique("TRN")
+    settled = [id: new, pending: false, posted: DateTime.to_unix(TestClock.now(sf.clock))]
+    change_transaction(sf, account, id, Keyword.merge(settled, fields))
+    fields[:id] || new
+  end
+
   @doc "The bank no longer reports it."
   def remove_transaction(sf, account, id),
     do: update_transactions(sf, account, &Enum.reject(&1, fn t -> t.id == id end))
@@ -128,6 +136,15 @@ defmodule Spending.StandInSimpleFIN do
   @doc "What the bank says is in the account, for comparing with what Spending shows."
   def balance(sf, account),
     do: read(sf, fn state -> state |> account(account) |> bank_balance() end)
+
+  @doc "What everything that happened in the account comes to, Pending or settled."
+  def total(sf, id) do
+    read(sf, fn state ->
+      for t <- account(state, id).transactions, reduce: Decimal.new(0) do
+        sum -> Decimal.add(sum, Decimal.new(t.amount))
+      end
+    end)
+  end
 
   @doc "The bank needs a new sign-in at SimpleFIN: it reports `message` and no new data. `nil` fixes it."
   def break_bank(sf, bank, message \\ "You must reauthenticate."),

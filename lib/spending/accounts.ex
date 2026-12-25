@@ -1,7 +1,7 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
-  alias Spending.{Access, Account, Categorizing, Clock, Edits, Repo, Transaction}
+  alias Spending.{Access, Account, Categorizing, Clock, Duplicates, Edits, Repo, Transaction}
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
   def list(user) do
@@ -102,7 +102,16 @@ defmodule Spending.Accounts do
 
     query =
       if opts[:to_review],
-        do: where(query, [transaction: t, edit: e], t.category_unsure and is_nil(e.category_id)),
+        do:
+          where(
+            query,
+            [transaction: t, edit: e],
+            (t.category_unsure and is_nil(e.category_id)) or
+              exists(
+                from d in Duplicates.open(),
+                  where: parent_as(:transaction).id in [d.gone_id, d.came_id]
+              )
+          ),
         else: query
 
     transactions = Repo.all(query)
@@ -112,7 +121,15 @@ defmodule Spending.Accounts do
   @doc "A Transaction to fill in and give to `save_transaction/3`."
   def new_transaction!(user, account_id, date) do
     account = by_hand!(Access.account!(user, account_id, :change))
-    %Transaction{account_id: account.id, account: account, edit: nil, date: date}
+
+    %Transaction{
+      account_id: account.id,
+      account: account,
+      edit: nil,
+      may_have_become: [],
+      may_have_been: [],
+      date: date
+    }
   end
 
   def change_transaction(transaction, params \\ %{}),

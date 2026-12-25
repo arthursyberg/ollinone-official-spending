@@ -106,6 +106,10 @@ defmodule Spending.Categories do
     end)
   end
 
+  @doc "None can be deleted until the running database transaction ends."
+  def keep_all,
+    do: Repo.all(from c in Category, select: c.id, order_by: c.id, lock: "FOR KEY SHARE")
+
   defp wrong_choice, do: gettext("Choose one from the list")
 
   @doc "Hides a ready-made Category from this User's list only."

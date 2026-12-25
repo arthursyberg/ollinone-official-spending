@@ -18,8 +18,9 @@ defmodule Spending.Sync do
   days are asked for again next time. What SimpleFIN no longer has is kept in the
   Account's `gaps`.
 
-  Nothing is ever deleted. Each Account is saved by itself, and saving the same
-  answer again changes nothing.
+  Each Account is saved by itself, by the plan of `Spending.Matching`, which says
+  what settled, what is a duplicate and what was dropped. Saving the same answer
+  again changes nothing.
   """
   # When to try again is up to `next_sync_at`, on Spending's own clock.
   use Oban.Worker,
@@ -38,7 +39,10 @@ defmodule Spending.Sync do
     Clock,
     Connection,
     Connections,
+    Duplicates,
+    Matching,
     Merchant,
+    PossibleDuplicate,
     Repo,
     SimpleFIN,
     TimeZone,
@@ -143,7 +147,8 @@ defmodule Spending.Sync do
       first = connection.history_from == nil
 
       with {:ok, answer, connection} <- ask(connection, key, from, to) do
-        {connection, came} = take(connection, answer, if(first, do: [], else: connection.errors))
+        {connection, came} =
+          take(connection, answer, {from, to}, if(first, do: [], else: connection.errors))
 
         now = Clock.now()
 
@@ -179,7 +184,7 @@ defmodule Spending.Sync do
       |> latest(earliest)
 
     with {:ok, answer, connection} <- ask(connection, key, from, to) do
-      {connection, came} = take(connection, answer, [])
+      {connection, came} = take(connection, answer, {from, to}, [])
       connection = remember(connection, problem: nil)
       working = for {account, true, first} <- came, do: {account, first}
 
@@ -207,7 +212,7 @@ defmodule Spending.Sync do
   defp pending_since(account) do
     Repo.one(
       from t in Transaction,
-        where: t.account_id == ^account.id and t.pending,
+        where: t.account_id == ^account.id and t.pending and is_nil(t.dropped_at),
         select:
           type(
             min(coalesce(t.transacted_at, coalesce(t.posted_at, t.inserted_at))),
@@ -226,7 +231,7 @@ defmodule Spending.Sync do
       to = Enum.min([DateTime.add(from, SimpleFIN.most_days(), :day), until], DateTime)
 
       with {:ok, answer, connection} <- ask(connection, key, from, to) do
-        {connection, came} = take(connection, answer, connection.errors)
+        {connection, came} = take(connection, answer, {from, to}, connection.errors)
         came = Map.new(came, fn {account, complete, first} -> {account.id, {complete, first}} end)
 
         behind =
@@ -314,7 +319,7 @@ defmodule Spending.Sync do
     since != nil and (first == nil or DateTime.after?(first, since)) and
       Repo.exists?(
         from t in Transaction,
-          where: t.account_id == ^account.id and not t.pending,
+          where: t.account_id == ^account.id and not t.pending and is_nil(t.dropped_at),
           where:
             t.posted_at >= ^DateTime.add(since, -@overlap_days, :day) and t.posted_at < ^since
       )
@@ -336,13 +341,15 @@ defmodule Spending.Sync do
     end
   end
 
-  # Saves an answer, with its errors after those given. Returns each Account the
+  # Saves an answer about the days in `range`, with its errors after those given. Returns each Account the
   # Connection feeds, whether the answer is complete for it, and when the first
   # settled Transaction in it was posted.
-  defp take(connection, answer, errors) do
+  defp take(connection, answer, range, errors) do
+    new = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
+
     saved =
       for source <- answer.accounts, into: %{} do
-        {source.id, {save(connection, source), first_posted(source.transactions)}}
+        {source.id, {save(connection, source, range, new), first_posted(source.transactions)}}
       end
 
     Categorizing.run(connection.user_id)
@@ -357,7 +364,6 @@ defmodule Spending.Sync do
         own_error("own.unsaved", source.id, message)
       end
 
-    new = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
     new = new ++ unsaved
     accounts = accounts(connection)
 
@@ -416,7 +422,7 @@ defmodule Spending.Sync do
   defp latest(a, b), do: Enum.max([a, b], DateTime)
   defp older?(time, days), do: DateTime.diff(Clock.now(), time) > days * @day_s
 
-  defp save(connection, source) do
+  defp save(connection, source, range, errors) do
     now = Clock.now()
 
     Repo.transaction(fn ->
@@ -451,15 +457,13 @@ defmodule Spending.Sync do
               ]
             ),
           conflict_target: [:simplefin_connection_id, :source_id],
-          returning: [:id]
+          returning: [:id, :source_connection_id, :complete_until]
         )
 
-      for transactions <- Enum.chunk_every(source.transactions, 1000) do
-        Repo.insert_all(Transaction, Enum.map(transactions, &row(&1, account.id, zone, now)),
-          on_conflict: replace(),
-          conflict_target: [:account_id, :source_id]
-        )
-      end
+      rows = Enum.map(source.transactions, &row(&1, account.id, zone, now))
+      answer = answer(account, range, errors)
+      {stored, pairs} = stored(account, rows, answer.expected)
+      carry_out(Matching.plan(stored, pairs, rows, answer), now)
 
       AccountGuess.learn(account.id, before, source)
     end)
@@ -468,6 +472,74 @@ defmodule Spending.Sync do
     error ->
       Logger.warning("an Account from SimpleFIN wasn't saved: #{inspect(error.__struct__)}")
       {:error, :unsaved}
+  end
+
+  # What an answer about these days, with these errors, can say about the Account.
+  defp answer(account, {from, to}, errors) do
+    now = Clock.now()
+    since = account.complete_until
+    # What banks still had at the last sync, they have now.
+    first = since && latest(DateTime.add(since, -@overlap_days, :day), from)
+
+    %{
+      complete: not Enum.any?(errors, &Connection.error_about?(&1, account)),
+      latest:
+        since != nil and DateTime.after?(to, now) and not DateTime.before?(start(account), from),
+      expected: if(first && DateTime.before?(first, to), do: {first, to})
+    }
+  end
+
+  # What `Matching.plan/4` needs of what is stored
+  defp stored(account, rows, expected) do
+    ids = Enum.map(rows, & &1.source_id)
+
+    pairs =
+      Repo.all(from [d, gone: g] in Duplicates.there(), where: g.account_id == ^account.id)
+
+    paired = Enum.flat_map(pairs, &[&1.gone_id, &1.came_id])
+    needed = dynamic([t], t.pending or t.source_id in ^ids or t.id in ^paired)
+
+    needed =
+      if expected do
+        {from, to} = expected
+
+        dynamic(
+          [t],
+          ^needed or (is_nil(t.dropped_at) and t.posted_at >= ^from and t.posted_at < ^to)
+        )
+      else
+        needed
+      end
+
+    {Repo.all(from t in Transaction, where: t.account_id == ^account.id, where: ^needed), pairs}
+  end
+
+  defp carry_out(plan, now) do
+    for {gone, came} <- plan.merge, do: Duplicates.merge(gone, came)
+
+    for {id, row} <- plan.replace do
+      # Without a time from the bank, the day it was first seen stays.
+      dated = row.transacted_at || row.posted_at
+      said = Map.drop(row, [:id, :account_id, :inserted_at] ++ if(dated, do: [], else: [:date]))
+      Repo.update_all(from(t in Transaction, where: t.id == ^id), set: Map.to_list(said))
+      Duplicates.forget(id)
+    end
+
+    for rows <- Enum.chunk_every(plan.save, 1000) do
+      Repo.insert_all(Transaction, rows,
+        on_conflict: replace(),
+        conflict_target: [:account_id, :source_id]
+      )
+    end
+
+    asked = for {gone, came} <- plan.ask, do: %{gone_id: gone, came_id: came, answered: false}
+    Repo.insert_all(PossibleDuplicate, asked, on_conflict: :nothing)
+
+    Repo.delete_all(
+      from d in PossibleDuplicate, where: d.gone_id in ^plan.present and not d.answered
+    )
+
+    Repo.update_all(from(t in Transaction, where: t.id in ^plan.drop), set: [dropped_at: now])
   end
 
   # Without a time from the bank, the day it was first seen stays.
@@ -485,7 +557,9 @@ defmodule Spending.Sync do
           merchant: fragment("EXCLUDED.merchant"),
           pending: fragment("EXCLUDED.pending"),
           posted_at: fragment("EXCLUDED.posted_at"),
-          transacted_at: fragment("EXCLUDED.transacted_at")
+          transacted_at: fragment("EXCLUDED.transacted_at"),
+          dropped_at: nil,
+          duplicate_of_id: nil
         ]
       ]
   end
@@ -505,7 +579,8 @@ defmodule Spending.Sync do
       amount: transaction.amount,
       description: transaction.description,
       merchant: Merchant.name(transaction.payee || transaction.description),
-      pending: transaction.pending
+      pending: transaction.pending,
+      dropped_at: nil
     })
   end
 end

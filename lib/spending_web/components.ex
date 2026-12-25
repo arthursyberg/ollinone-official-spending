@@ -266,7 +266,7 @@ defmodule SpendingWeb.Components do
             <small>
               {if @show_account,
                 do: "#{day(transaction.date)}, #{Account.name(transaction.account)}",
-                else: day(transaction.date)}
+                else: day(transaction.date)}{if transaction.pending, do: ", " <> gettext("Pending")}
             </small>
           </span>
           <span :if={transaction.edit && transaction.edit.tags not in [nil, []]} class="tags">
