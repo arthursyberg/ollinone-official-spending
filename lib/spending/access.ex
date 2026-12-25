@@ -37,6 +37,7 @@ defmodule Spending.Access do
     Refund,
     Repo,
     Rule,
+    SavedFilter,
     Share,
     Transaction,
     TransactionPart,
@@ -159,6 +160,18 @@ defmodule Spending.Access do
 
   @spec rule!(User.t(), String.t()) :: Rule.t()
   def rule!(user, id), do: user |> rules() |> where([r], r.id == ^uuid!(id)) |> one!()
+
+  @doc "The User's own saved filters, without those for an Account that they can't see now."
+  @spec filters(User.t()) :: Ecto.Query.t()
+  def filters(%User{id: id} = user) do
+    seen = user |> accounts() |> exclude(:select) |> select([account: a], a.id)
+
+    from f in SavedFilter,
+      where: f.user_id == ^id and (is_nil(f.account_id) or f.account_id in subquery(seen))
+  end
+
+  @spec filter!(User.t(), String.t()) :: SavedFilter.t()
+  def filter!(user, id), do: user |> filters() |> where([f], f.id == ^uuid!(id)) |> one!()
 
   @doc "The User's own Possessions. Nobody else ever sees one."
   @spec possessions(User.t()) :: Ecto.Query.t()

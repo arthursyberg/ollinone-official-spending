@@ -50,9 +50,17 @@ defmodule SpendingWeb.Net do
     """
   end
 
-  @doc "A period as text."
-  def period(%Date.Range{first: first, last: last}),
-    do: gettext("%{first} to %{last}", first: day(first), last: day(last))
+  @doc "A period as text, or that of a selection."
+  def period(%Date.Range{} = period), do: period(%{period: period})
+
+  def period(selection) do
+    case Selection.days(selection) do
+      {nil, nil} -> gettext("Any day")
+      {first, nil} -> gettext("From %{first} on", first: day(first))
+      {nil, last} -> gettext("Until %{last}", last: day(last))
+      {first, last} -> gettext("%{first} to %{last}", first: day(first), last: day(last))
+    end
+  end
 
   attr :total, Totals, required: true
   attr :selection, :map, required: true

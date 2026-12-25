@@ -32,10 +32,16 @@ defmodule Spending.SameAccountTest do
 
       add_rule(ctx, new, "Florist")
 
+      search = open(ctx.conn, "/transactions?text=bak&account=#{Path.basename(new)}")
+      search |> form("#save-filter", saved: %{name: "Bread"}) |> render_submit()
+
       view = open(ctx.conn, new)
       view |> element("button", "It's the same") |> render_click()
       assert_redirect(view, earlier, 10_000)
       assert shown(ctx.conn, "/rules") =~ "Florist"
+      search = open(ctx.conn, "/transactions")
+      search |> element("#filters a", "Bread") |> render_click()
+      assert has_element?(search, "#transactions a", "Bakery")
 
       assert_same(ctx, [{"Checking", earlier}], [{"Bakery", "7.00"}])
       assert ctx.conn |> open(path) |> render() =~ "For Ben"

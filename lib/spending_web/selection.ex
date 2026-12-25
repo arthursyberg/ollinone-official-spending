@@ -1,52 +1,185 @@
 defmodule SpendingWeb.Selection do
   @moduledoc """
   The selection of `Spending.Totals` in the address of `/transactions`, so that
-  every total opens the Transactions behind it: link one to `path/1`.
+  every total opens the Transactions behind it: link one to `path/1`. It is also
+  what the form there searches by, and what `Spending.SavedFilters` keeps.
+
+  An address has one Account at most, or `all` that the User can see, or else those
+  in their own totals (`counted`, or nothing). It has one Category and one tag at most.
   """
   use SpendingWeb, :verified_routes
-  alias Spending.Access
+  use Gettext, backend: SpendingWeb.Gettext
+  import Ecto.Changeset
+  alias Spending.{Access, Money}
 
   @ways %{"in" => :in, "out" => :out}
   @moved %{"yes" => true, "no" => false}
 
-  @doc "Where the Transactions of a selection are listed. It may have one Account at most."
-  def path(%{period: period} = selection) do
-    query =
-      for {name, value} <- [
-            from: period.first,
-            to: period.last,
-            account: List.first(selection[:accounts] || []),
-            currency: selection[:currency],
-            way: selection[:way],
-            moved: text(@moved, selection[:moved])
-          ],
-          value != nil,
-          do: {name, to_string(value)}
+  @fields %{
+    text: :string,
+    from: :date,
+    to: :date,
+    account: :string,
+    category: :string,
+    tag: :string,
+    least: :string,
+    most: :string,
+    way: :string,
+    moved: :string,
+    currency: :string,
+    review: :string
+  }
+  @names Enum.map(@fields, fn {name, _} -> Atom.to_string(name) end)
 
-    ~p"/transactions?#{query}"
+  # Without a first or last day
+  @first ~D[1900-01-01]
+  @last ~D[2999-12-31]
+
+  @doc "Where the Transactions of a selection are listed."
+  def path(selection) do
+    period = selection[:period] || Date.range(@first, @last)
+
+    account =
+      case selection[:accounts] do
+        nil -> nil
+        :seen -> "all"
+        [id] -> id
+      end
+
+    address(%{
+      "text" => selection[:text],
+      "from" => if(period.first != @first, do: Date.to_iso8601(period.first)),
+      "to" => if(period.last != @last, do: Date.to_iso8601(period.last)),
+      "account" => account,
+      "category" => one(selection[:categories]),
+      "tag" => one(selection[:tags]),
+      "least" => plain(selection[:least]),
+      "most" => plain(selection[:most]),
+      "way" => text(@ways, selection[:way]),
+      "moved" => text(@moved, selection[:moved]),
+      "currency" => selection[:currency],
+      "review" => if(selection[:to_review], do: "yes")
+    })
+    |> to_path()
   end
+
+  defp one(nil), do: nil
+  defp one([value]), do: value
+  defp plain(amount), do: amount && Decimal.to_string(amount, :normal)
 
   defp text(names, value),
     do: Enum.find_value(names, fn {text, v} -> if v == value, do: text end)
 
-  @doc "The selection in an address, or nil if it has none that makes sense."
-  def read(user, params) do
-    with {:ok, from} <- date(params["from"]),
-         {:ok, to} <- date(params["to"]),
-         false <- Date.after?(from, to) do
+  @doc "What an address, or the form, really says: the fields that are filled in."
+  @spec address(map) :: %{String.t() => String.t()}
+  def address(params) do
+    address =
+      for name <- @names,
+          is_binary(params[name]),
+          value = String.trim(params[name]),
+          value != "",
+          into: %{},
+          do: {name, value}
+
+    # That is everything there is.
+    if address == %{"account" => "all"}, do: %{}, else: address
+  end
+
+  @doc "The path of `address/1`."
+  def to_path(address), do: ~p"/transactions?#{address}"
+
+  @doc """
+  The search in an address, or in the form, to show and check. `accounts` are those
+  the User can see, whose currencies say how amounts are written.
+  """
+  def change(params, accounts) do
+    wrong = gettext("Choose one from the list")
+
+    currency =
+      accounts |> Enum.map(& &1.currency) |> Enum.max_by(&Money.decimals/1, fn -> "USD" end)
+
+    account = if address(params) == %{}, do: "all", else: "counted"
+
+    {%{account: account}, Map.merge(@fields, %{low: :decimal, high: :decimal})}
+    |> cast(Map.take(params, @names), Map.keys(@fields),
+      message: fn field, _ ->
+        if field in [:from, :to], do: gettext("Check the date"), else: wrong
+      end
+    )
+    |> update_change(:text, &(&1 && String.trim(&1)))
+    |> validate_length(:text, max: 200, message: gettext("This is too long"))
+    |> validate_inclusion(:way, Map.keys(@ways), message: wrong)
+    |> validate_inclusion(:moved, Map.keys(@moved), message: wrong)
+    |> validate_inclusion(:review, ["yes"], message: wrong)
+    |> validate_change(:from, &check_year/2)
+    |> validate_change(:to, &check_year/2)
+    |> check_days()
+    |> Money.cast_amount(:least, :low, currency)
+    |> Money.cast_amount(:most, :high, currency)
+    |> check_range()
+    |> Map.put(:action, :validate)
+  end
+
+  defp check_year(field, date),
+    do: if(date.year in 1900..2999, do: [], else: [{field, gettext("Check the year")}])
+
+  defp check_days(changeset) do
+    {from, to} = {get_field(changeset, :from), get_field(changeset, :to)}
+
+    if from && to && Date.after?(from, to),
+      do: add_error(changeset, :to, gettext("This is before the first day")),
+      else: changeset
+  end
+
+  defp check_range(changeset) do
+    {low, high} = {get_field(changeset, :low), get_field(changeset, :high)}
+
+    if low && high && Decimal.gt?(low, high),
+      do: add_error(changeset, :most, gettext("Write at least as much as the lowest amount")),
+      else: changeset
+  end
+
+  @doc "The selection of a search from `change/2`, or nil if it has none, or none that makes sense."
+  def read(user, changeset) do
+    if changeset.valid? and address(changeset.params) != %{} do
+      get = &get_field(changeset, &1)
+
       [
-        currency: with(text when not is_binary(text) <- params["currency"], do: nil),
-        way: @ways[params["way"]],
-        moved: @moved[params["moved"]],
-        accounts: with("" <> id <- params["account"], do: [Access.account!(user, id, :see).id])
+        text: get.(:text),
+        period: period(get.(:from), get.(:to)),
+        accounts: accounts(user, get.(:account)),
+        categories: if(id = get.(:category), do: [Access.category!(user, id, :see).id]),
+        tags: if(tag = get.(:tag), do: [tag]),
+        least: get.(:low),
+        most: get.(:high),
+        way: @ways[get.(:way)],
+        moved: @moved[get.(:moved)],
+        currency: get.(:currency),
+        to_review: if(get.(:review), do: true)
       ]
       |> Enum.reject(fn {_, value} -> value == nil end)
       |> Map.new()
-      |> Map.put(:period, Date.range(from, to))
-    else
-      _ -> nil
     end
   end
+
+  defp period(nil, nil), do: nil
+  defp period(from, to), do: Date.range(from || @first, to || @last)
+
+  defp accounts(_user, "counted"), do: nil
+  defp accounts(_user, "all"), do: :seen
+  defp accounts(user, id), do: [Access.account!(user, id, :see).id]
+
+  @doc "The first and last day of a selection, each nil if there is none."
+  def days(%{period: period}),
+    do: {if(period.first != @first, do: period.first), if(period.last != @last, do: period.last)}
+
+  def days(_), do: {nil, nil}
+
+  @doc "Whether it is a search, rather than what is behind a total."
+  def search?(selection),
+    do:
+      selection[:accounts] == :seen or
+        Enum.any?(~w(text categories tags least most to_review)a, &selection[&1])
 
   @doc "Reads a date in an address."
   def date(text) when is_binary(text) do

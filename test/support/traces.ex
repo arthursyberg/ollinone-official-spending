@@ -184,6 +184,10 @@ defmodule SpendingWeb.Traces do
     {:ok, rule, _} = live(conn, "/rules/new")
     rule |> form("#rule", rule: %{text: word, new_name: "x"}) |> render_submit()
 
+    {:ok, list, _} = live(conn, "/transactions")
+    # Which also offers every tag
+    if has_element?(list, "#find"), do: search(list, word)
+
     searches =
       for path <- pages,
           {:ok, view, _} <- [try_live(conn, path)],
@@ -193,7 +197,16 @@ defmodule SpendingWeb.Traces do
         {"the search #{form} on #{path}", plain(render(view))}
       end
 
-    [{"the preview of a Rule", plain(render(rule))} | searches]
+    [
+      {"the preview of a Rule", plain(render(rule))},
+      {"the search of all Transactions", plain(render(list))}
+      | searches
+    ]
+  end
+
+  defp search(list, word) do
+    list |> element("#find button", "More filters") |> render_click()
+    list |> form("#search", filter: %{text: word}) |> render_change()
   end
 
   defp try_live(conn, path) do

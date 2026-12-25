@@ -1,6 +1,6 @@
 defmodule SpendingWeb.TransactionsComponent do
   @moduledoc """
-  A User's Transactions, those in one `account`, those `to_review` or those of a `selection` of `Spending.Totals`, to open, to change many at
+  A User's Transactions, those in one `account` or those of a `selection` of `Spending.Totals`, to open, to change many at
   once, and to undo the last change. `none` says that there are none. The page is sent `:transactions_changed`
   after either, for what else it shows. It loads again whenever the page draws it anew.
   """
@@ -15,7 +15,6 @@ defmodule SpendingWeb.TransactionsComponent do
      socket
      |> assign(
        account: nil,
-       to_review: false,
        selection: nil,
        limit: @step,
        selected: MapSet.new(),
@@ -25,7 +24,17 @@ defmodule SpendingWeb.TransactionsComponent do
   end
 
   @impl true
-  def update(assigns, socket), do: {:ok, socket |> assign(assigns) |> load()}
+  def update(assigns, socket) do
+    before = socket.assigns.selection
+    socket = assign(socket, assigns)
+    # Nothing is changed that is no longer shown.
+    socket =
+      if socket.assigns.selection == before,
+        do: socket,
+        else: socket |> assign(limit: @step) |> select([])
+
+    {:ok, load(socket)}
+  end
 
   @impl true
   def handle_event("more", _params, socket),
@@ -96,12 +105,11 @@ defmodule SpendingWeb.TransactionsComponent do
   end
 
   defp load(socket) do
-    %{current_user: user, account: account, to_review: to_review, limit: limit} = socket.assigns
+    %{current_user: user, account: account, limit: limit} = socket.assigns
 
     {transactions, more} =
       Accounts.list_transactions(user, limit,
         account: account,
-        to_review: to_review,
         selection: socket.assigns.selection
       )
 
