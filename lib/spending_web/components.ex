@@ -242,7 +242,9 @@ defmodule SpendingWeb.Components do
             <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
               <span class="name">{Account.name(account)} <.icon name={kind_icon(account)} /></span>
               <span :if={account.shared_by} class="owner">
-                {gettext("%{owner}'s", owner: account.shared_by)}
+                {if Account.frozen?(account),
+                  do: account.shared_by,
+                  else: gettext("%{owner}'s", owner: account.shared_by)}
               </span>
               <.balance account={account} />
               <span :if={Account.kind(account) != :other} class="kind">

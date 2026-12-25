@@ -5,6 +5,8 @@ defmodule Spending.Recurring do
   nowhere. So one in a Shared Account comes only from what its viewer sees there, and a
   Hidden Transaction is to them as if it had never come.
 
+  Nothing is expected in an Account of a Deleted User, as nothing comes there any more.
+
   What moved between a User's own Accounts is none, nor is a refund. What the owner of
   an Account says about one (`Spending.RecurringChoice`) counts for all who see it.
   """
@@ -75,6 +77,7 @@ defmodule Spending.Recurring do
     |> Access.transactions()
     |> exclude(:preload)
     |> where([transaction: t], t.date >= ^Date.add(today, -@days) and t.amount != 0)
+    |> where([account: a], not is_nil(a.user_id))
     |> where([transaction: t], t.id not in subquery(moved) and t.id not in subquery(paid_back))
     |> select([transaction: t, edit: e], %{
       id: t.id,

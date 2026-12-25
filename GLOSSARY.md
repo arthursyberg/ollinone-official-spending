@@ -117,7 +117,7 @@ The state of an **Account** its **User** has let one or more named **Users** loo
 _Avoid_: Joint (a joint bank account can still be **Private** here), public
 
 **Deleted User**:
-The name shown on a **Shared** **Account** whose **User** was deleted from the **Hub**. It stays for the people it was **Shared** with, no longer updates, and nobody can change it.
+The name shown on a **Shared** **Account** whose **User** was deleted from the **Hub**. It stays for the people it was **Shared** with, no longer updates, and nobody can change it. What only its **User** could see is gone, and so are its **Receipts**.
 _Avoid_: Former user, orphaned account
 
 **Hidden**:

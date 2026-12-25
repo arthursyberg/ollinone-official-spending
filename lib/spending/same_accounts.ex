@@ -181,7 +181,9 @@ defmodule Spending.SameAccounts do
           account.id not in joined,
           account.may_be != (may_be[account.id] || []) do
         # Unless its User said so meanwhile.
-        from(a in Account, where: a.id == ^account.id and not a.told_apart)
+        from(a in Account,
+          where: a.id == ^account.id and a.user_id == ^connection.user_id and not a.told_apart
+        )
         |> Repo.update_all(set: [may_be: may_be[account.id] || []])
       end
     end

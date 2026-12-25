@@ -113,7 +113,9 @@ defmodule SpendingWeb.SyncStatus do
       />
     <% end %>
     <.gaps account={@account} user={@user} />
-    <p :if={!Account.manual?(@account) && !@account.simplefin_connection_id}>
+    <p :if={
+      !Account.manual?(@account) && !@account.simplefin_connection_id && !Account.frozen?(@account)
+    }>
       {gettext("SimpleFIN is disconnected, so this no longer updates.")}
       <.link :if={@account.user_id == @user.id} navigate={~p"/connections"}>
         {gettext("Connect again")}
