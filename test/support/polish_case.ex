@@ -143,13 +143,11 @@ defmodule SpendingWeb.PolishCase do
     end
   end
 
-  # Marked texts may be in each other.
+  # Marked texts may be in each other, and one cut to fit ends in "…" instead of its mark.
   defp unmarked(text) do
-    case Regex.replace(~r/⟦[^⟦⟧]*⟧/u, text, " ") do
+    case Regex.replace(~r/⟦[^⟦⟧]*(⟧|…$)/u, text, " ") do
       ^text -> text
       less -> unmarked(less)
     end
   end
-
-  # The walk can't come by every state of a page, such as a rare error. This reads the code.
 end

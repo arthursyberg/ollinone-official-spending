@@ -5,6 +5,7 @@ defmodule Spending.PolishTest do
   test("every screen of one who just came", ctx, do: walk(ctx, :empty))
   test("every screen with some of everything", ctx, do: walk(ctx, :small))
 
+  # The walk can't come by every state of a page, such as a rare error. This reads the code.
   test "no template has a text of its own" do
     templates =
       for path <- Path.wildcard("lib/**/*.{ex,heex}"),

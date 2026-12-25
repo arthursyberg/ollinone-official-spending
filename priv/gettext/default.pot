@@ -341,7 +341,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:338
+#: lib/spending_web/components.ex:336
 #: lib/spending_web/live/refund_component.ex:128
 #: lib/spending_web/live/reports_live.ex:330
 #: lib/spending_web/live/transfer_component.ex:123
@@ -1236,7 +1236,7 @@ msgstr ""
 msgid "and sign in, or make an account there."
 msgstr ""
 
-#: lib/spending_web/components.ex:198
+#: lib/spending_web/components.ex:196
 #, elixir-autogen, elixir-format
 msgid "Cash or something else"
 msgstr ""
@@ -1246,12 +1246,12 @@ msgstr ""
 msgid "Change an Account"
 msgstr ""
 
-#: lib/spending_web/components.ex:193
+#: lib/spending_web/components.ex:191
 #, elixir-autogen, elixir-format
 msgid "Checking"
 msgstr ""
 
-#: lib/spending_web/components.ex:195
+#: lib/spending_web/components.ex:193
 #, elixir-autogen, elixir-format
 msgid "Credit card"
 msgstr ""
@@ -1271,12 +1271,12 @@ msgstr ""
 msgid "I owe it"
 msgstr ""
 
-#: lib/spending_web/components.ex:238
+#: lib/spending_web/components.ex:236
 #, elixir-autogen, elixir-format
 msgid "In no group"
 msgstr ""
 
-#: lib/spending_web/components.ex:197
+#: lib/spending_web/components.ex:195
 #, elixir-autogen, elixir-format
 msgid "Investment"
 msgstr ""
@@ -1287,12 +1287,12 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: lib/spending_web/components.ex:196
+#: lib/spending_web/components.ex:194
 #, elixir-autogen, elixir-format
 msgid "Loan"
 msgstr ""
 
-#: lib/spending_web/components.ex:194
+#: lib/spending_web/components.ex:192
 #, elixir-autogen, elixir-format
 msgid "Savings"
 msgstr ""
@@ -1302,7 +1302,7 @@ msgstr ""
 msgid "Spending isn't sure what kind of Account this is. Choose Change to say so."
 msgstr ""
 
-#: lib/spending_web/components.ex:206
+#: lib/spending_web/components.ex:204
 #: lib/spending_web/components/layouts.ex:113
 #: lib/spending_web/components/layouts.ex:155
 #: lib/spending_web/live/overview_live.ex:628
@@ -1323,12 +1323,12 @@ msgstr ""
 msgid "Your bank doesn't say whether you owe this or it is in credit. Which is it?"
 msgstr ""
 
-#: lib/spending_web/components.ex:186
+#: lib/spending_web/components.ex:184
 #, elixir-autogen, elixir-format
 msgid "in credit"
 msgstr ""
 
-#: lib/spending_web/components.ex:186
+#: lib/spending_web/components.ex:184
 #, elixir-autogen, elixir-format
 msgid "owed"
 msgstr ""
@@ -1391,7 +1391,7 @@ msgstr ""
 msgid "Only this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:310
+#: lib/spending_web/components.ex:308
 #, elixir-autogen, elixir-format
 msgid "Select %{name}"
 msgstr ""
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "It became this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:320
+#: lib/spending_web/components.ex:318
 #: lib/spending_web/export_controller.ex:35
 #: lib/spending_web/live/duplicates_component.ex:88
 #: lib/spending_web/live/overview_live.ex:627
@@ -2144,7 +2144,7 @@ msgstr ""
 msgid "Months"
 msgstr ""
 
-#: lib/spending_web/components.ex:327
+#: lib/spending_web/components.ex:325
 #: lib/spending_web/live/overview_live.ex:623
 #, elixir-autogen, elixir-format
 msgid "Moved"
@@ -2240,7 +2240,7 @@ msgstr ""
 msgid "%{owner} shares this with you. You can look, but not change anything."
 msgstr ""
 
-#: lib/spending_web/components.ex:257
+#: lib/spending_web/components.ex:255
 #: lib/spending_web/live/budgets_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "%{owner}'s"
@@ -2347,7 +2347,7 @@ msgstr ""
 msgid "Shared with %{names}"
 msgstr ""
 
-#: lib/spending_web/components.ex:242
+#: lib/spending_web/components.ex:240
 #, elixir-autogen, elixir-format
 msgid "Shared with you"
 msgstr ""
@@ -2775,7 +2775,7 @@ msgstr ""
 msgid "still to set aside"
 msgstr ""
 
-#: lib/spending_web/components.ex:213
+#: lib/spending_web/components.ex:211
 #: lib/spending_web/live/overview_live.ex:629
 #, elixir-autogen, elixir-format
 msgid "Hidden"

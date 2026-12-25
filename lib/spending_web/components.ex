@@ -155,14 +155,12 @@ defmodule SpendingWeb.Components do
     text = if credit, do: "+" <> text, else: text
     # One too long for its line goes on after a separator, and its sign doesn't stay behind.
     {sign, digits} = if String.length(text) > 14, do: String.split_at(text, 3), else: {"", text}
-    [digits | more] = if sign == "", do: [digits], else: String.split(digits, @between_digits)
-    assigns = assign(assigns, credit: credit, sign: sign, digits: digits, more: more)
+    digits = if sign == "", do: [digits], else: String.split(digits, @between_digits)
+    digits = Enum.intersperse(digits, {:safe, "<wbr>"})
+    assigns = assign(assigns, credit: credit, sign: sign, digits: digits)
 
     ~H"""
-    <b class={["amount", @credit && "credit", @class]} {@rest}><span :if={@sign != ""} class="sign">{@sign}</span>{@digits}
-    <%= for digits <- @more do %>
-      <wbr />{digits}
-    <% end %></b>
+    <b class={["amount", @credit && "credit", @class]} {@rest}><span :if={@sign != ""} class="sign">{@sign}</span>{@digits}</b>
     """
   end
 
