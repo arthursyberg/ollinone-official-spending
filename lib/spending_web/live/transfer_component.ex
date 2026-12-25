@@ -21,7 +21,7 @@ defmodule SpendingWeb.TransferComponent do
 
     shown =
       transaction.refund == nil and
-        (chosen or other != nil or match?([_, _ | _], Accounts.list(user)))
+        (chosen or other != nil or match?([_, _ | _], Accounts.list_own(user)))
 
     {:ok, socket |> assign(other: other, chosen: chosen, shown: shown) |> find()}
   end

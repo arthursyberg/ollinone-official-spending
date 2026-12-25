@@ -31,7 +31,7 @@ defmodule SpendingWeb.RuleFormLive do
     keep = [rule.category_id | Enum.map(rule.splits, & &1.category_id)]
 
     accounts =
-      for account <- user |> Access.accounts() |> Spending.Repo.all(),
+      for account <- user |> Access.accounts(:change) |> Spending.Repo.all(),
           do: {Account.name(account), account.id}
 
     assign(socket, categories: Categories.choices(user, keep), accounts: Enum.sort(accounts))

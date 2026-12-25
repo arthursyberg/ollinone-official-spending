@@ -1,7 +1,8 @@
 defmodule SpendingWeb.TransactionFormLive do
   @moduledoc """
   Adds a Transaction to a Manual Account, or changes or deletes one. Shows one
-  from a bank, whose amount and date are locked, to rename and sort it.
+  from a bank, whose amount and date are locked, to rename and sort it. One in an
+  Account that is shared with the User is only shown (`SpendingWeb.SharedTransaction`).
   """
   use SpendingWeb, :live_view
 
@@ -18,6 +19,8 @@ defmodule SpendingWeb.TransactionFormLive do
     TransactionEdit
   }
 
+  alias SpendingWeb.SharedTransaction
+
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     user = socket.assigns.current_user
@@ -29,18 +32,18 @@ defmodule SpendingWeb.TransactionFormLive do
            Accounts.new_transaction!(user, id, SpendingWeb.Today.date(socket))}
 
         :edit ->
-          transaction = Access.transaction!(user, id, :change)
+          transaction = Access.transaction!(user, id, :see)
 
-          if Account.manual?(transaction.account),
+          if Account.manual?(transaction.account) and Access.may_change?(user, transaction),
             do: {gettext("Change a Transaction"), transaction},
             else: {gettext("A Transaction"), transaction}
       end
 
-    {:ok,
-     socket
-     |> assign(page_title: title, transaction: transaction)
-     |> load_categories()
-     |> start_form(transaction)}
+    socket = assign(socket, page_title: title, transaction: transaction)
+
+    if Access.may_change?(user, transaction),
+      do: {:ok, socket |> load_categories() |> start_form(transaction)},
+      else: {:ok, assign(socket, :links, SharedTransaction.links(user, transaction))}
   end
 
   defp start_form(socket, transaction) do
@@ -229,6 +232,14 @@ defmodule SpendingWeb.TransactionFormLive do
   end
 
   @impl true
+  def render(%{links: _} = assigns) do
+    ~H"""
+    <Layouts.app page={:transactions} title={@page_title}>
+      <SharedTransaction.panel_of transaction={@transaction} links={@links} />
+    </Layouts.app>
+    """
+  end
+
   def render(%{transaction: %{source_id: "" <> _}} = assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>

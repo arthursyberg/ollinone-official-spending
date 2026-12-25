@@ -28,7 +28,7 @@ defmodule SpendingWeb.TransactionsLive do
   end
 
   defp only(accounts, selection),
-    do: for(a <- accounts, a.id in (selection[:accounts] || []), do: Account.name(a))
+    do: for(a <- accounts, a.id in (selection[:accounts] || []), do: Account.label(a))
 
   @impl true
   def render(%{selection: %{}} = assigns) do

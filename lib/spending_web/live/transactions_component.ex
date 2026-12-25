@@ -37,7 +37,7 @@ defmodule SpendingWeb.TransactionsComponent do
   end
 
   def handle_event("select_all", _params, socket),
-    do: {:noreply, select(socket, Enum.map(socket.assigns.transactions, & &1.id))}
+    do: {:noreply, select(socket, socket.assigns.transactions |> own() |> Enum.map(& &1.id))}
 
   def handle_event("select_none", _params, socket), do: {:noreply, select(socket, [])}
 
@@ -68,6 +68,9 @@ defmodule SpendingWeb.TransactionsComponent do
     said = if count > 0, do: gettext("Undone."), else: gettext("There is nothing to undo.")
     {:noreply, socket |> assign(said: said) |> changed()}
   end
+
+  # Those that aren't in an Account of somebody else's
+  defp own(transactions), do: Enum.reject(transactions, & &1.account.shared_by)
 
   defp select(socket, ids) do
     had = socket.assigns.selected
@@ -112,7 +115,7 @@ defmodule SpendingWeb.TransactionsComponent do
       <p :if={@transactions == []}>{@none}</p>
       <div class="actions">
         <.button
-          :if={@transactions != []}
+          :if={own(@transactions) != []}
           phx-click="select_all"
           phx-target={@myself}
         >

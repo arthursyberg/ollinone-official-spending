@@ -24,6 +24,9 @@ defmodule Spending.Accounts do
     |> with_balances()
   end
 
+  @doc "Those that are their own."
+  def list_own(user), do: user |> list() |> Enum.reject(& &1.shared_by)
+
   @doc "One Account with its balance."
   def get!(user, id) do
     [account] = with_balances([Access.account!(user, id, :see)])
@@ -63,7 +66,7 @@ defmodule Spending.Accounts do
 
   @doc "The names of the User's groups."
   def groups(user) do
-    from([account: a] in Access.accounts(user),
+    from([account: a] in Access.accounts(user, :change),
       where: not is_nil(a.group),
       distinct: true,
       order_by: a.group,

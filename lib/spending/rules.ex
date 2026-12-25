@@ -50,7 +50,7 @@ defmodule Spending.Rules do
 
   @doc "The User's currency with the most decimals, in which a Rule's amounts are written."
   def currency(user) do
-    from([account: a] in Access.accounts(user), distinct: true, select: a.currency)
+    from([account: a] in Access.accounts(user, :change), distinct: true, select: a.currency)
     |> Repo.all()
     |> Enum.sort()
     |> Enum.max_by(&Money.decimals/1, fn -> "USD" end)

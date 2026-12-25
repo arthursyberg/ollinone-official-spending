@@ -9,6 +9,9 @@ defmodule Spending.Totals do
   `moved` between the User's own Accounts and the `rest`. A side is moved only if
   the User can see the other side too.
 
+  Without `:accounts`, one that is shared with the User is left out unless they
+  count it.
+
   A selection says which Transactions: always `:period`, and `:accounts` (ids),
   `:currency`, `:way` (`:in` or `:out`) and `:moved` (a boolean) to have only some.
   `list/2` adds up those that `only/3` keeps, so a total and the list behind it
@@ -70,6 +73,9 @@ defmodule Spending.Totals do
         as: :moved,
         on: m.id == t.id,
         where: t.date >= ^period.first and t.date <= ^period.last
+
+    query =
+      if selection[:accounts], do: query, else: where(query, [account: a], a.counted)
 
     Enum.reduce(selection, query, fn
       {:period, _}, query -> query

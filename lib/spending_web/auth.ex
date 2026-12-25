@@ -10,14 +10,15 @@ defmodule SpendingWeb.Auth do
   carries on.
 
   A page already open keeps working until its access token runs out, then
-  renews the session (`on_mount/4`), and closes if the Hub refuses the User.
+  renews the session (`on_mount/4`), and closes if the Hub refuses the User. It
+  loads again as soon as something is no longer shared with them.
   """
   use Gettext, backend: SpendingWeb.Gettext
   import Phoenix.Controller, only: [redirect: 2, put_view: 2, render: 3]
   import Plug.Conn
   require Phoenix.LiveView
   alias Phoenix.LiveView
-  alias Spending.{Clock, Hub, Instance, Sessions}
+  alias Spending.{Clock, Hub, Instance, Sessions, Sharing}
 
   # Set by a sign-in that just came back, so that the next page load needn't ask again.
   @checked_cookie "_spending_hub_checked"
@@ -161,7 +162,13 @@ defmodule SpendingWeb.Auth do
     case Sessions.current_user(token) do
       {:ok, user, expires_at} ->
         socket = Phoenix.Component.assign(socket, :current_user, user)
-        if LiveView.connected?(socket), do: check_later()
+
+        if LiveView.connected?(socket) do
+          check_later()
+          # Before the page reads anything, so that it can't miss one.
+          Sharing.subscribe(user)
+        end
+
         {:cont, keep_checking(socket, token, expires_at)}
 
       :sign_in_required ->
@@ -182,6 +189,8 @@ defmodule SpendingWeb.Auth do
     end)
     |> LiveView.attach_hook(:auth_check, :handle_info, fn
       {__MODULE__, :check}, socket -> {:halt, check(socket, token)}
+      # They can see less now. What is open may show it, so it loads again.
+      :access_lost, socket -> {:halt, LiveView.redirect(socket, to: socket.private.auth.path)}
       _, socket -> {:cont, socket}
     end)
     |> LiveView.attach_hook(:auth_renewed, :handle_async, fn
