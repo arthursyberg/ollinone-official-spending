@@ -92,10 +92,15 @@ defmodule Spending.DuplicatesOpenTest do
     test "answering what was just answered in another window changes nothing", ctx do
       two_fit(ctx)
       view = open(ctx.conn, "/review")
-      say(ctx, :separate)
       [event | _] = Enum.to_list(query(view, "[phx-click=same]"))
+      [gone] = LazyHTML.attribute(event, "phx-value-gone")
       [came] = LazyHTML.attribute(event, "phx-value-came")
-      view |> element("[phx-click=same][phx-value-came='#{came}']") |> render_click()
+      say(ctx, :separate)
+      # Sent as such, as the window may be up to date by now, without the button.
+      view
+      |> with_target("#duplicates")
+      |> render_click("same", %{"gone" => gone, "came" => came})
+
       assert query(view, ".duplicate") |> Enum.empty?()
       assert length(rows(ctx.conn)) == 3
     end
