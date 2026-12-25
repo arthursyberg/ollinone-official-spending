@@ -50,7 +50,7 @@ defmodule Spending.CategorizingTest do
 
   defp choose(ctx, path, category) do
     TestClock.advance(ctx.app.clock, minute: 1)
-    view = open(ctx.ana, path)
+    view = once(ctx.ana, path)
     [form] = view |> query("#edit, #transaction") |> LazyHTML.attribute("id")
     id = option(view, category)
     fields = if form == "edit", do: %{category_id: id}, else: %{edit: %{category_id: id}}

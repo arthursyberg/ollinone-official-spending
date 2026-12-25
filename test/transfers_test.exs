@@ -39,12 +39,12 @@ defmodule Spending.TransfersTest do
   end
 
   defp click(conn, name, button) do
-    view = open(conn, page(conn, name))
+    view = once(conn, page(conn, name))
     view |> element("#transferred button", button) |> render_click()
   end
 
   defp link(conn, name, search) do
-    view = open(conn, page(conn, name))
+    view = once(conn, page(conn, name))
     view |> form("#transfer", transfer: %{search: search}) |> render_change()
     view |> element("#other-sides button") |> render_click()
   end
@@ -215,7 +215,7 @@ defmodule Spending.TransfersTest do
   end
 
   defp disconnect(ctx) do
-    view = open(ctx.conn, "/connections")
+    view = once(ctx.conn, "/connections")
     [path] = view |> query("a.delete") |> LazyHTML.attribute("href") |> Enum.take(1)
     ctx.conn |> once(path) |> element("button", "Disconnect") |> render_click()
     TestClock.advance(ctx.app.clock, minute: 1)

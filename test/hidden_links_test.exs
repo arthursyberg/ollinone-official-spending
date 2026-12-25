@@ -58,7 +58,7 @@ defmodule Spending.HiddenLinksTest do
 
   # The User says what the other side of the one at that path is.
   defp link(ctx, path, name) do
-    view = open(ctx.conn, path)
+    view = once(ctx.conn, path)
     [row] = for li <- query(view, "#other-sides li"), text(li) =~ name, do: li
     [other] = row |> LazyHTML.query("button") |> LazyHTML.attribute("phx-value-other")
     view |> element("#other-sides button[phx-value-other='#{other}']") |> render_click()

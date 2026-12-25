@@ -7,7 +7,7 @@ defmodule SpendingWeb.BudgetCase do
   use ExUnit.CaseTemplate
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
-  import SpendingWeb.PendingCase, only: [open: 2, query: 2, text: 1]
+  import SpendingWeb.PendingCase, only: [query: 2, text: 1]
 
   using do
     quote do
@@ -29,7 +29,7 @@ defmodule SpendingWeb.BudgetCase do
   amounts by Category, as in `%{"Eating out › Coffee" => "20"}`; `fields` as the form has them.
   """
   def add_budget(conn, accounts, limits, fields \\ []) do
-    view = open(conn, "/budgets/new")
+    view = once(conn, "/budgets/new")
     fill_budget(view, accounts, limits, [name: "Home"] ++ fields) |> sent()
     name = fields[:name] || "Home"
     conn |> budget(name) |> LazyHTML.query("a.change") |> LazyHTML.attribute("href") |> hd()

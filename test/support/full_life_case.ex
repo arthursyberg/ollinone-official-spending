@@ -108,7 +108,7 @@ defmodule SpendingWeb.FullLifeCase do
     home = %{name: "Zqxhome", amount_text: "5", date: "2026-06-01"}
     dora |> once("/possessions/new") |> form("#possession", possession: home) |> render_submit()
 
-    search = open(dora, "/transactions?text=zqx&account=#{Path.basename(joint)}")
+    search = once(dora, "/transactions?text=zqx&account=#{Path.basename(joint)}")
     search |> form("#save-filter", saved: %{name: "Zqxfilter"}) |> render_submit()
 
     budget = add_budget(dora, [joint, private], %{"Climbing" => "5"}, name: "Zqxbudget")
@@ -149,7 +149,7 @@ defmodule SpendingWeb.FullLifeCase do
   end
 
   defp add_rule(conn) do
-    view = open(conn, "/rules/new")
+    view = once(conn, "/rules/new")
     view |> form("#rule") |> render_change(%{"rule" => %{"splits_sort" => ["new"]}})
     split = %{"0" => %{category_id: option(view, "Gifts"), percent: "25"}}
     rule = %{text: "zqxruled", new_name: "Plants", tags_text: "green", splits: split}
@@ -158,7 +158,7 @@ defmodule SpendingWeb.FullLifeCase do
   end
 
   defp split(conn, path) do
-    view = open(conn, path)
+    view = once(conn, path)
     sort = %{"edit" => %{"splits_sort" => ["new"]}}
     view |> form("#transaction") |> render_change(%{"transaction" => sort})
     split = %{"0" => %{category_id: option(view, "Gifts"), amount_text: "15"}}

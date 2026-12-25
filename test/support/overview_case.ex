@@ -7,7 +7,7 @@ defmodule SpendingWeb.OverviewCase do
   use ExUnit.CaseTemplate
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
-  import SpendingWeb.PendingCase, only: [open: 2, query: 2, text: 1]
+  import SpendingWeb.PendingCase, only: [query: 2, text: 1]
 
   using do
     quote do
@@ -78,7 +78,7 @@ defmodule SpendingWeb.OverviewCase do
   end
 
   defp behind(conn, path) do
-    list = open(conn, path)
+    list = once(conn, path)
     names = for(b <- query(list, "#transactions a > span:first-child > b"), do: text(b))
     {text(query(list, "#sum .amount")), Enum.sort(names)}
   end

@@ -8,7 +8,7 @@ defmodule Spending.UserDeletionSyncTest do
   defp start_sync(ctx) do
     asked = asked(ctx)
     StandInSimpleFIN.hold(ctx.simplefin)
-    view = open(ctx.conn, "/connections")
+    view = once(ctx.conn, "/connections")
     id = view |> query("[phx-click=sync]") |> LazyHTML.attribute("phx-value-id") |> hd()
     render_click(view, "sync", %{"id" => id})
     until(fn -> asked(ctx) > asked end)

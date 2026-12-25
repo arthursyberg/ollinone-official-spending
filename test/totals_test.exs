@@ -38,7 +38,7 @@ defmodule Spending.TotalsTest do
       |> LazyHTML.query("[data-total=#{name}]")
       |> LazyHTML.attribute("href")
 
-    list = open(conn, path)
+    list = once(conn, path)
     {texts(list, "#sum .amount"), texts(list, "#transactions a > .amount")}
   end
 

@@ -42,7 +42,7 @@ defmodule Spending.EditTransactionsTest do
   # Each row's name, chosen Category and tags. The names here give only unsure
   # guesses, which are marked and left out.
   defp rows(conn) do
-    view = open(conn, "/transactions")
+    view = once(conn, "/transactions")
 
     for row <- query(view, "#transactions li") do
       guessed = Enum.any?(LazyHTML.query(row, ".to-review"))
@@ -55,7 +55,7 @@ defmodule Spending.EditTransactionsTest do
   end
 
   defp page_of(conn, name) do
-    view = open(conn, "/transactions")
+    view = once(conn, "/transactions")
 
     [path | _] =
       view |> query("#transactions a") |> Enum.filter(&(LazyHTML.text(&1) =~ name)) |> hrefs()
@@ -66,7 +66,7 @@ defmodule Spending.EditTransactionsTest do
   defp hrefs(links), do: Enum.flat_map(links, &LazyHTML.attribute(&1, "href"))
 
   defp save(conn, path, fields) do
-    view = open(conn, path)
+    view = once(conn, path)
     {category, fields} = Map.pop(Map.new(fields), :category)
     fields = if category, do: Map.put(fields, :category_id, option(view, category)), else: fields
     view |> form("#edit", edit: fields) |> render_submit()

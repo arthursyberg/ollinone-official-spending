@@ -4,7 +4,7 @@ defmodule Spending.HiddenOverviewTest do
   import SpendingWeb.OverviewCase, only: [middle: 1, sum: 1, bubbles: 1, day: 2]
 
   defp seen(conn) do
-    view = open(conn, "/")
+    view = once(conn, "/")
 
     {middle(view), sum(view), bubbles(view), day(view, "2026-06-14"),
      text(query(view, "#latest"))}

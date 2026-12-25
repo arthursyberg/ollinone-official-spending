@@ -18,7 +18,7 @@ defmodule Spending.HiddenBudgetsTest do
   end
 
   defp gift(ctx, path) do
-    view = open(ctx.conn, path)
+    view = once(ctx.conn, path)
 
     view
     |> form("#edit", edit: %{category_id: option(view, "Gifts"), hidden: "true"})

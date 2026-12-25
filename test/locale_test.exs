@@ -13,7 +13,7 @@ defmodule Spending.LocaleTest do
 
   # The first Transaction in the list: what is under its name, and its amount
   defp listed(conn) do
-    list = open(conn, "/transactions")
+    list = once(conn, "/transactions")
     [row] = Enum.take(query(list, "#transactions li"), 1)
     {row |> LazyHTML.query("small") |> text(), row |> LazyHTML.query(".amount") |> text()}
   end

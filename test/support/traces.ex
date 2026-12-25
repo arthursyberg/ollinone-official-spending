@@ -28,7 +28,7 @@ defmodule SpendingWeb.Traces do
   import ExUnit.Assertions
   import Phoenix.ConnTest
   import Phoenix.LiveViewTest
-  import SpendingWeb.AppCase, only: [until: 1]
+  import SpendingWeb.AppCase, only: [close: 1, once: 2, until: 1]
 
   @endpoint SpendingWeb.Endpoint
 
@@ -184,17 +184,12 @@ defmodule SpendingWeb.Traces do
     # Nothing changes meanwhile, so what never was is asked for once and not for each word.
     never_for = &if &1 =~ ~r/^[\d.,]+$/, do: "98765.43", else: "qqzzqq"
 
-    nothing =
-      Map.new(
-        Enum.uniq_by(words, never_for),
-        &{never_for.(&1), asks(conn, pages, never_for.(&1))}
-      )
+    asked = asks(conn, pages, Enum.uniq(words ++ Enum.map(words, never_for)))
 
     for word <- words, never = never_for.(word) do
-      found = asks(conn, pages, word)
-      assert length(found) == length(nothing[never])
+      assert length(asked[word]) == length(asked[never])
 
-      for {{what, found}, {what, nothing}} <- Enum.zip(found, nothing[never]) do
+      for {{what, found}, {what, nothing}} <- Enum.zip(asked[word], asked[never]) do
         assert without(found, word) == without(nothing, never),
                "#{what} has a trace: #{word}"
       end
@@ -207,23 +202,20 @@ defmodule SpendingWeb.Traces do
   defp without(answer, word),
     do: String.replace(answer, [word, URI.encode_www_form(word)], "")
 
-  # Each thing that is only answered when asked, with the answer
-  defp asks(conn, pages, word) do
-    {:ok, rule, _} = live(conn, "/rules/new")
-    rule |> form("#rule", rule: %{text: word, new_name: "x"}) |> render_submit()
+  # Each thing that is only answered when asked, with the answer, by word
+  defp asks(conn, pages, words) do
+    links = links(conn, pages, words)
+    Map.new(words, &{&1, asks(conn, &1) ++ links[&1]})
+  end
 
-    {:ok, list, _} = live(conn, "/transactions")
+  defp asks(conn, word) do
+    rule = once(conn, "/rules/new")
+    rule |> form("#rule", rule: %{text: word, new_name: "x"}) |> render_submit()
+    rule = plain(render(rule))
+
+    list = once(conn, "/transactions")
     # Which also offers every tag
     if has_element?(list, "#find"), do: search(list, word)
-
-    searches =
-      for path <- pages,
-          {:ok, view, _} <- [try_live(conn, path)],
-          {form, field} <- [{"#refund", :refund}, {"#transfer", :transfer}],
-          has_element?(view, form) do
-        view |> form(form, [{field, %{search: word}}]) |> render_change()
-        {"the search #{form} on #{path}", plain(render(view))}
-      end
 
     files =
       for {path, fields} <- [
@@ -235,10 +227,30 @@ defmodule SpendingWeb.Traces do
           do: {path, look(conn, path <> "?" <> URI.encode_query(fields))}
 
     [
-      {"the preview of a Rule", plain(render(rule))},
+      {"the preview of a Rule", rule},
       {"the search of all Transactions", plain(render(list))}
-      | searches ++ files
+      | files
     ]
+  end
+
+  # What can be linked to a Transaction. Each page is opened once, for all words.
+  defp links(conn, pages, words) do
+    found =
+      for path <- pages, {:ok, view, _} <- [try_live(conn, path)] do
+        found =
+          for {form, field} <- [{"#refund", :refund}, {"#transfer", :transfer}],
+              has_element?(view, form),
+              word <- words do
+            view |> form(form, [{field, %{search: word}}]) |> render_change()
+            {word, {"the search #{form} on #{path}", plain(render(view))}}
+          end
+
+        close(view)
+        found
+      end
+
+    found = found |> Enum.concat() |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    Map.new(words, &{&1, found[&1] || []})
   end
 
   defp search(list, word) do
@@ -283,6 +295,8 @@ defmodule SpendingWeb.Traces do
 
     assert shown != [], "none of the open pages had it"
     until(fn -> Enum.all?(shown, fn {_, view} -> now(view) == :gone end) end)
+    for {_, view, _, _} <- watched, do: close(view)
+    :ok
   end
 
   @doc """

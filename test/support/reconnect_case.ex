@@ -48,7 +48,7 @@ defmodule SpendingWeb.ReconnectCase do
   def href(html), do: html |> query("a") |> LazyHTML.attribute("href") |> hd()
 
   def disconnect(ctx) do
-    view = open(ctx.conn, "/connections")
+    view = once(ctx.conn, "/connections")
 
     path =
       view |> render() |> query("a.delete") |> LazyHTML.attribute("href") |> hd()

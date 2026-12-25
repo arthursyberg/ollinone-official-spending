@@ -26,7 +26,7 @@ defmodule Spending.NetWorthTest do
   end
 
   defp add_possession(conn, fields) do
-    view = open(conn, "/possessions/new")
+    view = once(conn, "/possessions/new")
     fields = Map.merge(%{name: "Home"}, Map.new(fields))
 
     {:error, {:live_redirect, _}} =

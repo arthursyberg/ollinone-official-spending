@@ -30,7 +30,8 @@ defmodule SpendingWeb.AppCase do
   @client_id "fyi.ollinone.spending"
   # For a busy machine: whatever waits returns as soon as it can.
   @patience_ms 60_000
-  @most_open 8
+  # A test of what open pages are told has 14.
+  @most_open 15
 
   using do
     quote do

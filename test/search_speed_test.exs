@@ -17,7 +17,7 @@ defmodule Spending.SearchSpeedTest do
         do: TestDatabase.query!(ctx.app.database, "UPDATE #{table} SET #{field} = '2016-06-01'")
 
     for conn <- [ana, ben] do
-      {:ok, view, _} = live(conn, "/transactions")
+      view = once(conn, "/transactions")
       view |> element("button", "More filters") |> render_click()
       groceries = option(view, "Groceries")
 
@@ -33,7 +33,7 @@ defmodule Spending.SearchSpeedTest do
             {%{review: "yes"}, conn == ana}
           ] do
         search = "?" <> URI.encode_query(Map.put(search, :account, "all"))
-        {:ok, view, _} = live(conn, "/transactions" <> search)
+        view = once(conn, "/transactions" <> search)
         assert has_element?(view, "#transactions li") == found, search
         page = fn -> read_page(conn, "/transactions" <> search) end
         assert quick?(ctx.app, @most, page), search <> " is slow"

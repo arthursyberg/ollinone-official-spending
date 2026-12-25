@@ -8,7 +8,7 @@ defmodule Spending.UserDeletionSeenTest do
   defp seen(ctx) do
     accounts =
       for path <- ctx.paths do
-        view = open(ctx.ben, path)
+        view = once(ctx.ben, path)
         {text(query(view, "#balance")), text(query(view, "[data-total]"))}
       end
 

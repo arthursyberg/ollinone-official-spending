@@ -111,7 +111,7 @@ defmodule SpendingWeb.PendingCase do
 
   # All that a User can do to one today
   def work_on(ctx, path) do
-    view = open(ctx.conn, path)
+    view = once(ctx.conn, path)
 
     fields = %{
       name: "Lunch",
@@ -133,7 +133,7 @@ defmodule SpendingWeb.PendingCase do
   end
 
   def say(ctx, path \\ "/review", button, n \\ 0) do
-    view = open(ctx.conn, path)
+    view = once(ctx.conn, path)
     selector = if button == :same, do: "[phx-click=same]", else: "[phx-click=separate]"
     [event | _] = view |> query(selector) |> Enum.drop(n)
     [gone] = LazyHTML.attribute(event, "phx-value-gone")

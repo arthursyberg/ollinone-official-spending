@@ -44,7 +44,7 @@ defmodule Spending.SplitsTest do
   # Fills in the form as a User does: a row at a time, then all of it. The parts
   # that were there are taken away first.
   defp split(conn, path, parts, more \\ %{}) do
-    view = open(conn, path)
+    view = once(conn, path)
     {id, wrap} = form_of(view)
     had = view |> query(".split") |> Enum.count()
     drop = for n <- 0..(had - 1)//1, do: "#{n}"
@@ -120,7 +120,7 @@ defmodule Spending.SplitsTest do
 
     for id <- ["nonsense", Ecto.UUID.generate()] do
       splits = %{"0" => %{"category_id" => id, "amount_text" => "5"}}
-      view = open(ctx.conn, path)
+      view = once(ctx.conn, path)
       assert render_submit(view, "save_edit", %{"edit" => %{"splits" => splits}}) =~ "Choose one"
     end
 

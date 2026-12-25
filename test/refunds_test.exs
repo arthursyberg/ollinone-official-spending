@@ -43,13 +43,13 @@ defmodule Spending.RefundsTest do
   defp undo(conn), do: conn |> once("/transactions") |> element("#undo") |> render_click()
 
   defp categorize(conn, amount, category) do
-    view = open(conn, page(conn, amount))
+    view = once(conn, page(conn, amount))
     view |> form("#edit", edit: %{category_id: option(view, category)}) |> render_submit()
   end
 
   # As a User does: finds the purchase and clicks its button.
   defp choose(conn, refund, search) do
-    view = open(conn, page(conn, refund))
+    view = once(conn, page(conn, refund))
     view |> form("#refund", refund: %{search: search}) |> render_change()
     view |> element("#purchases button") |> render_click()
   end

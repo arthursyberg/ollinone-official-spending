@@ -67,7 +67,7 @@ defmodule Spending.AlertsSyncTest do
 
   # Dismisses the one that leads there.
   defp dismiss_about(conn, path) do
-    view = open(conn, "/alerts")
+    view = once(conn, "/alerts")
     [id] = view |> query("#alerts li:has(a[href='#{path}'])") |> LazyHTML.attribute("id")
     view |> element("##{id} button", "Dismiss") |> render_click()
   end
