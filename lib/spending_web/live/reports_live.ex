@@ -5,6 +5,7 @@ defmodule SpendingWeb.ReportsLive do
   address, which the form changes, a saved report keeps and the exports share.
   """
   use SpendingWeb, :live_view
+  import SpendingWeb.ReportParts
   alias Spending.{Account, Accounts, Categories, Money, Report, SavedFilter, SavedFilters}
   alias SpendingWeb.{Chart, Net, ReportAddress, Selection}
 
@@ -125,6 +126,9 @@ defmodule SpendingWeb.ReportsLive do
     ~H"""
     <Layouts.app page={:reports} title={gettext("Reports")}>
       <.panel title={gettext("What to report")} id="build">
+        <:aside>
+          <.button navigate={~p"/year-in-review"}>{gettext("Year in review")}</.button>
+        </:aside>
         <nav :if={@filters != []} id="filters" class="filters" aria-label={gettext("Saved reports")}>
           <.button
             :for={filter <- @filters}
@@ -328,65 +332,4 @@ defmodule SpendingWeb.ReportsLive do
 
   defp title(title, report, true),
     do: gettext("%{title} in %{currency}", title: title, currency: Money.name(report.currency))
-
-  defp without_transfers(assigns),
-    do: ~H|<span class="quiet">{gettext("Without Transfers")}</span>|
-
-  attr :report, Report, required: true
-
-  defp compared_with(assigns) do
-    ~H"""
-    <p :if={@report.before} class="legend">
-      <span><i class="moved"></i>{Net.period(@report.before)}</span>
-    </p>
-    """
-  end
-
-  attr :out, :list, required: true
-  attr :into, :list, required: true
-  attr :report, Report, required: true
-
-  defp ways(assigns) do
-    ~H"""
-    <div
-      :for={{way, name, rows} <- [{:out, gettext("Spent"), @out}, {:in, gettext("Money in"), @into}]}
-      :if={rows != []}
-      data-way={way}
-    >
-      <h3>{name}</h3>
-      <Chart.bars rows={rows} way={way} currency={@report.currency} before={@report.before} />
-    </div>
-    """
-  end
-
-  attr :row, Report.Row, required: true
-  attr :currency, :string, required: true
-  attr :period, Date.Range, required: true
-  attr :before, :boolean, default: false
-
-  defp sums(assigns) do
-    assigns =
-      assign(assigns, :selection, %{assigns.row.selection | period: assigns.period})
-
-    ~H"""
-    <dl class={["sums", @before && "before"]}>
-      <div :if={@before} class="period">
-        <dt>{gettext("Before")}</dt>
-        <dd>{Net.period(@period)}</dd>
-      </div>
-      <div :for={
-        {name, value, selection} <- [
-          {gettext("Net"), @row.now.net, @selection},
-          {gettext("In"), @row.now.in.all, Map.put(@selection, :way, :in)},
-          {gettext("Out"), @row.now.out.all, Map.put(@selection, :way, :out)}
-        ]
-      }>
-        <dt>{name}</dt>
-        <dd>
-          <.link navigate={Selection.path(selection)}><.amount value={value} currency={@currency} /></.link>
-        </dd>
-      </div>
-    </dl>
-    """
-  end
 end

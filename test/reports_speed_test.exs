@@ -30,6 +30,11 @@ defmodule Spending.ReportsSpeedTest do
       end
     end
 
+    for conn <- [ana, ben] do
+      page = fn -> {:ok, _, _} = live(conn, "/year-in-review") end
+      assert quick?(app, @most, page), "/year-in-review is slow"
+    end
+
     # All 50,000, a few at a time
     all = fn ->
       body = get(ana, "/transactions.csv?account=all").resp_body

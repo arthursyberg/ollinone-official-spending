@@ -1687,6 +1687,51 @@ form + [role="status"]:not(:empty) {
   font: 400 40px/1.2 var(--heading);
 }
 
+/* Year in review */
+
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 28px;
+  margin: 16px 0;
+}
+
+.highlights dt {
+  font-weight: 600;
+}
+
+.highlights dd {
+  margin: 4px 0 0;
+}
+
+.highlights a {
+  text-decoration: none;
+}
+
+.highlights a:hover {
+  text-decoration: underline;
+}
+
+.highlights .amount {
+  font-size: 20px;
+}
+
+.highlights .how-much {
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+.age h3 {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.age .how {
+  max-width: 90ch;
+  margin: 6px 0 12px;
+  padding-left: 20px;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
