@@ -58,6 +58,6 @@ The hard shadow is `#111111` in light and `#0a0826` in dark.
 - **Budget rings.** Filled by the share spent, in the Category's color, and `over` once past the limit.
 - **Account cards.** One color each, with the balance. Net Worth is the last card.
 - **Net.** Money in and money out as two bars on one scale, with what was moved between the User's own Accounts written below.
-- **Charts.** An amount over time is an `ok` line with an `ink` outline, on thin `track` lines at round amounts; zero is an `ink` line. The last day has a dot. Pointing at a day shows its amount in an outlined box. Its text form is a table under it that anyone can open.
+- **Charts.** An amount over time is an `ok` line with an `ink` outline, on thin `track` lines at round amounts; zero is an `ink` line. The last day has a dot. Pointing at a day shows its amount in an outlined box. An estimate is a broken line, and what it would be otherwise a thin `ink2` line. Its text form is a table under it that anyone can open.
 
 Each picture has a text form for screen readers, and opens the Transactions behind it.

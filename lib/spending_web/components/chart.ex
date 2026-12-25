@@ -21,15 +21,21 @@ defmodule SpendingWeb.Chart do
   An amount over time, as a line. `points` are at least two `{date, amount}`, the
   oldest first. `path` gives what is behind one, such as `SpendingWeb.Selection.path/1`,
   from the date before it (nil for the first) and its own.
+
+  An `estimate` is a broken line. `compared` is a second, thin line on the same dates,
+  such as what would be otherwise. Say on the page which is which.
   """
   attr :id, :string, required: true
   attr :title, :string, required: true, doc: "what it shows, for screen readers"
   attr :points, :list, required: true
   attr :currency, :string, required: true
   attr :path, :any, default: nil
+  attr :estimate, :boolean, default: false
+  attr :compared, :list, default: [], doc: "as `points`"
+  attr :names, :list, default: [], doc: "for the table: what `points` and `compared` are"
 
   def line(assigns) do
-    {marks, ticks, dates} = draw(assigns.points, assigns.path)
+    {marks, ticks, dates, y} = draw(assigns.points, assigns.path, assigns.compared)
     most = Enum.max_by(ticks, fn {amount, _} -> abs(Decimal.to_float(amount)) end) |> elem(0)
 
     assigns =
@@ -39,6 +45,10 @@ defmodule SpendingWeb.Chart do
         dates: dates,
         most: most,
         line: Enum.map_join(marks, " ", &"#{&1.x},#{&1.y}"),
+        second:
+          marks
+          |> Enum.zip(assigns.compared)
+          |> Enum.map_join(" ", fn {mark, {_, amount}} -> "#{mark.x},#{y.(amount)}" end),
         last: List.last(marks),
         width: @width,
         height: @height,
@@ -50,7 +60,7 @@ defmodule SpendingWeb.Chart do
       )
 
     ~H"""
-    <figure id={@id} class="chart" aria-label={@title}>
+    <figure id={@id} class={["chart", @estimate && "estimate"]} aria-label={@title}>
       <svg viewBox={"0 0 #{@width} #{@height}"} aria-hidden="true">
         <g :for={{amount, y} <- @ticks}>
           <line
@@ -67,6 +77,7 @@ defmodule SpendingWeb.Chart do
         <text :for={{date, x, anchor} <- @dates} x={x} y={@height - 10} text-anchor={anchor}>
           {day(date)}
         </text>
+        <polyline :if={@compared != []} class="second" points={@second} />
         <polyline class="outline" points={@line} />
         <polyline class="line" points={@line} />
         <circle class="end" cx={@last.x} cy={@last.y} r="7" />
@@ -89,16 +100,20 @@ defmodule SpendingWeb.Chart do
           <thead>
             <tr>
               <th scope="col">{gettext("Day")}</th>
-              <th scope="col">{gettext("Amount")}</th>
+              <th :if={@compared == []} scope="col">{gettext("Amount")}</th>
+              <th :for={name <- @names} :if={@compared != []} scope="col">{name}</th>
             </tr>
           </thead>
           <tbody>
-            <tr :for={mark <- Enum.reverse(@marks)}>
+            <tr :for={{mark, n} <- @marks |> Enum.with_index() |> Enum.reverse()}>
               <th scope="row">
                 <.link :if={mark.path} navigate={mark.path}>{day(mark.date)}</.link>
                 <span :if={!mark.path}>{day(mark.date)}</span>
               </th>
               <td><.amount value={mark.amount} currency={@currency} /></td>
+              <td :if={@compared != []}>
+                <.amount value={@compared |> Enum.at(n) |> elem(1)} currency={@currency} />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -119,13 +134,13 @@ defmodule SpendingWeb.Chart do
   end
 
   # Floats are only for where things are drawn.
-  defp draw(points, path) do
+  defp draw(points, path, compared) do
     {first, _} = hd(points)
     {last, _} = List.last(points)
     span = max(Date.diff(last, first), 1)
     x = fn date -> @left + (@width - @left - @right) * Date.diff(date, first) / span end
 
-    ticks = points |> Enum.map(&elem(&1, 1)) |> ticks()
+    ticks = (points ++ compared) |> Enum.map(&elem(&1, 1)) |> ticks()
     low = Decimal.to_float(hd(ticks))
     high = Decimal.to_float(List.last(ticks))
 
@@ -156,22 +171,27 @@ defmodule SpendingWeb.Chart do
         }
       end
 
-    {marks, Enum.map(ticks, &{&1, round1(y.(&1))}), date_ticks(marks)}
+    y = &round1(y.(&1))
+    {marks, Enum.map(ticks, &{&1, y.(&1)}), date_ticks(marks), y}
   end
 
   defp round1(number), do: Float.round(number / 1, 1)
 
-  # Up to seven of the dates, evenly apart
+  # Up to seven of the dates, about evenly apart
   defp date_ticks(marks) do
-    last = length(marks) - 1
-    count = min(last, 6)
+    count = min(length(marks) - 1, 6)
+    [from, to] = [hd(marks).x, List.last(marks).x]
 
-    for n <- 0..count do
-      mark = Enum.at(marks, round(n * last / count))
+    ticks =
+      for n <- 0..count do
+        x = from + n * (to - from) / count
+        mark = Enum.min_by(marks, &abs(&1.x - x))
 
-      {mark.date, mark.x,
-       if(n == 0, do: "start", else: if(n == count, do: "end", else: "middle"))}
-    end
+        {mark.date, mark.x,
+         if(n == 0, do: "start", else: if(n == count, do: "end", else: "middle"))}
+      end
+
+    Enum.uniq_by(ticks, &elem(&1, 0))
   end
 
   # Round amounts, evenly apart, around all of these

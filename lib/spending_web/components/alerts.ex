@@ -21,6 +21,7 @@ defmodule SpendingWeb.Alerts do
 
   @doc "What a kind is called."
   def kind(:connection), do: gettext("Broken connections")
+  def kind(:below), do: gettext("Accounts that may go below zero")
   def kind(:budget), do: gettext("Budgets nearly spent")
   def kind(:large), do: gettext("Large Transactions")
   def kind(:low), do: gettext("Low balances")
@@ -36,6 +37,13 @@ defmodule SpendingWeb.Alerts do
 
   def text(%{kind: :connection, about: %{error: error, connection: connection}}),
     do: SyncStatus.said(error, connection.accounts)
+
+  def text(%{kind: :below, about: %{forecast: forecast}}) do
+    gettext("%{account} may go below zero around %{day}. This is an estimate.",
+      account: Account.name(forecast.account),
+      day: day(forecast.below)
+    )
+  end
 
   def text(%{kind: :budget, about: %{plan: %{budget: budget}, line: line}}) do
     values = [
@@ -113,6 +121,10 @@ defmodule SpendingWeb.Alerts do
   @doc "Where the User can look at it."
   @spec path(Alert.t()) :: String.t()
   def path(%{kind: :connection}), do: ~p"/connections"
+
+  def path(%{kind: :below, about: %{forecast: forecast}}),
+    do: ~p"/forecast?account=#{forecast.account.id}"
+
   def path(%{kind: :budget}), do: ~p"/budgets"
   def path(%{kind: :large, about: %{transaction: t}}), do: ~p"/transactions/#{t}"
   def path(%{kind: :low, about: %{account: account}}), do: ~p"/accounts/#{account}"

@@ -132,12 +132,13 @@ textarea {
 .top nav a {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 44px;
-  padding: 0 15px;
+  padding: 0 11px;
   border: 2.5px solid transparent;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .top nav a:hover {
@@ -1544,4 +1545,50 @@ form + [role="status"]:not(:empty) {
 
 #alerts li {
   align-items: center;
+}
+
+/* Forecast */
+
+.chart.estimate .line {
+  stroke-dasharray: 10 9;
+}
+
+.chart .second {
+  stroke: var(--ink2);
+  stroke-width: 2.5;
+}
+
+.tried {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.tried span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tried i {
+  width: 28px;
+  height: 9px;
+  border: 2.5px solid var(--ink);
+  background: var(--ok);
+}
+
+.tried .without {
+  height: 0;
+  border-width: 2.5px 0 0;
+  border-color: var(--ink2);
+}
+
+.chart td + td {
+  padding-left: 28px;
+}
+
+#forecasts [aria-current] .name {
+  padding: 2px 8px;
+  background: var(--acc);
+  color: var(--on);
 }

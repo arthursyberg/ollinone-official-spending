@@ -107,6 +107,26 @@ defmodule Spending.Totals do
     |> Enum.map(&{&1.category_id, totals(&1)})
   end
 
+  @doc "The totals of a selection by the id of the Account, without those that have none."
+  @spec by_account(User.t(), selection) :: %{String.t() => t}
+  def by_account(user, selection) do
+    user
+    |> Access.transactions()
+    |> exclude(:preload)
+    |> only(user, selection)
+    |> select([transaction: t, account: a, moved: m], %{
+      account_id: a.id,
+      currency: a.currency,
+      amount: t.amount,
+      moved: not is_nil(m.id)
+    })
+    |> add_up()
+    |> group_by([t], t.account_id)
+    |> select_merge([t], %{account_id: type(t.account_id, :binary_id)})
+    |> Repo.all()
+    |> Map.new(&{&1.account_id, totals(&1)})
+  end
+
   # Of rows with a `currency`, an `amount` and whether it was `moved`
   defp add_up(each) do
     from t in subquery(each),
