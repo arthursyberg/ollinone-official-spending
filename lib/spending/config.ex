@@ -23,6 +23,10 @@ defmodule Spending.Config do
   @derive {Inspect, except: [:database_url, :client_secret, :secret]}
   defstruct @enforce_keys ++
               [
+                # The Admin's `DEFAULT_TIMEZONE`, as typed: `Spending.TimeZone.default/0`
+                default_time_zone: "UTC",
+                # How often to look for SimpleFIN Connections that are due
+                sync_check_ms: 30_000,
                 # How long a page waits for the migrations before answering 503
                 starting_wait_ms: 10_000,
                 # How often an open page looks whether its access token has run out

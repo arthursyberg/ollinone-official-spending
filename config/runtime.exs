@@ -34,6 +34,7 @@ if config_env() != :test do
       ),
     notice_key: env.("OLLINONE_NOTICE_KEY", ""),
     secret: secret,
+    default_time_zone: System.get_env("DEFAULT_TIMEZONE", "UTC"),
     test_access_token_s: test_access_token_s
 
   uri = URI.parse(app_url)

@@ -55,6 +55,9 @@ defmodule Spending.Access do
   @spec connections(User.t()) :: Ecto.Query.t()
   def connections(%User{id: id}), do: from(c in Connection, where: c.user_id == ^id)
 
+  @spec connection!(User.t(), String.t()) :: Connection.t()
+  def connection!(user, id), do: user |> connections() |> where([c], c.id == ^uuid!(id)) |> one!()
+
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],
     do: user |> accounts() |> where([account: a], a.id == ^uuid!(id)) |> one!()

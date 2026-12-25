@@ -1,0 +1,126 @@
+defmodule SpendingWeb.SyncStatus do
+  @moduledoc "How current what came from SimpleFIN is, and what is wrong with it. Only for the User whose Connection it is."
+  use SpendingWeb, :html
+  alias Spending.{Account, Connection, SimpleFIN, TimeZone, User}
+
+  @doc "When an Account last updated, on its owner's clock."
+  attr :account, Account, required: true
+  attr :user, User, required: true
+
+  def updated(assigns) do
+    ~H"""
+    {if @account.synced_at,
+      do: gettext("Updated %{time}", time: moment(@account.synced_at, @user)),
+      else: gettext("Not updated yet")}
+    """
+  end
+
+  @doc "What keeps the whole Connection from syncing, or nil."
+  def problem(%Connection{problem: :refused}),
+    do:
+      gettext(
+        "SimpleFIN no longer accepts this connection. Make a new setup token there and connect again."
+      )
+
+  def problem(%Connection{problem: :unpaid}),
+    do:
+      gettext("SimpleFIN wants to be paid before it sends anything. Look at your account there.")
+
+  def problem(%Connection{problem: :unavailable}),
+    do: gettext("SimpleFIN gives no proper answer now. Spending will try again by itself.")
+
+  def problem(_), do: nil
+
+  @doc "What the last sync reported, each with what to do about it."
+  attr :errors, :list, required: true
+  attr :accounts, :list, required: true, doc: "to name the one an error is about"
+
+  def reported(assigns) do
+    ~H"""
+    <ul :if={@errors != []} class="problems">
+      <li :for={error <- @errors}>
+        <p>{said(error, @accounts)}</p>
+        <p :if={advice(error)}>
+          {advice(error)}
+          <.link href={SimpleFIN.manage_url()} target="_blank" rel="noopener noreferrer">
+            {gettext("Open SimpleFIN in a new tab")}
+          </.link>
+        </p>
+      </li>
+    </ul>
+    """
+  end
+
+  defp said(%{"code" => "own." <> _, "message" => message}, _), do: message
+
+  defp said(%{"message" => message} = error, accounts) do
+    account = Enum.find(accounts, &(&1.source_id == error["account_id"]))
+
+    if name = error["institution"] || (account && account.name),
+      do: gettext("SimpleFIN says about %{bank}: %{message}", bank: name, message: message),
+      else: gettext("SimpleFIN says: %{message}", message: message)
+  end
+
+  defp advice(%{"code" => "own." <> _}), do: nil
+
+  defp advice(%{"code" => "con." <> _}),
+    do:
+      gettext("Sign in to this bank again at SimpleFIN. What is missing then comes in by itself.")
+
+  defp advice(%{"code" => "act." <> _}),
+    do:
+      gettext(
+        "Spending asks again at the next sync. If this stays, look at this Account at SimpleFIN."
+      )
+
+  defp advice(_),
+    do:
+      gettext("Spending asks again at the next sync. If this stays, look at your account there.")
+
+  @doc "Which days of an Account may lack Transactions for good."
+  attr :account, Account, required: true
+  attr :user, User, required: true
+
+  def gaps(assigns) do
+    ~H"""
+    <ul :if={@account.gaps != []} class="problems">
+      <li :for={gap <- @account.gaps}>
+        {gettext(
+          "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong.",
+          account: @account.name,
+          from: day(TimeZone.local(gap.from, @user)),
+          to: day(TimeZone.local(gap.to, @user))
+        )}
+      </li>
+    </ul>
+    """
+  end
+
+  @doc "All of the above for one Account's page. `connection` is nil once it feeds nothing."
+  attr :account, Account, required: true
+  attr :connection, Connection, default: nil
+  attr :user, User, required: true
+
+  def account_status(assigns) do
+    ~H"""
+    <p :if={@account.synced_at || @connection}><.updated account={@account} user={@user} /></p>
+    <%= if @connection do %>
+      <p :if={problem(@connection)} class="problem">{problem(@connection)}</p>
+      <.reported
+        errors={Enum.filter(@connection.errors, &Connection.error_about?(&1, @account))}
+        accounts={[@account]}
+      />
+    <% end %>
+    <.gaps account={@account} user={@user} />
+    <p :if={@connection}>
+      <.link navigate={~p"/connections"}>{gettext("See its SimpleFIN Connection")}</.link>
+    </p>
+    """
+  end
+
+  @doc "A time as text, on the User's clock."
+  def moment(time, user) do
+    time = TimeZone.local(time, user)
+    gettext("%{date} at %{time}", date: day(time), time: Calendar.strftime(time, "%-I:%M %p"))
+  end
+end

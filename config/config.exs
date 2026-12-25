@@ -27,6 +27,8 @@ config :logger, :default_formatter,
   format: "$dateT$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :phoenix, :json_library, Jason
 # What never reaches the log, whatever its level. "token" is a SimpleFIN setup token.
 config :phoenix, :filter_parameters, ["password", "token", "secret", "code"]

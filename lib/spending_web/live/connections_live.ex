@@ -1,7 +1,9 @@
 defmodule SpendingWeb.ConnectionsLive do
-  @moduledoc "A User's SimpleFIN Connections: how to get a setup token, a place to paste it, and the first sync's progress."
+  @moduledoc "A User's SimpleFIN Connections: how to get a setup token, a place to paste it, how its syncs go, and one on demand."
   use SpendingWeb, :live_view
-  alias Spending.{Connections, SimpleFIN}
+  import SpendingWeb.SyncStatus, only: [moment: 2]
+  alias Spending.{Connections, SimpleFIN, TimeZone}
+  alias SpendingWeb.SyncStatus
 
   @impl true
   def mount(_params, _session, socket) do
@@ -27,6 +29,11 @@ defmodule SpendingWeb.ConnectionsLive do
       Process.monitor(pid)
       {:noreply, assign(socket, :claiming, pid)}
     end
+  end
+
+  def handle_event("sync", %{"id" => id}, socket) do
+    Connections.sync_now(socket.assigns.current_user, id)
+    {:noreply, load(socket)}
   end
 
   @impl true
@@ -72,7 +79,7 @@ defmodule SpendingWeb.ConnectionsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app title={gettext("Connect SimpleFIN")}>
-      <.connection :for={connection <- @connections} connection={connection} />
+      <.connection :for={connection <- @connections} connection={connection} user={@current_user} />
       <.panel
         title={
           if @connections == [],
@@ -117,6 +124,7 @@ defmodule SpendingWeb.ConnectionsLive do
   end
 
   attr :connection, Spending.Connection, required: true
+  attr :user, Spending.User, required: true
 
   defp connection(assigns) do
     institutions =
@@ -126,17 +134,30 @@ defmodule SpendingWeb.ConnectionsLive do
       |> Enum.uniq()
       |> Enum.sort()
 
-    assigns = assign(assigns, institutions: institutions)
+    assigns =
+      assign(assigns,
+        institutions: institutions,
+        possible_at: Connections.possible_at(assigns.connection)
+      )
 
     ~H"""
     <.panel
-      title={gettext("SimpleFIN, connected %{date}", date: day(@connection.inserted_at))}
+      title={
+        gettext("SimpleFIN, connected %{date}",
+          date: day(TimeZone.local(@connection.inserted_at, @user))
+        )
+      }
       class="connection"
       id={"connection-#{@connection.id}"}
     >
       <p :if={@institutions != []}>{Enum.join(@institutions, ", ")}</p>
       <div role="status">
-        <p>{status(@connection)}</p>
+        <p>{status(@connection, @user)}</p>
+        <p :if={@possible_at && !@connection.syncing}>
+          {gettext("Today's syncs are used up. The next one is possible on %{time}.",
+            time: moment(@possible_at, @user)
+          )}
+        </p>
         <p :if={@connection.accounts != []}>
           {ngettext("%{count} Account", "%{count} Accounts", length(@connection.accounts))}, {ngettext(
             "%{count} Transaction",
@@ -151,20 +172,24 @@ defmodule SpendingWeb.ConnectionsLive do
         value={percent(@connection)}
         aria-label={gettext("How much of a year is in")}
       />
-      <ul :if={@connection.errors != []} class="problems">
-        <li :for={error <- @connection.errors}>
-          {if error["institution"],
-            do:
-              gettext("SimpleFIN says about %{bank}: %{message}",
-                bank: error["institution"],
-                message: error["message"]
-              ),
-            else: gettext("SimpleFIN says: %{message}", message: error["message"])}
+      <SyncStatus.reported errors={@connection.errors} accounts={@connection.accounts} />
+      <ul :if={@connection.accounts != []} class="rows">
+        <li :for={account <- @connection.accounts}>
+          <.link navigate={~p"/accounts/#{account}"}>
+            <span><b>{account.name}</b></span>
+            <span><SyncStatus.updated account={account} user={@user} /></span>
+          </.link>
+          <SyncStatus.gaps account={account} user={@user} />
         </li>
       </ul>
-      <.button :if={@connection.accounts != []} navigate={~p"/transactions"}>
-        {gettext("See your Accounts")}
-      </.button>
+      <div class="actions">
+        <.button phx-click="sync" phx-value-id={@connection.id} disabled={@connection.syncing}>
+          {if @connection.syncing, do: gettext("Syncing"), else: gettext("Sync now")}
+        </.button>
+        <.button :if={@connection.accounts != []} navigate={~p"/transactions"}>
+          {gettext("See your Accounts")}
+        </.button>
+      </div>
     </.panel>
     """
   end
@@ -179,23 +204,26 @@ defmodule SpendingWeb.ConnectionsLive do
     days |> Kernel.*(100) |> div(365) |> max(0) |> min(100)
   end
 
-  defp status(%{problem: :refused}),
-    do:
-      gettext(
-        "SimpleFIN no longer accepts this connection. Make a new setup token there and connect again."
-      )
+  defp status(connection, user) do
+    cond do
+      problem = SyncStatus.problem(connection) -> problem
+      connection.first_synced_at -> done(connection, user)
+      connection.history_from == nil -> gettext("Bringing in your Accounts.")
+      true -> so_far(connection, user)
+    end
+  end
 
-  defp status(%{problem: :unpaid}),
-    do:
-      gettext("SimpleFIN wants to be paid before it sends anything. Look at your account there.")
+  defp done(%{syncing: true}, _), do: gettext("Looking for something new.")
 
-  defp status(%{first_synced_at: %DateTime{}}), do: gettext("All your history is in.")
+  defp done(connection, user) do
+    gettext("All your history is in. The next sync by itself is on %{time}.",
+      time: moment(connection.next_sync_at, user)
+    )
+  end
 
-  defp status(%{problem: :unavailable}),
-    do: gettext("SimpleFIN gives no proper answer now. Spending will try again by itself.")
-
-  defp status(%{history_from: nil}), do: gettext("Bringing in your Accounts.")
-
-  defp status(%{history_from: from}),
-    do: gettext("Bringing in your history, back to %{date} so far.", date: day(from))
+  defp so_far(connection, user) do
+    gettext("Bringing in your history, back to %{date} so far.",
+      date: day(TimeZone.local(connection.history_from, user))
+    )
+  end
 end

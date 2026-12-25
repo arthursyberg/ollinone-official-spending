@@ -327,12 +327,25 @@ main {
   background: var(--in);
 }
 
+.problem,
 .problems {
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
   color: var(--bad);
   font-weight: 600;
+}
+
+.problems li + li {
+  margin-top: 10px;
+}
+
+.connection .problems {
+  margin-top: 12px;
+}
+
+.connection .rows {
+  margin-bottom: 14px;
 }
 
 /* Money */

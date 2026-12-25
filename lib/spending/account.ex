@@ -28,9 +28,20 @@ defmodule Spending.Account do
     field :institution, :string
     field :reported_balance, :decimal
     field :balance_at, :utc_datetime_usec
+    # SimpleFIN's id for its bank's link, which errors name
+    field :source_connection_id, :string
+    # When a sync last brought all there was, and up to when its history is in
+    field :synced_at, :utc_datetime_usec
+    field :complete_until, :utc_datetime_usec
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
     belongs_to :simplefin_connection, Connection
+
+    # Stretches of time SimpleFIN couldn't fill any more
+    embeds_many :gaps, Gap, primary_key: false, on_replace: :delete do
+      field :from, :utc_datetime_usec
+      field :to, :utc_datetime_usec
+    end
   end
 
   @doc "Whether its User keeps it by hand."

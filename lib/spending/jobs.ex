@@ -23,9 +23,14 @@ defmodule Spending.Jobs do
   end
 
   defp start(instance, supervisor, delay) do
-    Repo.update_all(from(j in Oban.Job, where: j.state == "executing"), set: [state: "available"])
+    # It may be tried once more than the times it was given.
+    Repo.update_all(from(j in Oban.Job, where: j.state == "executing"),
+      set: [state: "available"],
+      inc: [max_attempts: 1]
+    )
+
     {:ok, _} = Supervisor.start_child(supervisor, {Oban, options(instance)})
-    Enum.each(Sync.unfinished(), &insert/1)
+    {:ok, _} = Supervisor.start_child(supervisor, Sync.Schedule)
   rescue
     error ->
       Logger.warning(
@@ -49,7 +54,7 @@ defmodule Spending.Jobs do
     ]
   end
 
-  @doc "Adds a job. Before Oban has started it does nothing: the start itself adds what is unfinished."
+  @doc "Adds a job. Before Oban has started it does nothing: `Spending.Sync.Schedule` adds what is due."
   def insert(job) do
     name = name(Instance.current())
     if Oban.whereis(name), do: {:ok, _} = Oban.insert(name, job)

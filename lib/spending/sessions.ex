@@ -11,7 +11,7 @@ defmodule Spending.Sessions do
   """
   use Ecto.Schema
   import Ecto.Query
-  alias Spending.{Clock, Hub, Repo, User}
+  alias Spending.{Clock, Hub, Repo, TimeZone, User}
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -62,8 +62,21 @@ defmodule Spending.Sessions do
 
   defp save_user(tokens) do
     Repo.insert!(
-      %User{sub: tokens.sub, username: tokens.username, inserted_at: Clock.now()},
-      on_conflict: {:replace, [:username]},
+      %User{
+        sub: tokens.sub,
+        username: tokens.username,
+        time_zone: TimeZone.default(),
+        inserted_at: Clock.now()
+      },
+      on_conflict:
+        from(u in User,
+          update: [
+            set: [
+              username: fragment("EXCLUDED.username"),
+              time_zone: fragment("COALESCE(?, EXCLUDED.time_zone)", u.time_zone)
+            ]
+          ]
+        ),
       conflict_target: :sub,
       returning: true
     )

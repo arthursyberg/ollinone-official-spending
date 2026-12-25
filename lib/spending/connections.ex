@@ -4,7 +4,7 @@ defmodule Spending.Connections do
   (`Spending.Access.connections/1`).
   """
   import Ecto.Query
-  alias Spending.{Access, Clock, Connection, Jobs, Repo, SimpleFIN, Sync, Transaction}
+  alias Spending.{Access, Account, Clock, Connection, Jobs, Repo, SimpleFIN, Sync, Transaction}
 
   @doc "The User's Connections, the oldest first, with their Accounts and how many Transactions came in."
   def list(user) do
@@ -12,7 +12,7 @@ defmodule Spending.Connections do
       user
       |> Access.connections()
       |> order_by([c], [c.inserted_at, c.id])
-      |> preload(:accounts)
+      |> preload(accounts: ^from(a in Account, order_by: [a.inserted_at, a.id]))
       |> Repo.all()
 
     counts =
@@ -45,12 +45,16 @@ defmodule Spending.Connections do
          hash = :crypto.hash(:sha256, token.url),
          :ok <- unused(user, hash),
          {:ok, key} <- claim(token) do
+      now = Clock.now()
+
       connection =
         %Connection{
           id: Ecto.UUID.generate(),
           user_id: user.id,
           token_hash: hash,
-          inserted_at: Clock.now()
+          next_sync_at: now,
+          syncing: true,
+          inserted_at: now
         }
         |> Connection.put_access_key(key)
         |> Repo.insert!()
@@ -60,6 +64,36 @@ defmodule Spending.Connections do
       {:ok, connection}
     end
   end
+
+  @doc """
+  Syncs one now. If today's requests are used up it doesn't, and `possible_at/1`
+  says when it can.
+  """
+  def sync_now(user, id) do
+    connection = Access.connection!(user, id)
+
+    if possible_at(connection) == nil do
+      # Due as well, for when jobs haven't started yet.
+      connection =
+        connection
+        |> Ecto.Changeset.change(syncing: true, next_sync_at: Clock.now())
+        |> Repo.update!()
+
+      Jobs.insert(Sync.new(%{connection_id: connection.id}))
+      changed(connection)
+    end
+
+    :ok
+  end
+
+  @doc "When it can be synced again, or nil if it can be now."
+  defdelegate possible_at(connection), to: Sync
+
+  @doc "The User's Connection that feeds the Account, or nil if it has none or isn't theirs."
+  def feeding(user, %{simplefin_connection_id: "" <> id}),
+    do: user |> Access.connections() |> where([c], c.id == ^id) |> Repo.one()
+
+  def feeding(_user, _account), do: nil
 
   defp read_token(text),
     do: with(:error <- SimpleFIN.read_token(text), do: {:error, :not_a_token})

@@ -42,6 +42,7 @@ defmodule Spending.SimpleFIN do
           id: String.t(),
           name: String.t(),
           institution: String.t() | nil,
+          connection_id: String.t() | nil,
           currency: String.t(),
           balance: Decimal.t(),
           balance_at: DateTime.t() | nil,
@@ -55,7 +56,10 @@ defmodule Spending.SimpleFIN do
           posted_at: DateTime.t() | nil,
           transacted_at: DateTime.t() | nil
         }
-  @typedoc "What SimpleFIN says is wrong, for the User to read. The ids say with what, if anything."
+  @typedoc """
+  What is wrong, for the User to read. The ids say with what, if anything. The
+  codes are SimpleFIN's, or start with `own.` for what Spending noticed itself.
+  """
   @type error :: %{
           code: String.t(),
           message: String.t(),
@@ -66,6 +70,9 @@ defmodule Spending.SimpleFIN do
 
   @doc "Where a User gets a setup token."
   def create_url, do: "https://bridge.#{@domain}/simplefin/create"
+
+  @doc "Where a User looks after their banks."
+  def manage_url, do: "https://bridge.#{@domain}/"
 
   @doc "The most days one request may cover."
   def most_days, do: @most_days
@@ -257,28 +264,29 @@ defmodule Spending.SimpleFIN do
         id: id,
         name: text(account["name"], 100) || gettext("Unnamed Account"),
         institution: institutions[account["conn_id"]],
+        connection_id: string(account["conn_id"]),
         currency: currency,
         balance: balance,
         balance_at: time(account["balance-date"]),
         transactions: Enum.uniq_by(transactions, & &1.id)
       }
     else
-      _ -> unreadable(text(account["name"], 100), account["conn_id"])
+      _ -> unreadable(text(account["name"], 100), account)
     end
   end
 
-  defp read_account(_, _), do: unreadable(nil, nil)
+  defp read_account(_, _), do: unreadable(nil, %{})
 
-  defp unreadable(name, connection_id) do
+  defp unreadable(name, account) do
     %{
-      code: "act.failed",
+      code: "own.unreadable",
       message:
         gettext("SimpleFIN sent something about %{account} that Spending can't read.",
           account: name || gettext("an Account")
         ),
       institution: nil,
-      connection_id: string(connection_id),
-      account_id: nil
+      connection_id: string(account["conn_id"]),
+      account_id: string(account["id"])
     }
   end
 
@@ -319,8 +327,7 @@ defmodule Spending.SimpleFIN do
   defp list(list) when is_list(list), do: list
   defp list(_), do: []
 
-  defp string(value) when is_binary(value), do: value
-  defp string(_), do: nil
+  defp string(value), do: with({:ok, id} <- id(value), do: id, else: (_ -> nil))
 
   # PostgreSQL can't keep a zero byte.
   defp id(id) when is_binary(id) and byte_size(id) in 1..1000,

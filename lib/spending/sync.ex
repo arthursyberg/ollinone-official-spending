@@ -1,76 +1,149 @@
 defmodule Spending.Sync do
   @moduledoc """
-  Brings in what SimpleFIN has for one SimpleFIN Connection.
+  Brings in what SimpleFIN has for one SimpleFIN Connection. `Spending.Sync.Schedule`
+  starts one every six hours, and `Spending.Connections.sync_now/2` when a User asks.
 
   The first sync walks back from now, a request at a time, until three in a row
   hold no settled Transaction or a year is reached. It keeps how far it came, so
   a stop or a failure makes it carry on from there.
 
-  Each Account is saved by itself, and saving the same answer again changes
-  nothing.
+  A later one first asks for the latest days: from five before the time up to
+  which every Account is complete (`complete_until`), and at most what one request
+  may cover. That says which banks work. Only for Accounts of those that are
+  further behind does it then walk forward through what is missing, so a broken
+  bank costs no extra requests.
+
+  An Account moves on only by an answer that is complete for it: it is there, no
+  error is about it, and it isn't without what was there before. Else the same
+  days are asked for again next time. What SimpleFIN no longer has is kept in the
+  Account's `gaps`.
+
+  Nothing is ever deleted. Each Account is saved by itself, and saving the same
+  answer again changes nothing.
   """
-  # A failed request counts toward SimpleFIN's daily limit, so tries lie apart.
+  # When to try again is up to `next_sync_at`, on Spending's own clock.
   use Oban.Worker,
     queue: :sync,
-    max_attempts: 20,
+    max_attempts: 1,
     unique: [period: :infinity, states: :incomplete]
 
+  use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Query
-  alias Spending.{Account, Clock, Connection, Connections, Repo, SimpleFIN, Transaction}
+  require Logger
+  alias Spending.{Account, Clock, Connection, Connections, Repo, SimpleFIN, TimeZone, Transaction}
 
+  @every_s 6 * 3600
+  @day_s 86_400
+  # SimpleFIN allows 24 a day.
+  @most_requests 20
   @history_days 365
   @most_empty 3
+  # Banks may add to days that were already asked for.
+  @overlap_days 5
+  # Most banks keep this much for SimpleFIN.
+  @kept_days 90
 
-  @doc "Jobs for the first syncs that haven't come to an end."
-  def unfinished do
-    from(c in Connection,
-      where: is_nil(c.first_synced_at) and (is_nil(c.problem) or c.problem == :unavailable),
-      select: c.id
-    )
-    |> Repo.all()
-    |> Enum.map(&new(%{connection_id: &1}))
+  @doc "When the Connection may next ask SimpleFIN for something, or nil if it may now."
+  def possible_at(connection) do
+    case Enum.at(recent(connection), @most_requests - 1) do
+      nil -> nil
+      time -> DateTime.add(time, @day_s)
+    end
+  end
+
+  defp recent(connection) do
+    day_ago = DateTime.add(Clock.now(), -@day_s)
+    Enum.filter(connection.requested_at, &DateTime.after?(&1, day_ago))
   end
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"connection_id" => id}}) do
-    case Repo.get(Connection, id) do
-      %Connection{first_synced_at: nil} = connection ->
-        case Connection.access_key(connection) do
-          {:ok, key} -> walk_back(connection, key, 0)
-          # The secret is another one than it was encrypted with.
-          :error -> failed(connection, :refused)
-        end
-
-      _ ->
-        :ok
-    end
+    connection = Repo.get(Connection, id)
+    # Unless another did it since this job was added. One cut short is still `syncing`.
+    if connection && (connection.syncing || due?(connection)), do: run(connection)
+    :ok
   end
 
-  # After 1, 4, 16 and 64 minutes, then every 6 hours.
-  @impl Oban.Worker
-  def backoff(%Oban.Job{attempt: attempt}), do: min(60 * 4 ** min(attempt - 1, 5), 6 * 3600)
+  defp due?(connection), do: not DateTime.after?(connection.next_sync_at, Clock.now())
+
+  defp run(connection) do
+    failures = connection.failures + 1
+
+    # Now, so that a crash can't make it ask again and again.
+    connection =
+      remember(connection, syncing: true, failures: failures, next_sync_at: retry_at(failures))
+
+    {result, connection} =
+      case Connection.access_key(connection) do
+        {:ok, key} when connection.first_synced_at == nil -> walk_back(connection, key, 0)
+        {:ok, key} -> catch_up(connection, key)
+        # The secret is another one than it was encrypted with.
+        :error -> {:refused, connection}
+      end
+
+    remember(connection, [syncing: false] ++ outcome(result, connection))
+  rescue
+    error ->
+      # Its text may hold money data.
+      Logger.error("a sync stopped: #{inspect(error.__struct__)}")
+      Repo.update_all(from(c in Connection, where: c.id == ^connection.id), set: [syncing: false])
+      Connections.changed(connection)
+      reraise error, __STACKTRACE__
+  end
+
+  defp outcome(:ok, connection),
+    do: [problem: nil, failures: 0, next_sync_at: regular(connection)]
+
+  defp outcome(:used_up, connection),
+    do: [failures: 0, next_sync_at: possible_at(connection) || Clock.now()]
+
+  defp outcome(:unavailable, connection) do
+    next = Enum.min([retry_at(connection.failures), regular(connection)], DateTime)
+    [problem: :unavailable, next_sync_at: next]
+  end
+
+  defp outcome(problem, connection),
+    do: [problem: problem, failures: 0, next_sync_at: regular(connection)]
+
+  # After 1, 4, 16 and 64 minutes, then 6 hours.
+  defp retry_at(failures),
+    do: DateTime.add(Clock.now(), min(60 * 4 ** min(failures - 1, 5), @every_s))
+
+  # Every six hours at a minute of its own, as SimpleFIN asks. Ids are random.
+  defp regular(connection) do
+    now = DateTime.to_unix(Clock.now())
+    offset = 60 * :erlang.phash2(connection.id, div(@every_s, 60))
+    next = now - Integer.mod(now - offset, @every_s) + @every_s
+    DateTime.from_unix!(next * 1_000_000, :microsecond)
+  end
+
+  # The first sync
 
   defp walk_back(connection, key, empty) do
-    # Banks' clocks and days differ, so it starts a day ahead.
-    to = connection.history_from || DateTime.add(Clock.now(), 1, :day)
+    to = connection.history_from || tomorrow()
     oldest = DateTime.add(connection.inserted_at, -@history_days, :day)
 
     if empty == @most_empty or not DateTime.after?(to, oldest) do
-      remember(connection, first_synced_at: Clock.now())
-      :ok
+      {:ok, remember(connection, first_synced_at: Clock.now())}
     else
-      from = Enum.max([DateTime.add(to, -SimpleFIN.most_days(), :day), oldest], DateTime)
+      from = latest(DateTime.add(to, -SimpleFIN.most_days(), :day), oldest)
+      first = connection.history_from == nil
 
-      case SimpleFIN.accounts(key, from, to) do
-        {:ok, answer} ->
-          Enum.each(answer.accounts, &save(connection, &1))
-          errors = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
-          errors = Enum.uniq(connection.errors ++ errors)
-          connection = remember(connection, history_from: from, problem: nil, errors: errors)
-          walk_back(connection, key, if(settled?(answer), do: 0, else: empty + 1))
+      with {:ok, answer, connection} <- ask(connection, key, from, to) do
+        {connection, came} = take(connection, answer, if(first, do: [], else: connection.errors))
 
-        {:error, problem} ->
-          failed(connection, problem)
+        now = Clock.now()
+
+        for {account, complete, _} <- came do
+          cond do
+            not complete -> put(account, complete_until: nil)
+            first -> put(account, complete_until: now, synced_at: now)
+            true -> account
+          end
+        end
+
+        connection = remember(connection, history_from: from, problem: nil)
+        walk_back(connection, key, if(settled?(answer), do: 0, else: empty + 1))
       end
     end
   end
@@ -78,10 +151,242 @@ defmodule Spending.Sync do
   defp settled?(answer),
     do: Enum.any?(answer.accounts, fn a -> Enum.any?(a.transactions, &(not &1.pending)) end)
 
-  defp failed(connection, problem) do
-    remember(connection, problem: problem)
-    if problem == :unavailable, do: {:error, problem}, else: {:cancel, problem}
+  # Later ones
+
+  defp catch_up(connection, key) do
+    to = tomorrow()
+    earliest = DateTime.add(to, -SimpleFIN.most_days(), :day)
+
+    from =
+      connection
+      |> accounts()
+      |> Enum.flat_map(&[start(&1), pending_since(&1)])
+      |> Enum.reject(&is_nil/1)
+      |> Enum.min(DateTime, fn -> earliest end)
+      |> latest(earliest)
+
+    with {:ok, answer, connection} <- ask(connection, key, from, to) do
+      {connection, came} = take(connection, answer, [])
+      connection = remember(connection, problem: nil)
+      working = for {account, true, first} <- came, do: {account, first}
+
+      {behind, close} =
+        Enum.split_with(working, fn {account, _} -> DateTime.before?(start(account), from) end)
+
+      connection = Enum.reduce(close, connection, &finish/2)
+
+      behind = for {account, first} <- behind, do: {account, start(account), first}
+      fill(connection, key, behind, from)
+    end
   end
+
+  # From five days before it was last complete. What a new Account has is brought in from a year ago.
+  defp start(account) do
+    year_ago = DateTime.add(Clock.now(), -@history_days, :day)
+
+    if account.complete_until,
+      do: latest(DateTime.add(account.complete_until, -@overlap_days, :day), year_ago),
+      else: year_ago
+  end
+
+  # One settles at its own date or later. An older one than the latest days can hold
+  # was open all that time, so what settled it would have come with an earlier sync.
+  defp pending_since(account) do
+    Repo.one(
+      from t in Transaction,
+        where: t.account_id == ^account.id and t.pending,
+        select:
+          type(
+            min(coalesce(t.transacted_at, coalesce(t.posted_at, t.inserted_at))),
+            :utc_datetime_usec
+          )
+    )
+  end
+
+  # `behind` is `{account, from when it is still to be asked for, the first that came of the latest days}`.
+  defp fill(connection, _key, [], _until), do: {:ok, connection}
+
+  defp fill(connection, key, behind, until) do
+    from = behind |> Enum.map(&elem(&1, 1)) |> Enum.min(DateTime)
+
+    if DateTime.before?(from, until) do
+      to = Enum.min([DateTime.add(from, SimpleFIN.most_days(), :day), until], DateTime)
+
+      with {:ok, answer, connection} <- ask(connection, key, from, to) do
+        {connection, came} = take(connection, answer, connection.errors)
+        came = Map.new(came, fn {account, complete, first} -> {account.id, {complete, first}} end)
+
+        behind =
+          Enum.flat_map(behind, fn {account, start, latest} = entry ->
+            case came[account.id] do
+              {true, first} ->
+                if DateTime.before?(start, to),
+                  do: [{advance(account, first, to, start, Clock.now()), to, latest}],
+                  else: [entry]
+
+              # The next sync carries on from here.
+              _ ->
+                []
+            end
+          end)
+
+        fill(connection, key, behind, until)
+      end
+    else
+      now = Clock.now()
+      for {account, start, first} <- behind, do: advance(account, first, now, start, now)
+      {:ok, connection}
+    end
+  end
+
+  # An Account of which the latest days hold all that was missing. If they lack
+  # what is known to be there, the answer was only a part.
+  defp finish({account, first}, connection) do
+    since = account.complete_until
+    now = Clock.now()
+
+    if lacking?(account, first) and
+         (first == nil or DateTime.diff(now, since, :day) < @overlap_days) do
+      message =
+        gettext(
+          "The last answer about %{account} left out Transactions that were there before. Spending asks for them again.",
+          account: account.name
+        )
+
+      add_error(connection, "own.partial", account.source_id, message)
+    else
+      advance(account, first, now, start(account), now)
+      connection
+    end
+  end
+
+  # It is complete up to `to`, but for what can't be had any more. `start` is from
+  # when it was asked for: at the start of a gap that is not where it was complete, but
+  # five days before, which show whether the bank still has them, or a year ago.
+  #
+  # Where a walk was cut short, `complete_until` lies before `synced_at`, and the bank
+  # has already shown that it goes back that far.
+  defp advance(account, first, to, start, now) do
+    since = account.complete_until
+    beginning = since != nil and DateTime.compare(start, since) != :eq
+    late = since != nil and (first == nil or DateTime.after?(first, since))
+    until = first || to
+
+    gaps =
+      cond do
+        # What was before the Account came here is no gap.
+        not late or DateTime.before?(since, account.inserted_at) ->
+          account.gaps
+
+        beginning and
+            (lacking?(account, first) or
+               (account.synced_at == since and older?(since, @kept_days))) ->
+          account.gaps ++ [%Account.Gap{from: since, to: until}]
+
+        not beginning and match?(%{to: ^since}, List.last(account.gaps)) ->
+          List.update_at(account.gaps, -1, &%{&1 | to: until})
+
+        true ->
+          account.gaps
+      end
+
+    account
+    |> Ecto.Changeset.change(complete_until: to, synced_at: now)
+    |> Ecto.Changeset.put_embed(:gaps, gaps)
+    |> Repo.update!()
+  end
+
+  # Whether what came begins later than what is known to be in the days before.
+  defp lacking?(%{complete_until: since} = account, first) do
+    since != nil and (first == nil or DateTime.after?(first, since)) and
+      Repo.exists?(
+        from t in Transaction,
+          where: t.account_id == ^account.id and not t.pending,
+          where:
+            t.posted_at >= ^DateTime.add(since, -@overlap_days, :day) and t.posted_at < ^since
+      )
+  end
+
+  # Asking and saving
+
+  defp ask(connection, key, from, to) do
+    if possible_at(connection) do
+      {:used_up, connection}
+    else
+      # Counted first: it counts for SimpleFIN whatever comes of it.
+      connection = remember(connection, requested_at: [Clock.now() | recent(connection)])
+
+      case SimpleFIN.accounts(key, from, to) do
+        {:ok, answer} -> {:ok, answer, connection}
+        {:error, problem} -> {problem, connection}
+      end
+    end
+  end
+
+  # Saves an answer, with its errors after those given. Returns each Account the
+  # Connection feeds, whether the answer is complete for it, and when the first
+  # settled Transaction in it was posted.
+  defp take(connection, answer, errors) do
+    saved =
+      for source <- answer.accounts, into: %{} do
+        {source.id, {save(connection, source), first_posted(source.transactions)}}
+      end
+
+    unsaved =
+      for source <- answer.accounts, {:error, _} <- [elem(saved[source.id], 0)] do
+        message =
+          gettext("Spending couldn't save what came for %{account}. It tries again.",
+            account: source.name
+          )
+
+        own_error("own.unsaved", source.id, message)
+      end
+
+    new = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
+    new = new ++ unsaved
+    accounts = accounts(connection)
+
+    left_out =
+      for account <- accounts,
+          not is_map_key(saved, account.source_id),
+          not Enum.any?(new, &Connection.error_about?(&1, account)) do
+        message = gettext("The last answer had nothing about %{account}.", account: account.name)
+        own_error("own.missing", account.source_id, message)
+      end
+
+    new = new ++ left_out
+
+    came =
+      for account <- accounts do
+        {_, first} = Map.get(saved, account.source_id, {nil, nil})
+        {account, not Enum.any?(new, &Connection.error_about?(&1, account)), first}
+      end
+
+    {remember(connection, errors: Enum.uniq(errors ++ new)), came}
+  end
+
+  defp first_posted(transactions) do
+    transactions
+    |> Enum.reject(& &1.pending)
+    |> Enum.map(& &1.posted_at)
+    |> Enum.min(DateTime, fn -> nil end)
+  end
+
+  defp add_error(connection, code, source_id, message),
+    do: remember(connection, errors: connection.errors ++ [own_error(code, source_id, message)])
+
+  defp own_error(code, source_id, message),
+    do: %{"code" => code, "message" => message, "account_id" => source_id}
+
+  defp accounts(connection),
+    do:
+      Repo.all(
+        from a in Account,
+          where: a.simplefin_connection_id == ^connection.id,
+          order_by: [a.inserted_at, a.id]
+      )
+
+  defp put(account, changes), do: account |> Ecto.Changeset.change(changes) |> Repo.update!()
 
   defp remember(connection, changes) do
     connection = connection |> Ecto.Changeset.change(changes) |> Repo.update!()
@@ -89,51 +394,95 @@ defmodule Spending.Sync do
     connection
   end
 
+  # Banks' clocks and days differ, so requests go on a day ahead.
+  defp tomorrow, do: DateTime.add(Clock.now(), 1, :day)
+  defp latest(a, b), do: Enum.max([a, b], DateTime)
+  defp older?(time, days), do: DateTime.diff(Clock.now(), time) > days * @day_s
+
   defp save(connection, source) do
     now = Clock.now()
 
-    {:ok, _} =
-      Repo.transaction(fn ->
-        account =
-          Repo.insert!(
-            %Account{
-              user_id: connection.user_id,
-              simplefin_connection_id: connection.id,
-              source_id: source.id,
-              name: source.name,
-              currency: source.currency,
-              institution: source.institution,
-              reported_balance: source.balance,
-              balance_at: source.balance_at || now,
-              inserted_at: now
-            },
-            on_conflict: {:replace, [:institution, :reported_balance, :balance_at]},
-            conflict_target: [:simplefin_connection_id, :source_id],
-            returning: [:id]
-          )
+    Repo.transaction(fn ->
+      zone = TimeZone.lock(connection.user_id)
 
-        for transactions <- Enum.chunk_every(source.transactions, 1000) do
-          Repo.insert_all(Transaction, Enum.map(transactions, &row(&1, account.id, now)),
-            on_conflict:
-              {:replace, [:date, :amount, :description, :pending, :posted_at, :transacted_at]},
-            conflict_target: [:account_id, :source_id]
-          )
-        end
-      end)
+      account =
+        Repo.insert!(
+          %Account{
+            user_id: connection.user_id,
+            simplefin_connection_id: connection.id,
+            source_id: source.id,
+            source_connection_id: source.connection_id,
+            name: source.name,
+            currency: source.currency,
+            institution: source.institution,
+            reported_balance: source.balance,
+            balance_at: source.balance_at || now,
+            inserted_at: now
+          },
+          on_conflict:
+            from(a in Account,
+              update: [
+                set: [
+                  institution: fragment("COALESCE(EXCLUDED.institution, ?)", a.institution),
+                  source_connection_id:
+                    fragment("COALESCE(EXCLUDED.source_connection_id, ?)", a.source_connection_id),
+                  reported_balance: fragment("EXCLUDED.reported_balance"),
+                  balance_at: fragment("EXCLUDED.balance_at")
+                ]
+              ]
+            ),
+          conflict_target: [:simplefin_connection_id, :source_id],
+          returning: [:id]
+        )
+
+      for transactions <- Enum.chunk_every(source.transactions, 1000) do
+        Repo.insert_all(Transaction, Enum.map(transactions, &row(&1, account.id, zone, now)),
+          on_conflict: replace(),
+          conflict_target: [:account_id, :source_id]
+        )
+      end
+    end)
+  rescue
+    # Its own transaction is undone. Without the error's text, which may hold money data.
+    error ->
+      Logger.warning("an Account from SimpleFIN wasn't saved: #{inspect(error.__struct__)}")
+      {:error, :unsaved}
   end
 
-  defp row(transaction, account_id, now) do
-    %{
+  # Without a time from the bank, the day it was first seen stays.
+  defp replace do
+    from t in Transaction,
+      update: [
+        set: [
+          date:
+            fragment(
+              "CASE WHEN COALESCE(EXCLUDED.transacted_at, EXCLUDED.posted_at) IS NULL THEN ? ELSE EXCLUDED.date END",
+              t.date
+            ),
+          amount: fragment("EXCLUDED.amount"),
+          description: fragment("EXCLUDED.description"),
+          pending: fragment("EXCLUDED.pending"),
+          posted_at: fragment("EXCLUDED.posted_at"),
+          transacted_at: fragment("EXCLUDED.transacted_at")
+        ]
+      ]
+  end
+
+  defp row(transaction, account_id, zone, now) do
+    times = %{
+      transacted_at: transaction.transacted_at,
+      posted_at: transaction.posted_at,
+      inserted_at: now
+    }
+
+    Map.merge(times, %{
       id: Ecto.UUID.generate(),
       account_id: account_id,
       source_id: transaction.id,
-      date: DateTime.to_date(transaction.transacted_at || transaction.posted_at || now),
+      date: TimeZone.day(times, zone),
       amount: transaction.amount,
       description: transaction.description,
-      pending: transaction.pending,
-      posted_at: transaction.posted_at,
-      transacted_at: transaction.transacted_at,
-      inserted_at: now
-    }
+      pending: transaction.pending
+    })
   end
 end

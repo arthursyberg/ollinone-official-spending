@@ -46,6 +46,7 @@ defmodule Spending.MixProject do
       {:oidcc, "~> 3.9"},
       {:req, "~> 0.7"},
       {:oban, "~> 2.24"},
+      {:tz, "~> 0.28.4"},
       {:phoenix_test_playwright, "~> 0.19.0", only: :test, runtime: false}
     ]
   end

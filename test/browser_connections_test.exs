@@ -15,7 +15,7 @@ defmodule Spending.BrowserConnectionsTest do
   defp screen(page, name, mode) do
     page
     |> assert_accessible()
-    |> assert_translated(@own)
+    |> assert_translated(@own ++ Spending.TimeZone.choices())
     |> screenshot("#{name}-#{mode}.png")
   end
 
@@ -64,7 +64,14 @@ defmodule Spending.BrowserConnectionsTest do
     |> screen("bank-transaction", mode)
     |> click_link("Back")
     |> assert_has("#balance", text: "$969.75")
+    |> assert_has("p", text: "Updated Jun 15, 2026 at 12:00 PM")
     |> screen("bank-account", mode)
+    |> click_link("Settings")
+    |> assert_live()
+    |> select("Time zone", option: "Asia/Tokyo")
+    |> click_button("Save")
+    |> assert_has("[role=status]", text: "Saved.")
+    |> screen("settings", mode)
   end
 
   test("every screen is in the look, accessible and ready for translation", ctx, do: walk(ctx))

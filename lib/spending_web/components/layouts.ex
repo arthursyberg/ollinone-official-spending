@@ -38,7 +38,8 @@ defmodule SpendingWeb.Layouts do
     [
       {:overview, ~p"/", "home", gettext("Overview")},
       {:transactions, ~p"/transactions", "lines", gettext("Transactions")},
-      {:categories, ~p"/categories", "tag", gettext("Categories")}
+      {:categories, ~p"/categories", "tag", gettext("Categories")},
+      {:settings, ~p"/settings", "wrench", gettext("Settings")}
     ]
   end
 

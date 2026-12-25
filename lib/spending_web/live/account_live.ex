@@ -1,14 +1,20 @@
 defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts}
+  alias Spending.{Account, Accounts, Connections}
+  alias SpendingWeb.SyncStatus
 
   @step 100
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     account = Accounts.get!(socket.assigns.current_user, id)
-    {:ok, socket |> assign(page_title: account.name, account: account) |> load(@step)}
+    connection = Connections.feeding(socket.assigns.current_user, account)
+
+    {:ok,
+     socket
+     |> assign(page_title: account.name, account: account, connection: connection)
+     |> load(@step)}
   end
 
   @impl true
@@ -31,6 +37,7 @@ defmodule SpendingWeb.AccountLive do
         </:aside>
         <p :if={@account.institution}>{@account.institution}</p>
         <.amount id="balance" class="balance" value={@account.balance} currency={@account.currency} />
+        <SyncStatus.account_status account={@account} connection={@connection} user={@current_user} />
       </.panel>
       <.panel title={gettext("Transactions")}>
         <:aside>

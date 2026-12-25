@@ -19,14 +19,37 @@ defmodule Spending.Connection do
     field :history_from, :utc_datetime_usec
     # nil until the first sync has brought in all the history
     field :first_synced_at, :utc_datetime_usec
+    # When it is synced next by itself, on Spending's own clock
+    field :next_sync_at, :utc_datetime_usec
+    # From the moment a sync is asked for until it ends
+    field :syncing, :boolean, default: false
+    # How many syncs in a row got no proper answer
+    field :failures, :integer, default: 0
+    # Every request of the last 24 hours, the newest first
+    field :requested_at, {:array, :utc_datetime_usec}, default: []
     # Why the last request failed: `Spending.SimpleFIN.accounts/3`
     field :problem, Ecto.Enum, values: [:unavailable, :refused, :unpaid]
-    # What SimpleFIN itself reported: `t:Spending.SimpleFIN.error/0`, with text keys
+    # What the last sync reported: `t:Spending.SimpleFIN.error/0`, with text keys
     field :errors, {:array, :map}, default: []
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
     has_many :accounts, Account, foreign_key: :simplefin_connection_id
     field :transaction_count, :integer, virtual: true
+  end
+
+  @doc """
+  Whether an error, with text keys, means that what came for the Account isn't
+  everything. An unknown kind counts as the general one of its prefix.
+  """
+  def error_about?(%{"code" => "own." <> _} = error, account),
+    do: error["account_id"] == account.source_id
+
+  def error_about?(error, account) do
+    cond do
+      id = error["account_id"] -> id == account.source_id
+      id = error["connection_id"] -> id == account.source_connection_id
+      true -> true
+    end
   end
 
   def put_access_key(%__MODULE__{id: id} = connection, %SimpleFIN.AccessKey{url: url}),

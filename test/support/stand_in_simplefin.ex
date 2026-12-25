@@ -42,7 +42,10 @@ defmodule Spending.StandInSimpleFIN do
 
   def simplefin(pid), do: GenServer.call(pid, :simplefin)
 
-  @doc "Adds a bank and returns its id. Fields replace those of a protocol Connection."
+  @doc """
+  Adds a bank and returns its id. Fields replace those of a protocol Connection.
+  `keeps_days: 90` makes it forget what settled longer ago.
+  """
   def add_bank(sf, name, fields \\ []) do
     id = unique("CON")
     host = String.replace(String.downcase(name), ~r/\W/, "") <> ".test"
@@ -55,6 +58,7 @@ defmodule Spending.StandInSimpleFIN do
           org_id: unique("ORG"),
           org_url: "https://" <> host,
           sfin_url: @root,
+          keeps_days: nil,
           error: nil
         },
         Map.new(fields)
@@ -348,13 +352,14 @@ defmodule Spending.StandInSimpleFIN do
     %{
       errlist: errors ++ broken,
       errors: Enum.map(errors ++ broken, & &1.msg),
-      connections: Enum.map(banks, &Map.delete(&1, :error)),
+      connections: Enum.map(banks, &Map.drop(&1, [:error, :keeps_days])),
       accounts: accounts
     }
   end
 
   defp protocol_account(state, account, bank, params) do
     {from, to} = range(state, params)
+    from = if days = bank.keeps_days, do: max(from, now(state) - days * 86_400), else: from
 
     transactions =
       for t <- account.transactions,

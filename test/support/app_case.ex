@@ -70,6 +70,7 @@ defmodule SpendingWeb.AppCase do
           app_url: url,
           session_check_ms: 20,
           jobs_shutdown_ms: 50,
+          sync_check_ms: 50,
           database_url: database,
           client_id: @client_id,
           client_secret: "test-client-secret",
@@ -154,6 +155,13 @@ defmodule SpendingWeb.AppCase do
       submit(view, "#account", account: as_text(fields, :starting_balance))
 
     path
+  end
+
+  @doc "Moves the User to another time zone, as they do in Settings."
+  def change_time_zone(conn, zone) do
+    {:ok, view, _} = live(conn, "/settings")
+    submit(view, "#settings", settings: %{time_zone: zone})
+    :ok
   end
 
   @doc """

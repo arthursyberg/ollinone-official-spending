@@ -9,6 +9,8 @@ defmodule Spending.User do
   schema "users" do
     field :sub, :string
     field :username, :string
+    # An IANA name. Read it with `Spending.TimeZone.of/1`.
+    field :time_zone, :string
     field :inserted_at, :utc_datetime_usec
   end
 end

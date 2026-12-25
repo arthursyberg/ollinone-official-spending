@@ -165,8 +165,10 @@ defmodule Spending.ManualAccountsTest do
     end
 
     assert date.(conn) =~ "2026-06-16"
-    assert date.(put_connect_params(conn, %{"utc_offset" => -420})) =~ "2026-06-15"
-    assert date.(put_connect_params(conn, %{"utc_offset" => "nonsense"})) =~ "2026-06-16"
+    change_time_zone(conn, "America/Los_Angeles")
+    assert date.(conn) =~ "2026-06-15"
+    change_time_zone(conn, "Asia/Tokyo")
+    assert date.(conn) =~ "2026-06-16"
   end
 
   test "the Overview leads to them", %{conn: conn} do
