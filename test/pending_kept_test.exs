@@ -16,8 +16,8 @@ defmodule Spending.PendingKeptTest do
       day_before = buy(ctx, "Bakery")
       id = hold(ctx, "Grand Hotel", "-200")
       connect(ctx)
-      hours = fn -> TestClock.advance(ctx.app.clock, hour: 1) end
-      hours.()
+      # Until the next one by itself is done, so that none comes between those below.
+      sync_after(ctx, hour: 6)
       remove(ctx, id)
 
       for answer <- [
