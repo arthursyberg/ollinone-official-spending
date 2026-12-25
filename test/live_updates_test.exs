@@ -34,6 +34,7 @@ defmodule Spending.LiveUpdatesTest do
       {"/", "$55.56"},
       {"/transactions", "444.44"},
       {"/reports", "Sofa"},
+      {"/year-in-review", "Sofa"},
       {"/net-worth", "$55.56"},
       {ctx.paths["Checking"], "444.44"}
     ]

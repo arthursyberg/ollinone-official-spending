@@ -14,7 +14,8 @@ defmodule Spending.Totals do
     * `:period`
     * `:accounts`: ids, or `:seen` for all that the User can see. Without it, one that is
       shared with the User is left out unless they count it.
-    * `:currency`, `:way` (`:in` or `:out`) and `:moved` (a boolean)
+    * `:currency`, `:way` (`:in` or `:out`) and `:moved` (a boolean, or `{:beyond, ids}`
+      for all but what moved between two of those Accounts, which no address can ask for)
     * `:everyday`: `true` for those that are no Recurring Transactions, or the ids of
       those that are, from `Spending.Recurring.ids/1`, where they are known already
     * `:categories`: ids, each with what is in it, and nil for no Category. Of a
@@ -41,7 +42,7 @@ defmodule Spending.Totals do
           optional(:accounts) => [String.t()] | :seen,
           optional(:currency) => String.t(),
           optional(:way) => :in | :out,
-          optional(:moved) => boolean,
+          optional(:moved) => boolean | {:beyond, [String.t()]},
           optional(:everyday) => true | [String.t()],
           optional(:categories) => [String.t() | nil],
           optional(:merchants) => [String.t()],
@@ -255,6 +256,15 @@ defmodule Spending.Totals do
 
       {:moved, false} ->
         where(query, [moved: m], is_nil(m.id))
+
+      {:moved, {:beyond, ids}} ->
+        within =
+          from x in Access.transfers(user),
+            join: o in assoc(x, :other),
+            where: o.account_id in ^ids,
+            select: x.transaction_id
+
+        where(query, [transaction: t], t.id not in subquery(within))
 
       {:everyday, true} ->
         narrow(query, user, {:everyday, user |> Recurring.list() |> Recurring.ids()})

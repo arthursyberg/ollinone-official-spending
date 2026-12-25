@@ -103,6 +103,21 @@ defmodule Spending.Report do
   @doc "How much more was left in the period than in the one before."
   def change(%Row{now: now, before: before}), do: Decimal.sub(now.net, before.net)
 
+  @doc "The report without what it is compared with, for one that had nothing then."
+  @spec alone(t) :: t
+  def alone(%__MODULE__{} = report) do
+    rows = &Enum.map(&1, fn row -> %{row | before: nil} end)
+
+    %{
+      report
+      | before: nil,
+        total: %{report.total | before: nil},
+        rest: %{report.rest | before: nil},
+        categories: rows.(report.categories),
+        merchants: rows.(report.merchants)
+    }
+  end
+
   # Of the Categories selected, those that count for this one
   defp within(nil, id, _), do: [id]
 

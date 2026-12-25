@@ -80,6 +80,10 @@ _Avoid_: Rule, view, report
 What came in and went out in a period, by month, **Category** and merchant, for the **Transactions** a **User** chooses. It can be compared with another period, saved under a name for only them to open, and exported.
 _Avoid_: Statement, analysis, dashboard
 
+**Age of Money**:
+How many days money stays with a **User** before they spend it, taking the oldest first, as the average of 30 days of **Debits**. Money moved between the **Accounts** it is about isn't spent.
+_Avoid_: Buffer, runway, days of buffering
+
 **Budget**:
 A **User**'s plan for what may go to each **Category** in a month, over the **Accounts** they choose. It is either a set of limits or, if they prefer, a plan that assigns all their money to **Categories** first.
 _Avoid_: Envelope, allowance, target
