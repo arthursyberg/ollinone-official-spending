@@ -263,8 +263,8 @@ defmodule SpendingWeb.Traces do
     :trace.recv(session, [{[:_, :_, :"$1"], [{:is_atom, :"$1"}], []}], [])
 
     for {path, _} <- everything(conn), live?(path), {:ok, view, _} <- [try_live(conn, path)] do
-      # A page that loads again ends the view.
-      Process.unlink(view.pid)
+      # A page that loads again ends the view, and what stands in for its browser.
+      Process.unlink(view.proxy |> elem(2))
       was = plain(render(view))
       :trace.process(session, view.pid, true, [:receive])
       {path, view, was, session}
