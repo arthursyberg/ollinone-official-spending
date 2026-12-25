@@ -1,0 +1,132 @@
+defmodule Spending.ImageTest do
+  @moduledoc """
+  The built image under the Hub's sandbox (OllinOne `internal/lifecycle/docker.go`).
+  Build it first; `SPENDING_IMAGE` names another image than `ollinone-spending:test`.
+  """
+  use ExUnit.Case, async: true
+
+  @moduletag :image
+  @moduletag timeout: 120_000
+
+  @image System.get_env("SPENDING_IMAGE", "ollinone-spending:test")
+  @receipts "/var/lib/spending/receipts"
+
+  setup_all do
+    id = "spending-image-test-" <> Base.encode16(:crypto.strong_rand_bytes(4), case: :lower)
+    ctx = %{app: id, postgres: id <> "-pg", network: id, receipts: id <> "-receipts"}
+
+    on_exit(fn ->
+      System.cmd("docker", ["rm", "-f", "-v", ctx.app, ctx.postgres], stderr_to_stdout: true)
+      System.cmd("docker", ["volume", "rm", ctx.receipts], stderr_to_stdout: true)
+      System.cmd("docker", ["network", "rm", ctx.network], stderr_to_stdout: true)
+    end)
+
+    docker(~w(network create #{ctx.network}))
+    start_app(ctx)
+    ctx
+  end
+
+  # As the Hub starts it. The Hub and, at first, the database can't be reached.
+  defp start_app(ctx) do
+    env = [
+      OLLINONE_APP_URL: "https://spending.hub.test",
+      OLLINONE_POSTGRES_MAIN_URL:
+        "postgres://spending:spending@postgres:5432/spending?sslmode=disable",
+      OLLINONE_OIDC_CLIENT_ID: "fyi.ollinone.spending",
+      OLLINONE_OIDC_CLIENT_SECRET: "test-client-secret",
+      OLLINONE_OIDC_ISSUER: "https://hub.hub.test/oidc",
+      OLLINONE_OIDC_DISCOVERY_URL:
+        "http://hub.home.arpa:8082/oidc/.well-known/openid-configuration",
+      OLLINONE_NOTICE_KEY: Base.encode64(:binary.copy(<<0>>, 32)),
+      OLLINONE_SECRET_MAIN: String.duplicate("5", 64),
+      DEFAULT_TIMEZONE: "UTC"
+    ]
+
+    # Erlang needs this under emulation, on an ARM machine. The Core has none.
+    env =
+      if docker(~w(info --format {{.Architecture}})) == "x86_64",
+        do: env,
+        else: [{:ERL_AFLAGS, "+JMsingle true"} | env]
+
+    docker(
+      ~w(run -d --name #{ctx.app} --network #{ctx.network} --platform linux/amd64 --read-only
+         --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --tmpfs /run:rw,noexec,nosuid,nodev,size=16m
+         --cap-drop ALL --security-opt no-new-privileges --pids-limit 1024
+         -v #{ctx.receipts}:#{@receipts} -p 127.0.0.1::8080) ++
+        Enum.flat_map(env, fn {name, value} -> ["-e", "#{name}=#{value}"] end) ++ [@image]
+    )
+  end
+
+  test "is built for linux/amd64 and runs as another user than root", ctx do
+    assert docker(~w(image inspect --format {{.Os}}/{{.Architecture}} #{@image})) == "linux/amd64"
+    assert docker(~w(exec #{ctx.app} id -u)) == "65534"
+  end
+
+  test "can write to its receipts storage, and nowhere else", ctx do
+    docker(~w(exec #{ctx.app} sh -c) ++ ["echo receipt > #{@receipts}/a"])
+
+    assert docker(~w(exec #{ctx.app} cat #{@receipts}/a)) == "receipt"
+    assert {_, 1} = System.cmd("docker", ~w(exec #{ctx.app} touch /app/a), stderr_to_stdout: true)
+  end
+
+  test "is healthy before the database is there, then migrates it, and stops in time", ctx do
+    until(fn -> status(ctx, "/healthz") == 200 end)
+    refute docker(~w(logs #{ctx.app})) =~ "database migrated"
+
+    docker(~w(run -d --name #{ctx.postgres} --network #{ctx.network} --network-alias postgres
+         -e POSTGRES_USER=spending -e POSTGRES_PASSWORD=spending postgres:17-alpine))
+
+    until(fn -> docker(~w(logs #{ctx.app})) =~ "database migrated" end)
+
+    page = get(ctx, "/")
+    assert page.status == 200
+    [script] = Regex.run(~r"/assets/js/app-[^\"]+", page.body)
+    assert status(ctx, script) == 200
+
+    # A request never finished, which a naive stop would wait for.
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port(ctx), [:binary, active: false])
+    :ok = :gen_tcp.send(socket, "GET /healthz HTTP/1.1\r\nhost: x\r\n")
+
+    {microseconds, _} = :timer.tc(fn -> docker(~w(stop --time 10 #{ctx.app})) end)
+    assert microseconds < 10_000_000
+
+    assert docker(~w(inspect --format) ++ ["{{.State.ExitCode}} {{.RestartCount}}", ctx.app]) ==
+             "0 0"
+
+    refute docker(~w(logs #{ctx.app})) =~ "spending:spending"
+  end
+
+  defp port(ctx) do
+    [_, port] = Regex.run(~r/:(\d+)/, docker(~w(port #{ctx.app} 8080)))
+    String.to_integer(port)
+  end
+
+  defp get(ctx, path), do: Req.get!("http://127.0.0.1:#{port(ctx)}#{path}", retry: false)
+
+  defp status(ctx, path) do
+    get(ctx, path).status
+  rescue
+    Req.TransportError -> nil
+  end
+
+  defp docker(args) do
+    case System.cmd("docker", args, stderr_to_stdout: true) do
+      {output, 0} -> String.trim(output)
+      {output, code} -> raise "docker #{Enum.join(args, " ")} exited with #{code}: #{output}"
+    end
+  end
+
+  defp until(fun, tries \\ 300) do
+    cond do
+      fun.() ->
+        :ok
+
+      tries == 0 ->
+        flunk("waited too long")
+
+      true ->
+        Process.sleep(200)
+        until(fun, tries - 1)
+    end
+  end
+end

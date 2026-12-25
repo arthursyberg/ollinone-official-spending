@@ -1,0 +1,7 @@
+## Give up on stopping before the Hub kills the container (10 s).
+-shutdown_time 8000
+
+## Don't spin while waiting for work: the Core is shared.
++sbwt none
++sbwtdcpu none
++sbwtdio none

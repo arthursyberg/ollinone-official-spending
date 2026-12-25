@@ -1,0 +1,47 @@
+# Spending's App Package. {{IMAGE}} is filled in with the published image,
+# pinned by digest, at release (scripts/check-package.sh, OllinOne
+# docs/app-package.md). Never change `id`; never lower `dataVersion`.
+id: fyi.ollinone.spending
+name: Spending
+version: 0.1.0
+license: MIT
+author: OllinOne
+description: See where your money goes, with your bank accounts kept up to date through SimpleFIN.
+icon: icon.svg
+category: Finance
+dataVersion: 1
+
+images:
+  - name: web
+    image: "{{IMAGE}}"
+    web: true
+    mounts:
+      - storage: receipts
+        path: /var/lib/spending/receipts
+
+web:
+  address: spending
+  port: 8080
+  healthCheck: /healthz
+
+needs:
+  databases:
+    - name: main
+      engine: postgres
+  storage:
+    - name: receipts
+  secrets:
+    - name: main
+
+settings:
+  - key: DEFAULT_TIMEZONE
+    label: Time zone for new Users
+    type: string
+    default: UTC
+
+oidc:
+  redirectPaths:
+    - /auth/callback
+
+notices:
+  endpoint: /ollinone/notices

@@ -1,0 +1,33 @@
+defmodule Spending.Config do
+  @moduledoc """
+  What the Hub tells Spending at start. Read from the environment in
+  `config/runtime.exs`; reach it through `Spending.Instance.current().config`.
+  """
+
+  @enforce_keys [
+    # `https://spending.<domain>`, no trailing slash
+    :app_url,
+    :database_url,
+    # Also the App's id in Notices
+    :client_id,
+    :client_secret,
+    # The public issuer, `https://hub.<domain>/oidc`
+    :issuer,
+    # Sits at another origin than the issuer
+    :discovery_url,
+    # Base64 of the Hub's raw 32-byte Ed25519 key
+    :notice_key,
+    # 64 hexadecimal digits, App Data: derive keys from it, never use it as one
+    :secret
+  ]
+  @derive {Inspect, except: [:database_url, :client_secret, :secret]}
+  defstruct @enforce_keys ++
+              [
+                # How long a page waits for the migrations before answering 503
+                starting_wait_ms: 10_000,
+                # nil means priv/repo/migrations
+                migrations_path: nil
+              ]
+
+  @type t :: %__MODULE__{}
+end
