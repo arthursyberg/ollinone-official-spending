@@ -325,7 +325,11 @@ defmodule SpendingWeb.Traces do
   end
 
   defp now(view) do
-    if Process.alive?(view.pid), do: plain(render(view)), else: :gone
+    # A page just being sent away gives where to instead.
+    case Process.alive?(view.pid) && render(view) do
+      "" <> html -> plain(html)
+      _ -> :gone
+    end
   catch
     :exit, _ -> :gone
   end

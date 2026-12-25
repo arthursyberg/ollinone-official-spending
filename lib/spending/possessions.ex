@@ -13,16 +13,17 @@ defmodule Spending.Possessions do
   end
 
   def get!(user, id) do
-    [possession] = with_values([Access.possession!(user, id)])
-    possession
+    case with_values([Access.possession!(user, id)]) do
+      [possession] -> possession
+      [] -> raise Access.NotFound
+    end
   end
 
+  # One deleted since it was read has no values any more, and is left out.
   defp with_values(possessions) do
-    for possession <-
-          Repo.preload(possessions, values: from(v in PossessionValue, order_by: [desc: v.date])) do
-      [%{amount: amount, date: date} | _] = possession.values
-      %{possession | amount: amount, date: date}
-    end
+    for %{values: [%{amount: amount, date: date} | _]} = possession <-
+          Repo.preload(possessions, values: from(v in PossessionValue, order_by: [desc: v.date])),
+        do: %{possession | amount: amount, date: date}
   end
 
   def change_new(user, params \\ %{}) do
