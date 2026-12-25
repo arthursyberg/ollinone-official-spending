@@ -11,7 +11,7 @@ defmodule SpendingWeb.Components do
     router: SpendingWeb.Router,
     statics: SpendingWeb.static_paths()
 
-  alias Spending.{Category, Money}
+  alias Spending.{Account, Category, Money, Transaction}
 
   @doc "A flat block with a thick outline and a hard shadow."
   attr :title, :string, required: true
@@ -57,14 +57,14 @@ defmodule SpendingWeb.Components do
 
   @doc """
   A labelled field of a form, with what is wrong with it. `type` is that of an
-  `<input>`, `"select"` or `"radio"`; the last two take `options`, as
-  `{text, value}`.
+  `<input>`, `"textarea"`, `"select"` or `"radio"`; the last two take `options`,
+  as `{text, value}`.
   """
   attr :field, Phoenix.HTML.FormField, required: true
   attr :label, :string, required: true
   attr :type, :string, default: "text"
   attr :options, :list, default: []
-  attr :rest, :global, include: ~w(autocomplete inputmode maxlength min max required)
+  attr :rest, :global, include: ~w(autocomplete inputmode list maxlength min max required)
 
   def input(%{type: "radio"} = assigns) do
     ~H"""
@@ -105,8 +105,16 @@ defmodule SpendingWeb.Components do
       >
         {Phoenix.HTML.Form.options_for_select(@options, @field.value)}
       </select>
+      <textarea
+        :if={@type == "textarea"}
+        id={@field.id}
+        name={@field.name}
+        aria-invalid={@wrong}
+        aria-describedby={@described}
+        {@rest}
+      >{Phoenix.HTML.Form.normalize_value("textarea", @field.value)}</textarea>
       <input
-        :if={@type != "select"}
+        :if={@type not in ["select", "textarea"]}
         type={@type}
         id={@field.id}
         name={@field.name}
@@ -148,42 +156,119 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  @doc "Accounts as cards, one color each, leading to their pages."
+  @doc """
+  An Account's balance. On a card or a loan it is in words whether it is owed, so
+  that no sign needs reading. `class` and other attributes go on the whole.
+  """
+  attr :account, Account, required: true
+  attr :class, :string, default: nil
+  attr :rest, :global
+
+  def balance(%{account: account} = assigns) do
+    owing = Account.owing?(account) and not Decimal.equal?(account.balance, 0)
+    value = if owing, do: Decimal.abs(account.balance), else: account.balance
+    assigns = assign(assigns, value: value, owing: owing)
+
+    ~H"""
+    <span class={["money", @class]} {@rest}>
+      <.amount value={@value} currency={@account.currency} />
+      <span :if={@owing}>
+        {if Decimal.negative?(@account.balance), do: gettext("owed"), else: gettext("in credit")}
+      </span>
+    </span>
+    """
+  end
+
+  @doc "What a kind of Account is called."
+  def account_kind(:checking), do: gettext("Checking")
+  def account_kind(:savings), do: gettext("Savings")
+  def account_kind(:card), do: gettext("Credit card")
+  def account_kind(:loan), do: gettext("Loan")
+  def account_kind(:investment), do: gettext("Investment")
+  def account_kind(:other), do: gettext("Cash or something else")
+
+  @doc "The kinds of Account, as options for `input/1`."
+  def account_kinds, do: for(kind <- Account.kinds(), do: {account_kind(kind), kind})
+
+  @doc "The mark on what the App acted on without being sure."
+  def to_review(assigns) do
+    ~H"""
+    <span class="to-review">{gettext("To Review")}</span>
+    """
+  end
+
+  @doc "Accounts as cards, one color each, leading to their pages. Grouped, if the User has groups."
   attr :accounts, :list, required: true
 
   def account_cards(assigns) do
+    # An Account keeps its color whatever its group.
+    {grouped, alone} =
+      assigns.accounts
+      |> Enum.with_index()
+      |> Enum.split_with(fn {account, _} -> account.group end)
+
+    groups = grouped |> Enum.group_by(fn {account, _} -> account.group end) |> Enum.sort()
+    rest = if groups == [], do: nil, else: gettext("In no group")
+    groups = if alone == [], do: groups, else: groups ++ [{rest, alone}]
+    assigns = assign(assigns, :groups, groups)
+
     ~H"""
-    <ul class="cards" id="accounts">
-      <li :for={{account, n} <- Enum.with_index(@accounts)}>
-        <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
-          <span class="name">{account.name} <.icon name="wallet" /></span>
-          <.amount value={account.balance} currency={account.currency} />
-        </.link>
-      </li>
-    </ul>
+    <div id="accounts" class="groups">
+      <section :for={{name, accounts} <- @groups}>
+        <h3 :if={name}>{name}</h3>
+        <ul class="cards">
+          <li :for={{account, n} <- accounts}>
+            <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
+              <span class="name">{Account.name(account)} <.icon name="wallet" /></span>
+              <.balance account={account} />
+              <span :if={Account.kind(account) != :other} class="kind">
+                {account_kind(Account.kind(account))}
+                <.to_review :if={Account.to_review(account) != []} />
+              </span>
+            </.link>
+          </li>
+        </ul>
+      </section>
+    </div>
     """
   end
 
   @doc """
   Transactions as rows, each leading to its own page, as
-  `Spending.Access.transactions/1` loads them. `more` offers the next ones, with the event `"more"`.
+  `Spending.Access.transactions/2` loads them. `more` offers the next ones, with
+  the event `"more"`. With the ids that are `selected`, in a form, each has a checkbox.
   """
   attr :transactions, :list, required: true
   attr :more, :boolean, default: false
   attr :show_account, :boolean, default: true
+  attr :selected, MapSet, default: nil
+  attr :target, :any, default: nil, doc: "the component that gets the event"
 
   def transaction_list(assigns) do
     ~H"""
     <ul class="rows" id="transactions">
       <li :for={transaction <- @transactions}>
+        <label :if={@selected} class="select">
+          <input
+            type="checkbox"
+            id={"select-#{transaction.id}"}
+            name="ids[]"
+            value={transaction.id}
+            checked={transaction.id in @selected}
+            aria-label={gettext("Select %{name}", name: Transaction.name(transaction))}
+          />
+        </label>
         <.link navigate={~p"/transactions/#{transaction}"}>
           <span>
-            <b>{transaction.description}</b>
+            <b>{Transaction.name(transaction)}</b>
             <small>
               {if @show_account,
-                do: "#{day(transaction.date)}, #{transaction.account.name}",
+                do: "#{day(transaction.date)}, #{Account.name(transaction.account)}",
                 else: day(transaction.date)}
             </small>
+          </span>
+          <span :if={transaction.edit && transaction.edit.tags not in [nil, []]} class="tags">
+            <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
           </span>
           <.category
             :if={transaction.edit && transaction.edit.category}
@@ -193,7 +278,7 @@ defmodule SpendingWeb.Components do
         </.link>
       </li>
     </ul>
-    <.button :if={@more} phx-click="more">{gettext("Show more")}</.button>
+    <.button :if={@more} phx-click="more" phx-target={@target}>{gettext("Show more")}</.button>
     """
   end
 

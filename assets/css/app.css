@@ -248,13 +248,20 @@ main {
 }
 
 .field > input,
-.field > select {
+.field > select,
+.field > textarea {
   width: 100%;
   height: 44px;
   padding: 0 12px;
   border: 2.5px solid var(--ink);
   border-radius: 0;
   background: var(--panel);
+}
+
+.field > textarea {
+  height: auto;
+  padding: 9px 12px;
+  resize: vertical;
 }
 
 .choices {
@@ -360,7 +367,52 @@ main {
 }
 
 .balance {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.balance .amount {
   font: 400 40px/1.2 var(--heading);
+}
+
+.balance + * {
+  margin-top: 12px;
+}
+
+.to-review {
+  padding: 1px 6px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.review {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.review ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review + .actions {
+  margin-top: 12px;
+}
+
+.groups {
+  display: grid;
+  gap: 16px;
+}
+
+.groups h3 {
+  margin-bottom: 8px;
 }
 
 .cards {
@@ -401,13 +453,57 @@ main {
   font-size: 20px;
 }
 
+.cards .money {
+  font-weight: 600;
+}
+
+.cards .kind {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
 .rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.rows li {
+  display: flex;
+  gap: 10px;
+}
+
+.rows .select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  cursor: pointer;
+}
+
+.rows .select input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 0;
+  appearance: none;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.rows .select input:checked {
+  background: var(--acc);
+  box-shadow: inset 0 0 0 3px var(--panel);
+}
+
 .rows a {
+  flex: 1;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -449,7 +545,58 @@ main {
 }
 
 .rows .category {
-  margin-left: auto;
+  flex: none;
+}
+
+/* Tags */
+
+.rows a > span:first-child {
+  margin-right: auto;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  background: var(--track);
+  font-size: 13px;
+}
+
+/* Changing many at once */
+
+.transactions > .actions {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.transactions > .actions p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.bulk {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 14px 16px 16px;
+  border: 2.5px solid var(--ink);
+}
+
+.bulk legend {
+  padding: 0 8px;
+  font-weight: 700;
 }
 
 .categories {

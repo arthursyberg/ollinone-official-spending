@@ -60,7 +60,7 @@ defmodule Spending.BrowserConnectionsTest do
     |> screen("connected", mode)
     |> click_link("See your Accounts")
     |> click_link("Corner Market")
-    |> assert_has("p", text: "This is what your bank says")
+    |> assert_has("h2", text: "What your bank says")
     |> screen("bank-transaction", mode)
     |> click_link("Back")
     |> assert_has("#balance", text: "$969.75")

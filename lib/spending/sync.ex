@@ -30,7 +30,19 @@ defmodule Spending.Sync do
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Query
   require Logger
-  alias Spending.{Account, Clock, Connection, Connections, Repo, SimpleFIN, TimeZone, Transaction}
+
+  alias Spending.{
+    Account,
+    AccountGuess,
+    Clock,
+    Connection,
+    Connections,
+    Merchant,
+    Repo,
+    SimpleFIN,
+    TimeZone,
+    Transaction
+  }
 
   @every_s 6 * 3600
   @day_s 86_400
@@ -250,7 +262,7 @@ defmodule Spending.Sync do
       message =
         gettext(
           "The last answer about %{account} left out Transactions that were there before. Spending asks for them again.",
-          account: account.name
+          account: Account.name(account)
         )
 
       add_error(connection, "own.partial", account.source_id, message)
@@ -350,7 +362,9 @@ defmodule Spending.Sync do
       for account <- accounts,
           not is_map_key(saved, account.source_id),
           not Enum.any?(new, &Connection.error_about?(&1, account)) do
-        message = gettext("The last answer had nothing about %{account}.", account: account.name)
+        message =
+          gettext("The last answer had nothing about %{account}.", account: Account.name(account))
+
         own_error("own.missing", account.source_id, message)
       end
 
@@ -404,6 +418,7 @@ defmodule Spending.Sync do
 
     Repo.transaction(fn ->
       zone = TimeZone.lock(connection.user_id)
+      before = AccountGuess.before(connection, source)
 
       account =
         Repo.insert!(
@@ -423,6 +438,7 @@ defmodule Spending.Sync do
             from(a in Account,
               update: [
                 set: [
+                  name: fragment("EXCLUDED.name"),
                   institution: fragment("COALESCE(EXCLUDED.institution, ?)", a.institution),
                   source_connection_id:
                     fragment("COALESCE(EXCLUDED.source_connection_id, ?)", a.source_connection_id),
@@ -441,6 +457,8 @@ defmodule Spending.Sync do
           conflict_target: [:account_id, :source_id]
         )
       end
+
+      AccountGuess.learn(account.id, before, source)
     end)
   rescue
     # Its own transaction is undone. Without the error's text, which may hold money data.
@@ -461,6 +479,7 @@ defmodule Spending.Sync do
             ),
           amount: fragment("EXCLUDED.amount"),
           description: fragment("EXCLUDED.description"),
+          merchant: fragment("EXCLUDED.merchant"),
           pending: fragment("EXCLUDED.pending"),
           posted_at: fragment("EXCLUDED.posted_at"),
           transacted_at: fragment("EXCLUDED.transacted_at")
@@ -482,6 +501,7 @@ defmodule Spending.Sync do
       date: TimeZone.day(times, zone),
       amount: transaction.amount,
       description: transaction.description,
+      merchant: Merchant.name(transaction.payee || transaction.description),
       pending: transaction.pending
     })
   end

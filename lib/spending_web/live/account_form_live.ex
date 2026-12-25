@@ -31,6 +31,12 @@ defmodule SpendingWeb.AccountFormLive do
         <.form for={@form} phx-change="change" phx-submit="save">
           <.input field={@form[:name]} label={gettext("Name")} maxlength="100" autocomplete="off" />
           <.input
+            field={@form[:chosen_kind]}
+            type="select"
+            label={gettext("Kind")}
+            options={account_kinds()}
+          />
+          <.input
             field={@form[:currency]}
             type="select"
             label={gettext("Currency")}

@@ -33,12 +33,15 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/endpoint.ex`: `/healthz` and `/ollinone/notices` are plugs here (`plugs/`), before sessions and body parsing. Everything else is in `router.ex`.
 - `lib/spending/hub.ex`: all talk with the Hub (sign-in, renewal). `sessions.ex`: who a browser belongs to.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
-- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3`, `transaction!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403).
+- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/2`, and fetch with `account!/3`, `transaction!/3`, `transactions!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403).
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
+- `lib/spending/account.ex`: what the bank says, what is guessed and what the User chose are separate fields. Show `Account.name/1`, `kind/1` and the `balance` component, never `account.name`. `balance` is below zero when money is owed, whichever sign the bank uses. `account_guess.ex` guesses the kind and that sign during a sync; `Account.to_review/1` says what is unsure.
 - `lib/spending/simplefin.ex`: all talk with SimpleFIN, whose texts it cleans. `connections.ex`: a User's SimpleFIN Connections. `sync.ex`: brings in what they hold, and `sync/schedule.ex` starts it when due. An error with `Connection.error_about?/2` means an answer wasn't complete for that Account. `encryption.ex`: for access keys.
 - `lib/spending/time_zone.ex`: each User's time zone, changed on `/settings`, and the days worked out in it.
 - `lib/spending/jobs.ex`: runs Oban. Add a job with `Jobs.insert/1`, after what it is about is committed.
-- `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component. `transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`; what the source said is never overwritten by it.
+- `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component.
+- `lib/spending/transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`, apart from what the source said. Show its name with `Transaction.name/1`, never `.description`. `merchant.ex`: readable names from banks' texts.
+- `lib/spending/edits.ex`: changing one or many Transactions, and undo. Every change a User makes to one goes through `Edits.record/3`; add a new kind of change to its `state/1` and `restore/1`.
 - `lib/spending_web/components/sync_status.ex`: how current a SimpleFIN Account is and what is wrong. Also `moment/2`, a time on the User's clock.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
@@ -60,7 +63,7 @@ Read `docs/look.md` first. A page is:
 ```
 
 - `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
-- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `category`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `balance` (an Account's, with "owed" in words), `to_review`, `category`, `account_cards`, `transaction_list`. For a list to select from, with changing many and undo, use `SpendingWeb.TransactionsComponent`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
 - Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests

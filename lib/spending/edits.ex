@@ -1,0 +1,300 @@
+defmodule Spending.Edits do
+  @moduledoc """
+  What a User changes about their Transactions, one or many at once, and undoing
+  the last of it.
+
+  Everything that changes a Transaction for a User goes through `record/3`, which
+  keeps how each one was in `Spending.LastChange`. A new kind of change needs
+  only its place in `state/1` and `restore/1`, and one that points at a Category
+  also in `move_category/2`.
+  """
+  use Gettext, backend: SpendingWeb.Gettext
+  import Ecto.Changeset, except: [change: 1, change: 2]
+  import Ecto.Query
+
+  alias Spending.{
+    Access,
+    Account,
+    Category,
+    LastChange,
+    Repo,
+    Transaction,
+    TransactionEdit,
+    User
+  }
+
+  @edited [:category_id, :merchant, :note, :tags]
+  # What a User types for one in a Manual Account
+  @typed [:date, :amount, :description]
+  # PostgreSQL takes 65,535 values at a time.
+  @chunk 5000
+
+  # One
+
+  @doc "A changeset for what a User can change about one from a bank."
+  def change(transaction, params \\ %{}) do
+    (transaction.edit || %TransactionEdit{transaction_id: transaction.id})
+    |> TransactionEdit.bank_changeset(Transaction.name(transaction), params)
+  end
+
+  @doc "How many of the User's Transactions are called that."
+  def count_named(user, name), do: user |> named(name) |> Repo.aggregate(:count)
+
+  defp named(user, name) do
+    user
+    |> Access.transactions(:change)
+    |> exclude(:preload)
+    |> where(
+      [transaction: t, edit: e],
+      coalesce(e.merchant, coalesce(t.merchant, t.description)) == ^name
+    )
+  end
+
+  @doc "Saves `change/2`. Its name goes to all that have the same one now, if `all` says so."
+  def save(user, id, params) do
+    transaction = Access.transaction!(user, id, :change)
+
+    others =
+      if transaction |> change(params) |> get_field(:all),
+        do: user |> named(Transaction.name(transaction)) |> select([t], t.id) |> Repo.all(),
+        else: []
+
+    record(user, [transaction.id | others], fn transactions ->
+      changeset = transactions |> Enum.find(&(&1.id == transaction.id)) |> change(params)
+
+      with {:ok, _} <- Repo.insert_or_update(changeset) do
+        with {:ok, name} <- fetch_change(changeset, :name), do: rename(transactions, name)
+        {:ok, transaction.id}
+      end
+    end)
+  end
+
+  # Many
+
+  @many %{category_id: :string, name: :string, add_tags: :string, remove_tags: :string}
+
+  @doc """
+  A changeset for what a User can change about many at once. What is left empty
+  stays as it is; the `category_id` `"none"` takes the Category away.
+  """
+  def change_many(params \\ %{}) do
+    {%{}, @many}
+    |> cast(params, Map.keys(@many))
+    |> TransactionEdit.validate_name(:name)
+    |> TransactionEdit.validate_tags(:add_tags)
+    |> TransactionEdit.validate_tags(:remove_tags)
+  end
+
+  @doc "Changes them all, or none, and returns how many."
+  def save_many(user, ids, params) do
+    changeset = change_many(params)
+
+    changeset =
+      if changeset.changes == %{} and changeset.valid?,
+        do: add_error(changeset, :category_id, gettext("Choose what to change")),
+        else: changeset
+
+    with {:ok, changes} <- apply_action(changeset, :update) do
+      record(user, ids, fn transactions ->
+        with :ok <- put_category(transactions, changes[:category_id]) do
+          if name = changes[:name], do: rename(transactions, name)
+          put_tags(transactions, changes)
+          {:ok, length(transactions)}
+        else
+          :error ->
+            changeset
+            |> add_error(:category_id, gettext("Choose one from the list"))
+            |> apply_action(:update)
+        end
+      end)
+    end
+  end
+
+  defp put_category(_transactions, nil), do: :ok
+
+  defp put_category(transactions, "none"),
+    do: put(transactions, :category_id, fn _ -> nil end)
+
+  defp put_category(transactions, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         [_] <- keep_categories([id]),
+         do: put(transactions, :category_id, fn _ -> id end),
+         else: (_ -> :error)
+  end
+
+  defp put_tags(transactions, changes) do
+    add = TransactionEdit.read_tags(changes[:add_tags])
+    remove = TransactionEdit.read_tags(changes[:remove_tags])
+
+    if add != [] or remove != [] do
+      put(transactions, :tags, fn transaction ->
+        tags = (transaction.edit && transaction.edit.tags) || []
+        TransactionEdit.add_tags(add, TransactionEdit.remove_tags(tags, remove))
+      end)
+    end
+  end
+
+  # An empty name brings the bank's back.
+  defp rename(transactions, name) do
+    {by_hand, from_bank} = Enum.split_with(transactions, &Account.manual?(&1.account))
+
+    if name do
+      ids = Enum.map(by_hand, & &1.id)
+      Repo.update_all(from(t in Transaction, where: t.id in ^ids), set: [description: name])
+    end
+
+    put(from_bank, :merchant, &if(name != Transaction.default_name(&1), do: name))
+  end
+
+  # Sets one field of each one's edit, and leaves the others.
+  defp put(transactions, field, fun) do
+    transactions
+    |> Enum.map(&%{:transaction_id => &1.id, field => fun.(&1)})
+    |> write_edits([field])
+  end
+
+  defp write_edits(rows, fields) do
+    for rows <- Enum.chunk_every(rows, @chunk) do
+      Repo.insert_all(TransactionEdit, rows,
+        on_conflict: {:replace, fields},
+        conflict_target: :transaction_id
+      )
+    end
+
+    :ok
+  end
+
+  # The last change
+
+  @doc """
+  Runs `change` on the User's Transactions with those ids, in one database
+  transaction, and keeps how they were for `undo/1`. It returns `{:ok, result}`,
+  or `{:error, reason}` to change nothing. One that leaves all as it was isn't
+  the last change.
+  """
+  def record(user, ids, change) do
+    Repo.transact(fn ->
+      one_at_a_time(user)
+      transactions = Access.transactions!(user, ids, :change)
+
+      with {:ok, result} <- change.(transactions) do
+        now = Map.new(Access.transactions!(user, ids, :change), &{&1.id, state(&1)})
+
+        changed =
+          for transaction <- transactions,
+              before = state(transaction),
+              before != now[transaction.id],
+              do: %{user_id: user.id, transaction_id: transaction.id, before: before}
+
+        if changed != [] do
+          forget(user)
+          for rows <- Enum.chunk_every(changed, @chunk), do: Repo.insert_all(LastChange, rows)
+        end
+
+        {:ok, result}
+      end
+    end)
+  end
+
+  # All that a User can change about one. What a bank says isn't in it.
+  defp state(transaction) do
+    %{
+      edit: Map.take(transaction.edit || %TransactionEdit{}, @edited),
+      typed: if(Account.manual?(transaction.account), do: Map.take(transaction, @typed))
+    }
+  end
+
+  @doc "What `undo/1` would take back: how many Transactions, and the name of one. Nil if nothing."
+  def last(user) do
+    query = last_changed(user)
+
+    with count when count > 0 <- query |> exclude(:preload) |> Repo.aggregate(:count) do
+      %{count: count, name: query |> limit(1) |> Repo.one() |> Transaction.name()}
+    else
+      0 -> nil
+    end
+  end
+
+  defp last_changed(user) do
+    user
+    |> Access.transactions(:change)
+    |> join(:inner, [transaction: t], l in LastChange,
+      on: l.transaction_id == t.id and l.user_id == ^user.id
+    )
+  end
+
+  @doc "Takes back the User's last change, if there is one, and returns how many it was of."
+  def undo(user) do
+    {:ok, count} =
+      Repo.transact(fn ->
+        one_at_a_time(user)
+        # Their Categories are kept from being deleted first. One that was being
+        # deleted has then given its place to another, so they are read again.
+        user |> before() |> categories() |> keep_categories()
+        before = before(user)
+        restore(before)
+        forget(user)
+        {:ok, map_size(before)}
+      end)
+
+    count
+  end
+
+  defp before(user) do
+    may_change = user |> last_changed() |> exclude(:preload) |> select([t], t.id)
+
+    from(l in LastChange,
+      where: l.user_id == ^user.id and l.transaction_id in subquery(may_change),
+      select: {l.transaction_id, l.before}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
+
+  defp categories(before),
+    do: for({_, %{"edit" => %{"category_id" => id}}} when id != nil <- before, uniq: true, do: id)
+
+  defp restore(before) do
+    there = before |> categories() |> keep_categories()
+
+    before
+    |> Enum.map(fn {id, %{"edit" => edit}} ->
+      edit = %TransactionEdit{} |> cast(edit, @edited) |> apply_changes() |> Map.take(@edited)
+      category_id = if edit.category_id in there, do: edit.category_id
+      Map.merge(edit, %{transaction_id: id, category_id: category_id})
+    end)
+    |> write_edits(@edited)
+
+    for {id, %{"typed" => %{} = typed}} <- before do
+      typed = %Transaction{} |> cast(typed, @typed) |> apply_changes() |> Map.take(@typed)
+      Repo.update_all(from(t in Transaction, where: t.id == ^id), set: Map.to_list(typed))
+    end
+  end
+
+  defp forget(user), do: Repo.delete_all(from l in LastChange, where: l.user_id == ^user.id)
+
+  # Two changes by one User, in two windows, come one after the other.
+  defp one_at_a_time(user),
+    do:
+      Repo.one!(from u in User, where: u.id == ^user.id, select: u.id, lock: "FOR NO KEY UPDATE")
+
+  # Which of these there are. They can't be deleted before this is done.
+  defp keep_categories(ids),
+    do: Repo.all(from c in Category, where: c.id in ^ids, select: c.id, lock: "FOR KEY SHARE")
+
+  @doc "For `Spending.Categories.delete/3`: what everyone can undo to one Category becomes another."
+  def move_category(from, to) do
+    Repo.update_all(
+      from(l in LastChange,
+        where: fragment("? #>> '{edit,category_id}'", l.before) == ^from,
+        update: [
+          set: [
+            before:
+              fragment("jsonb_set(?, '{edit,category_id}', to_jsonb(?::text))", l.before, ^to)
+          ]
+        ]
+      ),
+      []
+    )
+  end
+end

@@ -56,7 +56,7 @@ defmodule SpendingWeb.SyncStatus do
   defp said(%{"message" => message} = error, accounts) do
     account = Enum.find(accounts, &(&1.source_id == error["account_id"]))
 
-    if name = error["institution"] || (account && account.name),
+    if name = error["institution"] || (account && Account.name(account)),
       do: gettext("SimpleFIN says about %{bank}: %{message}", bank: name, message: message),
       else: gettext("SimpleFIN says: %{message}", message: message)
   end
@@ -87,7 +87,7 @@ defmodule SpendingWeb.SyncStatus do
       <li :for={gap <- @account.gaps}>
         {gettext(
           "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong.",
-          account: @account.name,
+          account: Account.name(@account),
           from: day(TimeZone.local(gap.from, @user)),
           to: day(TimeZone.local(gap.to, @user))
         )}

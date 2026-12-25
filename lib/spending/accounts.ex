@@ -1,7 +1,7 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
-  alias Spending.{Access, Account, Clock, Repo, Transaction}
+  alias Spending.{Access, Account, Clock, Edits, Repo, Transaction}
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
   def list(user) do
@@ -19,13 +19,45 @@ defmodule Spending.Accounts do
   end
 
   @doc "A changeset for a new Manual Account."
-  def change_new(params \\ %{}), do: Account.manual_changeset(%Account{}, params)
+  def change_new(params \\ %{}),
+    do: Account.manual_changeset(%Account{chosen_kind: :other}, params)
 
   @doc "Adds a Manual Account."
   def create(user, params) do
-    %Account{user_id: user.id, inserted_at: Clock.now()}
+    %Account{user_id: user.id, chosen_kind: :other, inserted_at: Clock.now()}
     |> Account.manual_changeset(params)
     |> Repo.insert()
+  end
+
+  @doc "A changeset for what the User chooses for an Account: its name, kind and group."
+  def change_choices(account, params \\ %{}), do: Account.choices_changeset(account, params)
+
+  @doc "Keeps what the User chose, which no sync undoes."
+  def save_choices(user, id, params),
+    do: user |> Access.account!(id, :change) |> Account.choices_changeset(params) |> Repo.update()
+
+  @doc """
+  The User says whether `account`'s balance, as they saw it, is owed. Only for a
+  SimpleFIN Account: in a Manual one, they typed the sign.
+  """
+  def save_owed!(user, account, owed) do
+    if Account.manual?(account), do: raise(Access.Forbidden)
+
+    user
+    |> Access.account!(account.id, :change)
+    |> Ecto.Changeset.change(chosen_owed_as: Account.owed_as(account, owed))
+    |> Repo.update!()
+  end
+
+  @doc "The names of the User's groups."
+  def groups(user) do
+    from([account: a] in Access.accounts(user),
+      where: not is_nil(a.group),
+      distinct: true,
+      order_by: a.group,
+      select: a.group
+    )
+    |> Repo.all()
   end
 
   # What the bank reported, or else what its Transactions come to. It is what is
@@ -41,12 +73,14 @@ defmodule Spending.Accounts do
       |> Repo.all()
       |> Map.new()
 
-    for account <- accounts,
-        do: %{
-          account
-          | balance:
-              account.reported_balance || Map.get(sums, account.id, account.starting_balance)
-        }
+    for account <- accounts do
+      balance =
+        if account.reported_balance,
+          do: Account.bank_balance(account),
+          else: Map.get(sums, account.id, account.starting_balance)
+
+      %{account | balance: balance}
+    end
   end
 
   @doc """
@@ -81,10 +115,10 @@ defmodule Spending.Accounts do
   @doc "Adds the Transaction, or changes the one that is there."
   def save_transaction(user, %Transaction{} = transaction, params) do
     if transaction.id do
-      user
-      |> transaction_by_hand!(transaction.id)
-      |> Transaction.manual_changeset(params)
-      |> Repo.update()
+      Edits.record(user, [transaction.id], fn [transaction] ->
+        by_hand!(transaction.account)
+        transaction |> Transaction.manual_changeset(params) |> Repo.update()
+      end)
     else
       account = by_hand!(Access.account!(user, transaction.account_id, :change))
 

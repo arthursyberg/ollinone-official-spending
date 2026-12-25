@@ -72,9 +72,12 @@ defmodule Spending.StandInSimpleFIN do
   Adds an account and returns its id. Its balance is `:balance`, what was in it
   before everything else, plus every settled Transaction added. Other fields
   replace those of a protocol Account, such as `:id`, `:name` or `:currency`.
+  `reversed: true` is a bank that reports the balance with the other sign, so
+  money owed as above zero.
   """
   def add_account(sf, bank, fields \\ []) do
     {start, fields} = Keyword.pop(fields, :balance, "0")
+    {reversed, fields} = Keyword.pop(fields, :reversed, false)
 
     account =
       Map.merge(
@@ -82,7 +85,7 @@ defmodule Spending.StandInSimpleFIN do
         Map.new(fields)
       )
 
-    account = %{fields: account, start: Decimal.new(start), transactions: []}
+    account = %{fields: account, start: Decimal.new(start), reversed: reversed, transactions: []}
     update(sf, &%{&1 | accounts: &1.accounts ++ [{account.fields.id, account}]})
     account.fields.id
   end
@@ -380,9 +383,12 @@ defmodule Spending.StandInSimpleFIN do
   end
 
   defp bank_balance(account) do
-    for t <- account.transactions, !t[:pending], reduce: account.start do
-      sum -> Decimal.add(sum, Decimal.new(t.amount))
-    end
+    balance =
+      for t <- account.transactions, !t[:pending], reduce: account.start do
+        sum -> Decimal.add(sum, Decimal.new(t.amount))
+      end
+
+    if account.reversed, do: Decimal.negate(balance), else: balance
   end
 
   defp api_error(message), do: %{code: "gen.api", msg: message}

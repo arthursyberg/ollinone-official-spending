@@ -2,7 +2,7 @@ defmodule SpendingWeb.ConnectionsLive do
   @moduledoc "A User's SimpleFIN Connections: how to get a setup token, a place to paste it, how its syncs go, and one on demand."
   use SpendingWeb, :live_view
   import SpendingWeb.SyncStatus, only: [moment: 2]
-  alias Spending.{Connections, SimpleFIN, TimeZone}
+  alias Spending.{Account, Connections, SimpleFIN, TimeZone}
   alias SpendingWeb.SyncStatus
 
   @impl true
@@ -176,7 +176,7 @@ defmodule SpendingWeb.ConnectionsLive do
       <ul :if={@connection.accounts != []} class="rows">
         <li :for={account <- @connection.accounts}>
           <.link navigate={~p"/accounts/#{account}"}>
-            <span><b>{account.name}</b></span>
+            <span><b>{Account.name(account)}</b></span>
             <span><SyncStatus.updated account={account} user={@user} /></span>
           </.link>
           <SyncStatus.gaps account={account} user={@user} />

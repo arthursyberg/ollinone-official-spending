@@ -3,24 +3,15 @@ defmodule SpendingWeb.TransactionsLive do
   use SpendingWeb, :live_view
   alias Spending.Accounts
 
-  @step 100
-
   @impl true
   def mount(_params, _session, socket) do
-    accounts = Accounts.list(socket.assigns.current_user)
-
-    {:ok,
-     socket |> assign(page_title: gettext("Transactions"), accounts: accounts) |> load(@step)}
+    {:ok, socket |> assign(page_title: gettext("Transactions")) |> load()}
   end
 
   @impl true
-  def handle_event("more", _params, socket),
-    do: {:noreply, load(socket, socket.assigns.limit + @step)}
+  def handle_info(:transactions_changed, socket), do: {:noreply, load(socket)}
 
-  defp load(socket, limit) do
-    {transactions, more} = Accounts.list_transactions(socket.assigns.current_user, limit)
-    assign(socket, limit: limit, transactions: transactions, more: more)
-  end
+  defp load(socket), do: assign(socket, :accounts, Accounts.list(socket.assigns.current_user))
 
   @impl true
   def render(assigns) do
@@ -39,10 +30,12 @@ defmodule SpendingWeb.TransactionsLive do
         <.account_cards :if={@accounts != []} accounts={@accounts} />
       </.panel>
       <.panel :if={@accounts != []} title={gettext("All Transactions")}>
-        <p :if={@transactions == []}>
-          {gettext("There are none yet. Open an Account to add one.")}
-        </p>
-        <.transaction_list :if={@transactions != []} transactions={@transactions} more={@more} />
+        <.live_component
+          module={SpendingWeb.TransactionsComponent}
+          id="all-transactions"
+          current_user={@current_user}
+          none={gettext("There are none yet. Open an Account to add one.")}
+        />
       </.panel>
     </Layouts.app>
     """

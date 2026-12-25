@@ -3,6 +3,10 @@ defmodule Spending.Account do
   A place money sits or is owed: a SimpleFIN Account when it has a `source_id`,
   a Manual Account when it hasn't. Get one through `Spending.Access` or
   `Spending.Accounts`, which fills in `balance`.
+
+  What the bank says and what is guessed from it (`Spending.AccountGuess`) are kept
+  apart from what the User chose, so that a sync can't undo that. Show `name/1` and
+  `kind/1`, never the fields. A nil choice means that they decided nothing.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
@@ -10,6 +14,10 @@ defmodule Spending.Account do
   alias Spending.{Connection, Money, User}
 
   @type t :: %__MODULE__{}
+  @type kind :: :checking | :savings | :card | :loan | :investment | :other
+
+  # `:other` is only ever chosen, or a Manual Account's: cash, for one.
+  @kinds [:checking, :savings, :card, :loan, :investment, :other]
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -21,6 +29,7 @@ defmodule Spending.Account do
     field :starting_balance, :decimal, default: Decimal.new(0)
     # As a form has it
     field :starting_balance_text, :string, virtual: true
+    # Below zero is owed, whichever way the bank reports it.
     field :balance, :decimal, virtual: true
     # For a SimpleFIN Account: SimpleFIN's id for it, its bank, and the balance
     # the bank reported and when. A currency may then be an address, never fetched.
@@ -33,6 +42,17 @@ defmodule Spending.Account do
     # When a sync last brought all there was, and up to when its history is in
     field :synced_at, :utc_datetime_usec
     field :complete_until, :utc_datetime_usec
+    # What is guessed. `sign_evidence` is above zero if the bank reports money owed
+    # as below zero, below if as above, and 0 if that can't be told yet.
+    field :guessed_kind, Ecto.Enum, values: @kinds
+    field :kind_unsure, :boolean, default: false
+    field :sign_evidence, :integer, default: 0
+    # What the User chose. `chosen_owed_as` is the sign of the bank's balance when
+    # money is owed.
+    field :chosen_name, :string
+    field :chosen_kind, Ecto.Enum, values: @kinds
+    field :chosen_owed_as, Ecto.Enum, values: [:negative, :positive]
+    field :group, :string
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
     belongs_to :simplefin_connection, Connection
@@ -47,11 +67,82 @@ defmodule Spending.Account do
   @doc "Whether its User keeps it by hand."
   def manual?(%__MODULE__{source_id: id}), do: id == nil
 
+  def kinds, do: @kinds
+
+  @doc "What to call it."
+  def name(%__MODULE__{} = account), do: account.chosen_name || account.name
+
+  @spec kind(t) :: kind
+  def kind(%__MODULE__{} = account), do: account.chosen_kind || account.guessed_kind || :other
+
+  @doc "Whether it is a kind that money is owed on."
+  def owing?(account), do: kind(account) in [:card, :loan]
+
+  @doc """
+  What the App guessed and isn't sure of, which marks the Account To Review:
+  `:kind`, and `:owed` for whether its balance is owed or in credit.
+  """
+  @spec to_review(t) :: [:kind | :owed]
+  def to_review(%__MODULE__{} = account) do
+    kind = account.chosen_kind == nil and account.kind_unsure
+
+    owed =
+      not manual?(account) and owing?(account) and account.chosen_owed_as == nil and
+        account.sign_evidence == 0 and Decimal.positive?(account.reported_balance)
+
+    if(kind, do: [:kind], else: []) ++ if(owed, do: [:owed], else: [])
+  end
+
+  @doc "The bank's balance, with money owed below zero."
+  def bank_balance(%__MODULE__{reported_balance: reported} = account) do
+    if owing?(account) and owed_as(account) == :positive,
+      do: Decimal.negate(reported),
+      else: reported
+  end
+
+  defp owed_as(%{chosen_owed_as: sign}) when sign != nil, do: sign
+  defp owed_as(%{sign_evidence: n}) when n > 0, do: :negative
+  defp owed_as(%{sign_evidence: n}) when n < 0, do: :positive
+  # Few cards are paid too much, so either sign is probably owed.
+  defp owed_as(account), do: sign(account.reported_balance)
+
+  defp sign(amount), do: if(Decimal.positive?(amount), do: :positive, else: :negative)
+
+  @doc "What `chosen_owed_as` is, if the balance the bank reports now is `owed`, or isn't."
+  def owed_as(account, owed) do
+    case {sign(account.reported_balance), owed} do
+      {sign, true} -> sign
+      {:positive, false} -> :negative
+      {:negative, false} -> :positive
+    end
+  end
+
+  @doc "What a User chooses for any Account."
+  def choices_changeset(account, params) do
+    account
+    |> Map.merge(%{chosen_name: name(account), chosen_kind: kind(account)})
+    |> cast(params, [:chosen_name, :chosen_kind, :group],
+      message: fn _, _ -> gettext("Choose one from the list") end
+    )
+    |> update_change(:group, &trim/1)
+    |> update_change(:chosen_name, &trim/1)
+    |> validate_required([:chosen_name, :chosen_kind], message: gettext("Fill this in"))
+    |> validate_length(:chosen_name, max: 100, message: gettext("This is too long"))
+    |> validate_length(:group, max: 50, message: gettext("This is too long"))
+    # The guess they saw and left is their choice too.
+    |> force_change_kind()
+  end
+
+  defp trim(text), do: text && String.trim(text)
+
+  defp force_change_kind(changeset),
+    do: force_change(changeset, :chosen_kind, get_field(changeset, :chosen_kind))
+
   @doc "What a User types for a Manual Account."
   def manual_changeset(account, params) do
     changeset =
       account
-      |> cast(params, [:name, :currency, :starting_balance_text])
+      |> cast(params, [:name, :currency, :chosen_kind, :starting_balance_text])
       |> validate_required([:name, :currency], message: gettext("Fill this in"))
       |> validate_length(:name, max: 100, message: gettext("This is too long"))
       |> validate_inclusion(:currency, Money.currencies(),

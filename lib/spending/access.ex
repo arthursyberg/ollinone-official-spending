@@ -7,8 +7,8 @@ defmodule Spending.Access do
   Every Account is Private: it and what is in it exist only for the User it
   belongs to. Spending doesn't know who is an Admin, so they get no exception.
 
-  Lists start from the queries `accounts/1` and `transactions/1`. One Account or
-  Transaction is fetched with what it is for, `:see` or `:change`, and raises
+  Lists start from the queries `accounts/1` and `transactions/2`. One Account or
+  Transaction, or several, are fetched with what for, `:see` or `:change`, which raises
   `NotFound`, a 404, for a User who may not know it exists. To `:change` one that they
   can see but not change raises `Forbidden`, a 403. In a live event either one
   ends the page, which the browser then loads again.
@@ -36,9 +36,9 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see. Joined and loaded: `:account`, and `:edit` with its `:category`."
-  @spec transactions(User.t()) :: Ecto.Query.t()
-  def transactions(%User{} = user) do
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, and `:edit` with its `:category`."
+  @spec transactions(User.t(), purpose) :: Ecto.Query.t()
+  def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from t in Transaction,
       as: :transaction,
       join: a in subquery(accounts(user)),
@@ -65,6 +65,14 @@ defmodule Spending.Access do
   @spec transaction!(User.t(), String.t(), purpose) :: Transaction.t()
   def transaction!(user, id, purpose) when purpose in [:see, :change],
     do: user |> transactions() |> where([transaction: t], t.id == ^uuid!(id)) |> one!()
+
+  @doc "Each of the Transactions with those ids, in no order."
+  @spec transactions!(User.t(), [String.t()], purpose) :: [Transaction.t()]
+  def transactions!(user, ids, purpose) do
+    ids = ids |> Enum.map(&uuid!/1) |> Enum.uniq()
+    found = user |> transactions(purpose) |> where([transaction: t], t.id in ^ids) |> Repo.all()
+    if length(found) == length(ids), do: found, else: raise(NotFound)
+  end
 
   @spec category!(User.t(), String.t(), purpose) :: Category.t()
   def category!(user, id, purpose) when purpose in [:see, :change],
