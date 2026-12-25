@@ -45,6 +45,7 @@ defmodule Spending.MixProject do
       {:lazy_html, ">= 0.1.0", only: :test},
       {:oidcc, "~> 3.9"},
       {:req, "~> 0.7"},
+      {:oban, "~> 2.24"},
       {:phoenix_test_playwright, "~> 0.19.0", only: :test, runtime: false}
     ]
   end

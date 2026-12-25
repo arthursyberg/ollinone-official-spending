@@ -1,12 +1,13 @@
 defmodule Spending.Account do
   @moduledoc """
-  A place money sits or is owed. Get one through `Spending.Access` or
+  A place money sits or is owed: a SimpleFIN Account when it has a `source_id`,
+  a Manual Account when it hasn't. Get one through `Spending.Access` or
   `Spending.Accounts`, which fills in `balance`.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Money, User}
+  alias Spending.{Connection, Money, User}
 
   @type t :: %__MODULE__{}
 
@@ -21,9 +22,19 @@ defmodule Spending.Account do
     # As a form has it
     field :starting_balance_text, :string, virtual: true
     field :balance, :decimal, virtual: true
+    # For a SimpleFIN Account: SimpleFIN's id for it, its bank, and the balance
+    # the bank reported and when. A currency may then be an address, never fetched.
+    field :source_id, :string
+    field :institution, :string
+    field :reported_balance, :decimal
+    field :balance_at, :utc_datetime_usec
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
+    belongs_to :simplefin_connection, Connection
   end
+
+  @doc "Whether its User keeps it by hand."
+  def manual?(%__MODULE__{source_id: id}), do: id == nil
 
   @doc "What a User types for a Manual Account."
   def manual_changeset(account, params) do

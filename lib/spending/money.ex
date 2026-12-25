@@ -43,12 +43,26 @@ defmodule Spending.Money do
   @doc "How many decimals amounts in it have. A bank may send a currency that isn't in the list."
   def decimals(currency), do: Map.get(@currencies, currency, 2)
 
+  @doc """
+  What to call a currency. Points and miles may come with an address instead of a
+  code, which is never fetched: its last part is the name.
+  """
+  def name(currency) do
+    case URI.new(currency) do
+      {:ok, %URI{scheme: "" <> _, host: "" <> host, path: path}} ->
+        (path || "") |> String.split("/", trim: true) |> List.last(host) |> URI.decode()
+
+      _ ->
+        currency
+    end
+  end
+
   @doc "An amount as text, such as `−$1,234.50`. Never leaves out a digit."
   def format(amount, currency) do
     sign = if Decimal.negative?(amount), do: "−", else: ""
     {whole, decimals} = split(amount, currency)
     whole = Regex.replace(~r/\B(?=(\d{3})+$)/, whole, ",")
-    sign <> Map.get(@symbols, currency, currency <> " ") <> join(whole, decimals)
+    sign <> Map.get(@symbols, currency, name(currency) <> " ") <> join(whole, decimals)
   end
 
   @doc "An amount without its sign, as a form shows it and `cast_amount/4` reads it."

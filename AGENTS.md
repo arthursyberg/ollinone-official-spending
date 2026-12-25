@@ -35,6 +35,8 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
 - `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3` or `transaction!/3`, saying `:see` or `:change`. Anything else raises a 404.
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
+- `lib/spending/simplefin.ex`: all talk with SimpleFIN, whose texts it cleans. `connections.ex`: a User's SimpleFIN Connections. `sync.ex`: brings in what they hold. `encryption.ex`: for access keys.
+- `lib/spending/jobs.ex`: runs Oban. Add a job with `Jobs.insert/1`, after what it is about is committed.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.
@@ -66,7 +68,7 @@ Test what a browser, the Hub or SimpleFIN can see, never tables or internal modu
 use SpendingWeb.AppCase, async: true
 
 test "..." do
-  app = start_spending()                  # own database, clock and stand-in Hub
+  app = start_spending()                  # own database, clock, stand-in Hub and SimpleFIN
   conn = sign_in(app, "ana")              # adds the User to the Hub if needed
   {:ok, view, _html} = live(conn, "/")    # always from this same conn
   TestClock.advance(app.clock, minute: 15)
@@ -77,6 +79,7 @@ end
 - `start_spending/1` (`test/support/app_case.ex`) lists its options: an empty or unreachable database, a shared Hub, other config. `stop_spending/1` then `start_spending(database: app.database, hub: app.hub)` is a restart. With two running, `use_app/1` picks the one requests go to.
 - It costs about 35 ms. Files run at once but tests within a file don't, so split a slow file.
 - `StandInHub` does the whole sign-in: Users, Restriction, deletion, failed renewals, and `requests/2` for what reached it. Its `sub`s are unique across tests. Extend it rather than mocking Spending's code.
+- `StandInSimpleFIN` is what banks hold, and enforces SimpleFIN's limits: script it with `add_bank`, `add_account`, `add_transaction`, `change_transaction`, `break_bank`, `answer_next` (its `@moduledoc` has an example), then `connect_simplefin(conn, StandInSimpleFIN.setup_token(app.simplefin))`. End with `misuse/1 == []`.
 - `add_account/2` and `add_transaction/3` add them as a User does, and return their page's path.
 - `sign_in/2` once per User gives several Users at once. `TestBrowser` is one browser over time, following redirects to the Hub and back.
 - For what needs a real browser, `use SpendingWeb.BrowserCase, async: true` (example: `test/browser_test.exs`). Every screen gets `assert_accessible/1`, also with `@tag :dark`, and `assert_translated/2`. Compare its `screenshot/2` in both modes with `docs/look/`.
@@ -87,6 +90,7 @@ end
 
 - Read the time with `Spending.Clock.now/0`, never `DateTime.utc_now/0`, and don't let SQL read it (`now()`).
 - Start processes under `Spending.Instance` or with `Task`; a bare `spawn` can't find its database in tests. Whatever needs the database waits for `Instance.await_ready/2`.
+- Setup tokens and access keys never reach a log, a page or a job's arguments. `test/simplefin_secrets_test.exs` checks.
 - Money is `Decimal` in Elixir and `numeric` in PostgreSQL, never a float. Add up in SQL, by currency. A Debit is negative.
 - "Today" for a User is `SpendingWeb.Today.date/1`, in their time zone.
 - Primary keys are UUIDs (`binary_id`).

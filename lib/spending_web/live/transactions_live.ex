@@ -28,10 +28,13 @@ defmodule SpendingWeb.TransactionsLive do
     <Layouts.app page={:transactions} title={gettext("Transactions")}>
       <.panel title={gettext("Accounts")}>
         <:aside>
-          <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+          <div class="actions">
+            <.button navigate={~p"/connections"}>{gettext("Connect SimpleFIN")}</.button>
+            <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+          </div>
         </:aside>
         <p :if={@accounts == []}>
-          {gettext("Add one for cash, or for a bank you want to keep by hand.")}
+          {gettext("Connect your banks, or add an Account to keep by hand.")}
         </p>
         <.account_cards :if={@accounts != []} accounts={@accounts} />
       </.panel>

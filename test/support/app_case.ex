@@ -7,15 +7,22 @@ defmodule SpendingWeb.AppCase do
       {:ok, view, html} = live(conn, "/")
 
   `start_spending/1` starts a whole Spending for this test: its own database, a
-  clock that stands still (`app.clock`) and a stand-in Hub (`app.hub`). Requests
-  and pages from this test go to it, so tests share nothing and all files run
-  at once. Always pass `async: true`.
+  clock that stands still (`app.clock`), a stand-in Hub (`app.hub`) and a stand-in
+  SimpleFIN (`app.simplefin`). Requests and pages from this test go to it, so
+  tests share nothing and all files run at once. Always pass `async: true`.
   """
   use ExUnit.CaseTemplate
   import Phoenix.ConnTest, only: [get: 2]
   import Phoenix.LiveViewTest, only: [live: 2]
 
-  alias Spending.{Instance, StandInHub, TestBrowser, TestClock, TestDatabase}
+  alias Spending.{
+    Instance,
+    StandInHub,
+    StandInSimpleFIN,
+    TestBrowser,
+    TestClock,
+    TestDatabase
+  }
 
   @endpoint SpendingWeb.Endpoint
   @client_id "fyi.ollinone.spending"
@@ -29,7 +36,7 @@ defmodule SpendingWeb.AppCase do
       import Phoenix.ConnTest
       import Phoenix.LiveViewTest
       import SpendingWeb.AppCase
-      alias Spending.{StandInHub, TestBrowser, TestClock, TestDatabase}
+      alias Spending.{StandInHub, StandInSimpleFIN, TestBrowser, TestClock, TestDatabase}
     end
   end
 
@@ -39,6 +46,7 @@ defmodule SpendingWeb.AppCase do
     * `:database` - `:migrated` (default), `:empty`, `:unreachable` or a URL,
       such as `app.database` to start again on the same data
     * `:hub` - a `StandInHub` to share, or `:unreachable`; a new one by default
+    * `:simplefin` - a `StandInSimpleFIN` to share; a new one by default
     * `:clock` - a `TestClock`; the Hub's by default
     * `:config` - other `Spending.Config` fields
     * `:serve` - `true` also serves it over HTTPS at `app.url`, for a real browser
@@ -50,6 +58,7 @@ defmodule SpendingWeb.AppCase do
   def start_spending(opts \\ []) do
     clock = opts[:clock] || clock_of(opts[:hub]) || TestClock.new()
     hub = opts[:hub] || start_hub(clock: clock)
+    simplefin = opts[:simplefin] || start_simplefin(clock: clock)
     database = database(opts[:database] || :migrated)
     n = System.unique_integer([:positive])
     {url, served} = if opts[:serve], do: serve(n), else: {SpendingWeb.Endpoint.url(), nil}
@@ -60,10 +69,12 @@ defmodule SpendingWeb.AppCase do
         [
           app_url: url,
           session_check_ms: 20,
+          jobs_shutdown_ms: 50,
           database_url: database,
           client_id: @client_id,
           client_secret: "test-client-secret",
-          secret: String.duplicate("5", 64)
+          secret: String.duplicate("5", 64),
+          test_simplefin_url: simplefin.url
         ] ++ hub_config(hub)
       )
       |> struct!(opts[:config] || [])
@@ -77,7 +88,16 @@ defmodule SpendingWeb.AppCase do
     )
     |> Process.info({:dictionary, :spending_instance})
     |> then(fn {_, instance} ->
-      app = %{instance: instance, id: n, clock: clock, hub: hub, database: database, url: url}
+      app = %{
+        instance: instance,
+        id: n,
+        clock: clock,
+        hub: hub,
+        simplefin: simplefin,
+        database: database,
+        url: url
+      }
+
       use_app(app)
       if served, do: Agent.update(served, fn _ -> instance end)
 
@@ -101,6 +121,13 @@ defmodule SpendingWeb.AppCase do
     clock = opts[:clock] || TestClock.new()
     id = System.unique_integer([:positive])
     StandInHub.hub(start_supervised!({StandInHub, clock: clock}, id: id))
+  end
+
+  @doc "Starts a stand-in SimpleFIN. Options: `:clock`."
+  def start_simplefin(opts \\ []) do
+    clock = opts[:clock] || TestClock.new()
+    id = System.unique_integer([:positive])
+    StandInSimpleFIN.simplefin(start_supervised!({StandInSimpleFIN, clock: clock}, id: id))
   end
 
   @doc """
@@ -127,6 +154,29 @@ defmodule SpendingWeb.AppCase do
       submit(view, "#account", account: as_text(fields, :starting_balance))
 
     path
+  end
+
+  @doc """
+  Pastes a setup token of `StandInSimpleFIN.setup_token/2` as a User does, and
+  waits until the first sync has brought everything in. Returns the page.
+  """
+  def connect_simplefin(conn, token) do
+    {:ok, view, _} = live(conn, "/connections")
+    before = finished_syncs(view)
+
+    view
+    |> Phoenix.LiveViewTest.form("#connect", connection: %{token: token})
+    |> Phoenix.LiveViewTest.render_submit()
+
+    until(fn -> finished_syncs(view) > before end)
+    view
+  end
+
+  defp finished_syncs(view) do
+    view
+    |> Phoenix.LiveViewTest.render()
+    |> String.split("All your history is in")
+    |> length()
   end
 
   @doc """

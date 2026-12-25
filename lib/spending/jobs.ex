@@ -1,0 +1,60 @@
+defmodule Spending.Jobs do
+  @moduledoc """
+  Runs Oban for one `Spending.Instance`, once the database is migrated. Add jobs
+  with `insert/1`, never with `Oban.insert/1`, and only after what they are about
+  is committed.
+
+  There is only ever one Spending on a database, so a job that a stop cut short
+  is started again at the next start.
+  """
+  use Task, restart: :transient
+  import Ecto.Query
+  require Logger
+  alias Spending.{Instance, Repo, Sync}
+
+  @doc "Takes the instance and the supervisor to start Oban under."
+  def start_link({instance, supervisor}),
+    do: Task.start_link(__MODULE__, :run, [instance, supervisor])
+
+  def run(instance, supervisor) do
+    if Instance.await_ready(instance, 60_000),
+      do: start(instance, supervisor, 100),
+      else: run(instance, supervisor)
+  end
+
+  defp start(instance, supervisor, delay) do
+    Repo.update_all(from(j in Oban.Job, where: j.state == "executing"), set: [state: "available"])
+    {:ok, _} = Supervisor.start_child(supervisor, {Oban, options(instance)})
+    Enum.each(Sync.unfinished(), &insert/1)
+  rescue
+    error ->
+      Logger.warning(
+        "jobs not started, trying again in #{delay} ms: #{inspect(error.__struct__)}"
+      )
+
+      Process.sleep(delay)
+      start(instance, supervisor, min(delay * 2, 5_000))
+  end
+
+  defp options(instance) do
+    [
+      name: name(instance),
+      repo: {Repo, dynamic_repo: fn -> instance.repo end},
+      queues: [sync: 3],
+      plugins: [{Oban.Plugins.Pruner, max_age: 86_400}],
+      # There is no other node to hear from or to agree with.
+      notifier: Oban.Notifiers.Isolated,
+      peer: Oban.Peers.Isolated,
+      shutdown_grace_period: instance.config.jobs_shutdown_ms
+    ]
+  end
+
+  @doc "Adds a job. Before Oban has started it does nothing: the start itself adds what is unfinished."
+  def insert(job) do
+    name = name(Instance.current())
+    if Oban.whereis(name), do: {:ok, _} = Oban.insert(name, job)
+    :ok
+  end
+
+  defp name(instance), do: {Oban, instance.repo}
+end

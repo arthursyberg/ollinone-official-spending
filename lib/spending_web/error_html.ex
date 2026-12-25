@@ -10,6 +10,15 @@ defmodule SpendingWeb.ErrorHTML do
     """
   end
 
+  def render("403.html", assigns) do
+    ~H"""
+    <Layouts.message title={gettext("This can't be changed")}>
+      {gettext("You can look at it, but not change it.")}
+      <:action><.button href={~p"/"}>{gettext("Back to Spending")}</.button></:action>
+    </Layouts.message>
+    """
+  end
+
   def render(_template, assigns) do
     ~H"""
     <Layouts.message title={gettext("Something went wrong")}>

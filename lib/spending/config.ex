@@ -30,6 +30,10 @@ defmodule Spending.Config do
                 # Test images only: when to take an access token to have run out,
                 # sooner than the Hub says. nil in every release.
                 test_access_token_s: nil,
+                # Tests only: where requests for SimpleFIN's hosts really go. nil in every release.
+                test_simplefin_url: nil,
+                # How long a stop waits for jobs. The Hub kills the container after 10 s.
+                jobs_shutdown_ms: 3_000,
                 # nil means priv/repo/migrations
                 migrations_path: nil
               ]

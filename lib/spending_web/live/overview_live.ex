@@ -17,7 +17,10 @@ defmodule SpendingWeb.OverviewLive do
     <Layouts.app page={:overview} title={gettext("Overview")}>
       <.panel title={gettext("Hello, %{name}", name: @current_user.username)}>
         <:aside>
-          <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+          <div class="actions">
+            <.button navigate={~p"/connections"}>{gettext("Connect SimpleFIN")}</.button>
+            <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+          </div>
         </:aside>
         <p :if={@accounts == []}>{gettext("There is no money to show yet.")}</p>
         <.account_cards :if={@accounts != []} accounts={@accounts} />

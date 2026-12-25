@@ -1,0 +1,201 @@
+defmodule SpendingWeb.ConnectionsLive do
+  @moduledoc "A User's SimpleFIN Connections: how to get a setup token, a place to paste it, and the first sync's progress."
+  use SpendingWeb, :live_view
+  alias Spending.{Connections, SimpleFIN}
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket), do: Connections.subscribe(socket.assigns.current_user)
+
+    {:ok,
+     socket
+     |> assign(page_title: gettext("Connect SimpleFIN"), claiming: nil)
+     |> put_form(nil)
+     |> load()}
+  end
+
+  # In a process of its own: a token works once, so what it gave must be saved
+  # even if this page is closed meanwhile.
+  @impl true
+  def handle_event("connect", %{"connection" => %{"token" => token}}, socket) do
+    if socket.assigns.claiming do
+      {:noreply, socket}
+    else
+      page = self()
+      user = socket.assigns.current_user
+      {:ok, pid} = Task.start(fn -> send(page, {:claimed, Connections.connect(user, token)}) end)
+      Process.monitor(pid)
+      {:noreply, assign(socket, :claiming, pid)}
+    end
+  end
+
+  @impl true
+  def handle_info({:claimed, result}, socket) do
+    error = with {:ok, _} <- result, do: nil
+    {:noreply, socket |> assign(:claiming, nil) |> put_form(error) |> load()}
+  end
+
+  def handle_info({:DOWN, _, :process, pid, _}, %{assigns: %{claiming: pid}} = socket),
+    do: {:noreply, socket |> assign(:claiming, nil) |> put_form({:error, :unavailable})}
+
+  def handle_info({:DOWN, _, :process, _, _}, socket), do: {:noreply, socket}
+  def handle_info(:connections_changed, socket), do: {:noreply, load(socket)}
+
+  defp load(socket),
+    do: assign(socket, :connections, Connections.list(socket.assigns.current_user))
+
+  # The token itself is never sent back.
+  defp put_form(socket, error) do
+    errors = if error, do: [token: {message(error), []}], else: []
+    assign(socket, :form, to_form(%{"token" => ""}, as: :connection, errors: errors))
+  end
+
+  defp message({:error, :not_a_token}),
+    do: gettext("This isn't a SimpleFIN setup token. Copy the whole token and paste it again.")
+
+  defp message({:error, :used}),
+    do:
+      gettext(
+        "You have already connected with this token, and each works only once. Get a new one to connect again."
+      )
+
+  defp message({:error, :refused}),
+    do:
+      gettext(
+        "SimpleFIN refused this token: someone else may have used it before you. If you haven't used it yourself, disable it at SimpleFIN to protect your bank data. Then get a new one."
+      )
+
+  defp message({:error, :unavailable}),
+    do: gettext("SimpleFIN gave no proper answer. Try again in a few minutes.")
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app title={gettext("Connect SimpleFIN")}>
+      <.connection :for={connection <- @connections} connection={connection} />
+      <.panel
+        title={
+          if @connections == [],
+            do: gettext("Connect your banks"),
+            else: gettext("Connect more banks")
+        }
+        class="form"
+      >
+        <p>
+          {gettext(
+            "SimpleFIN reads your banks and passes on balances and Transactions. It can't move money, and it charges a small fee of its own."
+          )}
+        </p>
+        <ol class="steps">
+          <li>
+            <.link href={SimpleFIN.create_url()} target="_blank" rel="noopener noreferrer">
+              {gettext("Open SimpleFIN in a new tab")}
+            </.link>
+            {gettext("and sign in, or make an account there.")}
+          </li>
+          <li>{gettext("Add your banks there.")}</li>
+          <li>{gettext("Make a new setup token, and copy all of it.")}</li>
+          <li>{gettext("Paste it here. It works only once.")}</li>
+        </ol>
+        <.form for={@form} id="connect" phx-submit="connect">
+          <.input
+            field={@form[:token]}
+            label={gettext("Setup token")}
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <div class="actions">
+            <.button type="submit" disabled={@claiming != nil}>
+              {if @claiming, do: gettext("Connecting"), else: gettext("Connect")}
+            </.button>
+          </div>
+        </.form>
+      </.panel>
+    </Layouts.app>
+    """
+  end
+
+  attr :connection, Spending.Connection, required: true
+
+  defp connection(assigns) do
+    institutions =
+      assigns.connection.accounts
+      |> Enum.map(& &1.institution)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    assigns = assign(assigns, institutions: institutions)
+
+    ~H"""
+    <.panel
+      title={gettext("SimpleFIN, connected %{date}", date: day(@connection.inserted_at))}
+      class="connection"
+      id={"connection-#{@connection.id}"}
+    >
+      <p :if={@institutions != []}>{Enum.join(@institutions, ", ")}</p>
+      <div role="status">
+        <p>{status(@connection)}</p>
+        <p :if={@connection.accounts != []}>
+          {ngettext("%{count} Account", "%{count} Accounts", length(@connection.accounts))}, {ngettext(
+            "%{count} Transaction",
+            "%{count} Transactions",
+            @connection.transaction_count
+          )}
+        </p>
+      </div>
+      <progress
+        :if={working?(@connection)}
+        max="100"
+        value={percent(@connection)}
+        aria-label={gettext("How much of a year is in")}
+      />
+      <ul :if={@connection.errors != []} class="problems">
+        <li :for={error <- @connection.errors}>
+          {if error["institution"],
+            do:
+              gettext("SimpleFIN says about %{bank}: %{message}",
+                bank: error["institution"],
+                message: error["message"]
+              ),
+            else: gettext("SimpleFIN says: %{message}", message: error["message"])}
+        </li>
+      </ul>
+      <.button :if={@connection.accounts != []} navigate={~p"/transactions"}>
+        {gettext("See your Accounts")}
+      </.button>
+    </.panel>
+    """
+  end
+
+  defp working?(connection),
+    do: connection.first_synced_at == nil and connection.problem in [nil, :unavailable]
+
+  defp percent(%{history_from: nil}), do: 0
+
+  defp percent(connection) do
+    days = DateTime.diff(connection.inserted_at, connection.history_from, :day)
+    days |> Kernel.*(100) |> div(365) |> max(0) |> min(100)
+  end
+
+  defp status(%{problem: :refused}),
+    do:
+      gettext(
+        "SimpleFIN no longer accepts this connection. Make a new setup token there and connect again."
+      )
+
+  defp status(%{problem: :unpaid}),
+    do:
+      gettext("SimpleFIN wants to be paid before it sends anything. Look at your account there.")
+
+  defp status(%{first_synced_at: %DateTime{}}), do: gettext("All your history is in.")
+
+  defp status(%{problem: :unavailable}),
+    do: gettext("SimpleFIN gives no proper answer now. Spending will try again by itself.")
+
+  defp status(%{history_from: nil}), do: gettext("Bringing in your Accounts.")
+
+  defp status(%{history_from: from}),
+    do: gettext("Bringing in your history, back to %{date} so far.", date: day(from))
+end

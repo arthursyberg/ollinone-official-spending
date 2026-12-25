@@ -12,11 +12,16 @@ defmodule Spending.Access do
   `NotFound`, a 404, for a User who may not know it exists.
   """
   import Ecto.Query
-  alias Spending.{Account, Repo, Transaction, User}
+  alias Spending.{Account, Connection, Repo, Transaction, User}
 
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
     defexception message: "not found", plug_status: 404
+  end
+
+  defmodule Refused do
+    @moduledoc "This User can see it, but not change it."
+    defexception message: "can't be changed", plug_status: 403
   end
 
   @type purpose :: :see | :change
@@ -35,6 +40,10 @@ defmodule Spending.Access do
       on: a.id == t.account_id,
       preload: [account: a]
   end
+
+  @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."
+  @spec connections(User.t()) :: Ecto.Query.t()
+  def connections(%User{id: id}), do: from(c in Connection, where: c.user_id == ^id)
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],

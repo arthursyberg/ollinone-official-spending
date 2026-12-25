@@ -1,7 +1,10 @@
 defmodule SpendingWeb.TransactionFormLive do
-  @moduledoc "Adds a Transaction to a Manual Account, or changes or deletes one."
+  @moduledoc """
+  Adds a Transaction to a Manual Account, or changes or deletes one. Shows one
+  from a bank, whose amount and date are locked.
+  """
   use SpendingWeb, :live_view
-  alias Spending.{Access, Accounts}
+  alias Spending.{Access, Account, Accounts}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -14,7 +17,11 @@ defmodule SpendingWeb.TransactionFormLive do
            Accounts.new_transaction!(user, id, SpendingWeb.Today.date(socket))}
 
         :edit ->
-          {gettext("Change a Transaction"), Access.transaction!(user, id, :change)}
+          transaction = Access.transaction!(user, id, :change)
+
+          if Account.manual?(transaction.account),
+            do: {gettext("Change a Transaction"), transaction},
+            else: {gettext("A Transaction"), transaction}
       end
 
     {:ok,
@@ -49,6 +56,26 @@ defmodule SpendingWeb.TransactionFormLive do
     do: push_navigate(socket, to: ~p"/accounts/#{socket.assigns.transaction.account}")
 
   @impl true
+  def render(%{transaction: %{source_id: "" <> _}} = assigns) do
+    ~H"""
+    <Layouts.app page={:transactions} title={@page_title}>
+      <.panel title={@transaction.account.name} class="form">
+        <p><b>{@transaction.description}</b></p>
+        <.amount
+          class="balance"
+          value={@transaction.amount}
+          currency={@transaction.account.currency}
+          signed
+        />
+        <p>{day(@transaction.date)}</p>
+        <p :if={@transaction.pending}>{gettext("Pending: your bank hasn't settled it yet.")}</p>
+        <p>{gettext("This is what your bank says, so it can't be changed.")}</p>
+        <.button navigate={~p"/accounts/#{@transaction.account}"}>{gettext("Back")}</.button>
+      </.panel>
+    </Layouts.app>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.app page={:transactions} title={@page_title}>

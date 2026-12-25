@@ -28,5 +28,7 @@ config :logger, :default_formatter,
   metadata: [:request_id]
 
 config :phoenix, :json_library, Jason
+# What never reaches the log, whatever its level. "token" is a SimpleFIN setup token.
+config :phoenix, :filter_parameters, ["password", "token", "secret", "code"]
 
 import_config "#{config_env()}.exs"

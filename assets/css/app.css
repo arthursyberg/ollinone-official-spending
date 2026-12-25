@@ -298,6 +298,43 @@ main {
   margin-left: auto;
 }
 
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+.connection progress {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 12px 0;
+  border: 2.5px solid var(--ink);
+  appearance: none;
+  background: var(--track);
+}
+
+.connection progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.connection progress::-webkit-progress-value {
+  background: var(--in);
+}
+
+.connection progress::-moz-progress-bar {
+  background: var(--in);
+}
+
+.problems {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--bad);
+  font-weight: 600;
+}
+
 /* Money */
 
 .amount {

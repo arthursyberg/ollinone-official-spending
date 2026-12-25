@@ -21,6 +21,11 @@ defmodule Spending.Transaction do
     field :date, :date
     field :amount, :decimal
     field :description, :string
+    # From SimpleFIN: its id within the Account, and the times the bank sent
+    field :source_id, :string
+    field :pending, :boolean, default: false
+    field :posted_at, :utc_datetime_usec
+    field :transacted_at, :utc_datetime_usec
     # The amount as a form has it
     field :direction, Ecto.Enum, values: [:debit, :credit], virtual: true, default: :debit
     field :amount_text, :string, virtual: true

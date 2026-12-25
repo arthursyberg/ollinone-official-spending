@@ -40,7 +40,7 @@ defmodule SpendingWeb.BrowserCase do
 
       import SpendingWeb.AppCase, except: [sign_in: 2]
       import SpendingWeb.BrowserCase
-      alias Spending.{StandInHub, TestClock}
+      alias Spending.{StandInHub, StandInSimpleFIN, TestClock}
 
       @moduletag Keyword.delete(unquote(opts), :async)
     end

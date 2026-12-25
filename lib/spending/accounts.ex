@@ -28,7 +28,8 @@ defmodule Spending.Accounts do
     |> Repo.insert()
   end
 
-  # What is really in each, whatever part of its Transactions a User may see.
+  # What the bank reported, or else what its Transactions come to. It is what is
+  # really in each, whatever part of its Transactions a User may see.
   defp with_balances(accounts) do
     sums =
       from(t in Transaction,
@@ -41,7 +42,11 @@ defmodule Spending.Accounts do
       |> Map.new()
 
     for account <- accounts,
-        do: %{account | balance: Map.get(sums, account.id, account.starting_balance)}
+        do: %{
+          account
+          | balance:
+              account.reported_balance || Map.get(sums, account.id, account.starting_balance)
+        }
   end
 
   @doc """
@@ -66,7 +71,7 @@ defmodule Spending.Accounts do
 
   @doc "A Transaction to fill in and give to `save_transaction/3`."
   def new_transaction!(user, account_id, date) do
-    account = Access.account!(user, account_id, :change)
+    account = by_hand!(Access.account!(user, account_id, :change))
     %Transaction{account_id: account.id, account: account, date: date}
   end
 
@@ -77,11 +82,11 @@ defmodule Spending.Accounts do
   def save_transaction(user, %Transaction{} = transaction, params) do
     if transaction.id do
       user
-      |> Access.transaction!(transaction.id, :change)
+      |> transaction_by_hand!(transaction.id)
       |> Transaction.manual_changeset(params)
       |> Repo.update()
     else
-      account = Access.account!(user, transaction.account_id, :change)
+      account = by_hand!(Access.account!(user, transaction.account_id, :change))
 
       %{transaction | account: account, inserted_at: Clock.now()}
       |> Transaction.manual_changeset(params)
@@ -90,5 +95,15 @@ defmodule Spending.Accounts do
   end
 
   def delete_transaction!(user, id),
-    do: user |> Access.transaction!(id, :change) |> Repo.delete!(allow_stale: true)
+    do: user |> transaction_by_hand!(id) |> Repo.delete!(allow_stale: true)
+
+  # What a bank sent stays as it is.
+  defp by_hand!(account),
+    do: if(Account.manual?(account), do: account, else: raise(Access.Refused))
+
+  defp transaction_by_hand!(user, id) do
+    transaction = Access.transaction!(user, id, :change)
+    by_hand!(transaction.account)
+    transaction
+  end
 end

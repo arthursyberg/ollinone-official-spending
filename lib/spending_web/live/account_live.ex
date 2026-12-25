@@ -1,7 +1,7 @@
 defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
-  alias Spending.Accounts
+  alias Spending.{Account, Accounts}
 
   @step 100
 
@@ -26,12 +26,18 @@ defmodule SpendingWeb.AccountLive do
     ~H"""
     <Layouts.app page={:transactions} title={@account.name}>
       <.panel title={@account.name}>
-        <:aside>{gettext("Kept by hand")}</:aside>
+        <:aside>
+          {if Account.manual?(@account), do: gettext("Kept by hand"), else: gettext("From SimpleFIN")}
+        </:aside>
+        <p :if={@account.institution}>{@account.institution}</p>
         <.amount id="balance" class="balance" value={@account.balance} currency={@account.currency} />
       </.panel>
       <.panel title={gettext("Transactions")}>
         <:aside>
-          <.button navigate={~p"/accounts/#{@account}/transactions/new"}>
+          <.button
+            :if={Account.manual?(@account)}
+            navigate={~p"/accounts/#{@account}/transactions/new"}
+          >
             {gettext("Add a Transaction")}
           </.button>
         </:aside>

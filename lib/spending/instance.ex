@@ -50,7 +50,8 @@ defmodule Spending.Instance do
         backoff_min: 200,
         backoff_max: 3_000
       },
-      {Spending.Migrator, instance}
+      {Spending.Migrator, instance},
+      {Spending.Jobs, {instance, self()}}
     ]
 
     Supervisor.init(children, strategy: :one_for_one)
