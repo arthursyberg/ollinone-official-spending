@@ -18,7 +18,7 @@ defmodule Spending.Access do
   one by nobody.
   """
   import Ecto.Query
-  alias Spending.{Account, Category, Connection, Duplicates, Repo, Transaction, User}
+  alias Spending.{Account, Category, Connection, Duplicates, Repo, Rule, Transaction, User}
 
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
@@ -36,7 +36,7 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:refund`, and the unanswered `:may_have_become` and `:may_have_been`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund`, and the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from t in Transaction,
@@ -51,7 +51,7 @@ defmodule Spending.Access do
       left_join: g in assoc(t, :guessed_category),
       where: is_nil(t.dropped_at),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
-      preload: [:refund, parts: :category, edit: :splits],
+      preload: [:refund, :splits_by_rule, parts: :category, edit: :splits],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end
 
@@ -61,6 +61,13 @@ defmodule Spending.Access do
 
   @spec connection!(User.t(), String.t()) :: Connection.t()
   def connection!(user, id), do: user |> connections() |> where([c], c.id == ^uuid!(id)) |> one!()
+
+  @doc "The User's own Rules. Nobody else ever sees one."
+  @spec rules(User.t()) :: Ecto.Query.t()
+  def rules(%User{id: id}), do: from(r in Rule, where: r.user_id == ^id)
+
+  @spec rule!(User.t(), String.t()) :: Rule.t()
+  def rule!(user, id), do: user |> rules() |> where([r], r.id == ^uuid!(id)) |> one!()
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],

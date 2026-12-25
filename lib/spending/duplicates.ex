@@ -184,6 +184,7 @@ defmodule Spending.Duplicates do
         merchant: own.merchant || other.merchant,
         note: notes(own.note, other.note),
         tags: own.tags && other.tags && TransactionEdit.add_tags(other.tags, own.tags),
+        splits_chosen: own.splits_chosen or other.splits_chosen,
         refund_chosen: refund.refund_chosen,
         refund_of_id: refund.refund_of_id
       }
@@ -196,7 +197,7 @@ defmodule Spending.Duplicates do
       )
 
       # The other keeps its own, for if this is undone.
-      if not Repo.exists?(from s in Split, where: s.transaction_id == ^to) do
+      if other.splits_chosen and not own.splits_chosen do
         splits =
           Repo.all(
             from s in Split,
