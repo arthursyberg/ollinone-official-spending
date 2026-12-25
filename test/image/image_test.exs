@@ -78,10 +78,16 @@ defmodule Spending.ImageTest do
 
     until(fn -> docker(~w(logs #{ctx.app})) =~ "database migrated" end)
 
+    # Sign-in needs the Hub, which isn't there. The page that says so has everything a page needs.
     page = get(ctx, "/")
-    assert page.status == 200
+    assert page.status == 503
+    assert page.body =~ "Can&#39;t reach your Hub"
+
     [script] = Regex.run(~r"/assets/js/app-[^\"]+", page.body)
-    assert status(ctx, script) == 200
+    [style] = Regex.run(~r"/assets/css/app-[^\"]+", page.body)
+    [font] = Regex.run(~r"/fonts/archivo-latin-wght-normal-[^\"]+", page.body)
+    assert get(ctx, style).body =~ font
+    for path <- [script, font], do: assert(status(ctx, path) == 200)
 
     # A request never finished, which a naive stop would wait for.
     {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port(ctx), [:binary, active: false])

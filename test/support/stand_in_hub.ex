@@ -55,6 +55,13 @@ defmodule Spending.StandInHub do
   def rename_user(hub, sub, username),
     do: update(hub, &put_in(&1.users[sub].username, username))
 
+  @doc "The `sub` of the User of that name, or nil."
+  def sub(hub, username) do
+    read(hub, fn state ->
+      Enum.find_value(state.users, fn {sub, user} -> user.username == username && sub end)
+    end)
+  end
+
   @doc "Restricts the User out of every App: sign-in refused, renewal `invalid_grant`, tokens kept."
   def restrict(hub, sub), do: update(hub, &put_in(&1.users[sub].restricted, true))
   def unrestrict(hub, sub), do: update(hub, &put_in(&1.users[sub].restricted, false))
@@ -333,7 +340,8 @@ defmodule Spending.StandInHub do
       sub: sub,
       aud: client_id,
       iat: now,
-      exp: now + @id_token_s,
+      # oidcc checks this against the machine's clock, not the test's.
+      exp: max(now, System.os_time(:second)) + @id_token_s,
       preferred_username: user.username,
       name: user.username
     }

@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: Format, warnings and seam 1 tests
+    name: Format, warnings, seam 1 and browser tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,9 @@ jobs:
             _build
           key: mix-${{ github.job }}-${{ hashFiles('.tool-versions', 'mix.lock') }}
       - run: mix deps.get --check-locked
+      # For the browser tests.
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: test/browser
       # The tests start their own PostgreSQL in Docker.
       - run: mix check
 

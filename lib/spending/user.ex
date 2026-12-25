@@ -1,0 +1,14 @@
+defmodule Spending.User do
+  @moduledoc "Someone who has signed in here through the Hub. `sub` is the Hub's lasting name for them."
+  use Ecto.Schema
+
+  @type t :: %__MODULE__{}
+
+  @primary_key {:id, :binary_id, autogenerate: true}
+
+  schema "users" do
+    field :sub, :string
+    field :username, :string
+    field :inserted_at, :utc_datetime_usec
+  end
+end

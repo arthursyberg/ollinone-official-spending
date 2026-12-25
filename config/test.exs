@@ -5,7 +5,8 @@ config :spending, many_instances: true
 
 config :spending, SpendingWeb.Endpoint,
   url: [scheme: "https", host: "spending.hub.test", port: 443],
-  check_origin: ["https://spending.hub.test"],
+  # Any port: each test that serves an app to a real browser has its own.
+  check_origin: ["//spending.hub.test"],
   secret_key_base: String.duplicate("test", 16),
   server: false
 
@@ -14,3 +15,21 @@ config :logger, level: String.to_atom(System.get_env("TEST_LOG", "critical"))
 config :phoenix, :plug_init_mode, :runtime
 config :phoenix, sort_verified_routes_query_params: true
 config :phoenix_live_view, enable_expensive_runtime_checks: true
+
+config :phoenix_test,
+  # Not :spending, whose databases it would try to put in a sandbox.
+  otp_app: :phoenix_test,
+  endpoint: SpendingWeb.Endpoint,
+  base_url: "https://spending.hub.test",
+  playwright: [
+    assets_dir: "test/browser",
+    browser_pools: [[id: :default_pool, size: 2]],
+    # No other host can be reached, and none may be asked for.
+    browser_launch_opts: [
+      args: [
+        "--host-resolver-rules=MAP spending.hub.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
+      ]
+    ],
+    browser_launch_timeout: 20_000,
+    timeout: 5_000
+  ]

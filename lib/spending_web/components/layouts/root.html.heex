@@ -1,10 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme={theme(assigns)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default={gettext("Spending")}>{assigns[:page_title]}</.live_title>
+    <.live_title default={gettext("Spending")} suffix={assigns[:page_title] && " · Spending"}>
+      {assigns[:page_title]}
+    </.live_title>
+    <link
+      :for={font <- ["dela-gothic-one-latin-400-normal", "archivo-latin-wght-normal"]}
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href={~p"/fonts/#{font <> ".woff2"}"}
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static src={~p"/assets/js/app.js"}>
     </script>

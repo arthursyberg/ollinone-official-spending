@@ -11,8 +11,9 @@
 msgid ""
 msgstr ""
 
+#: lib/spending_web/components/layouts.ex:17
+#: lib/spending_web/components/layouts.ex:51
 #: lib/spending_web/components/layouts/root.html.heex:7
-#: lib/spending_web/live/overview_live.ex:8
 #, elixir-autogen, elixir-format
 msgid "Spending"
 msgstr ""
@@ -20,4 +21,90 @@ msgstr ""
 #: lib/spending_web/plugs/starting.ex:21
 #, elixir-autogen, elixir-format
 msgid "Spending is starting. Try again in a moment."
+msgstr ""
+
+#: lib/spending_web/error_html.ex:8
+#: lib/spending_web/error_html.ex:17
+#, elixir-autogen, elixir-format
+msgid "Back to Spending"
+msgstr ""
+
+#: lib/spending_web/auth.ex:149
+#: lib/spending_web/sign_in_controller.ex:42
+#, elixir-autogen, elixir-format
+msgid "Can't reach your Hub"
+msgstr ""
+
+#: lib/spending_web/live/overview_live.ex:12
+#, elixir-autogen, elixir-format
+msgid "Hello, %{name}"
+msgstr ""
+
+#: lib/spending_web/sign_in_controller.ex:34
+#, elixir-autogen, elixir-format
+msgid "It may have taken too long, or been started in another browser."
+msgstr ""
+
+#: lib/spending_web/error_html.ex:16
+#, elixir-autogen, elixir-format
+msgid "Nothing you did is lost. Try again in a moment."
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:39
+#: lib/spending_web/live/overview_live.ex:6
+#: lib/spending_web/live/overview_live.ex:11
+#, elixir-autogen, elixir-format
+msgid "Overview"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:18
+#, elixir-autogen, elixir-format
+msgid "Pages"
+msgstr ""
+
+#: lib/spending_web/sign_in_controller.ex:24
+#: lib/spending_web/sign_in_controller.ex:33
+#, elixir-autogen, elixir-format
+msgid "Sign-in didn't work"
+msgstr ""
+
+#: lib/spending_web/auth.ex:81
+#, elixir-autogen, elixir-format
+msgid "Sign-in required"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:15
+#, elixir-autogen, elixir-format
+msgid "Something went wrong"
+msgstr ""
+
+#: lib/spending_web/sign_in_controller.ex:43
+#, elixir-autogen, elixir-format
+msgid "Spending signs you in through your Hub, which isn't answering. It may be starting."
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:67
+#, elixir-autogen, elixir-format
+msgid "Switch light and dark"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:7
+#, elixir-autogen, elixir-format
+msgid "The page is gone, or it isn't yours to see."
+msgstr ""
+
+#: lib/spending_web/live/overview_live.ex:13
+#, elixir-autogen, elixir-format
+msgid "There is no money to show yet."
+msgstr ""
+
+#: lib/spending_web/error_html.ex:6
+#, elixir-autogen, elixir-format
+msgid "There's nothing here"
+msgstr ""
+
+#: lib/spending_web/sign_in_controller.ex:35
+#: lib/spending_web/sign_in_controller.ex:44
+#, elixir-autogen, elixir-format
+msgid "Try again"
 msgstr ""

@@ -1,1 +1,241 @@
-/* Plain CSS, bundled by esbuild. The look is docs/look.md. */
+/* Plain CSS, bundled by esbuild. The look is docs/look.md: its color names are
+   the variables here. Never write a color anywhere else. */
+@import "./fonts.css";
+
+:root {
+  /* light-dark() goes by this. It follows the browser unless the User switched. */
+  color-scheme: light dark;
+
+  --bg: light-dark(#ffdf3d, #2a1fd0);
+  --panel: light-dark(#ffffff, #15123f);
+  --ink: light-dark(#111111, #ffffff);
+  --ink2: light-dark(#444444, #cfcdf2);
+  --disc: light-dark(#ffffff, #ffdf3d);
+  --dink: #111111;
+  --acc: light-dark(#ff95d2, #ffdf3d);
+  --on: #111111;
+  --ok: light-dark(#3a62ff, #45cdfa);
+  --over: light-dark(#ff3b30, #ff5a45);
+  --fut: light-dark(#ffffff, #15123f);
+  --in: #7fe062;
+  --pos: light-dark(#0f6b2f, #7fe062);
+  --bad: light-dark(#c3190f, #ff9a8c);
+  --track: light-dark(#e8e8e8, #3a3678);
+  --warn: light-dark(#111111, #ffdf3d);
+  --wink: light-dark(#ffffff, #111111);
+  --c1: #ff7a50;
+  --c2: #45cdfa;
+  --c3: #ff95d2;
+  --c4: #ffd21f;
+  --c5: #7fe062;
+  --c6: #bb9dff;
+  --c7: #ffb46b;
+  --cink: #111111;
+
+  --shadow: 7px 7px 0 light-dark(#111111, #0a0826);
+  --heading: "Dela Gothic One", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px 36px 36px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 Archivo, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font: 400 20px/1.45 var(--heading);
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The top of every page */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.top .brand {
+  margin-right: 18px;
+  font: 400 24px/1.45 var(--heading);
+}
+
+.top nav {
+  display: flex;
+  gap: 2px;
+}
+
+.top nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 15px;
+  border: 2.5px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top nav a:hover {
+  border-color: var(--ink);
+}
+
+.top nav a[aria-current="page"] {
+  border-color: var(--ink);
+  background: var(--acc);
+  color: var(--on);
+}
+
+.top .tools {
+  display: flex;
+  margin-left: auto;
+}
+
+/* Blocks and controls */
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel {
+  padding: 20px 24px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--acc);
+  color: var(--on);
+}
+
+.button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--ink);
+}
+
+.message {
+  max-width: 520px;
+  margin: 12vh auto 0;
+}
+
+.message .panel > * + * {
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

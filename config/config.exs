@@ -6,7 +6,11 @@ config :spending,
 
 config :spending, SpendingWeb.Endpoint,
   adapter: Bandit.PhoenixAdapter,
-  render_errors: [formats: [html: SpendingWeb.ErrorHTML], layout: false],
+  render_errors: [
+    formats: [html: SpendingWeb.ErrorHTML],
+    root_layout: {SpendingWeb.Layouts, :root},
+    layout: false
+  ],
   pubsub_server: Spending.PubSub,
   live_view: [signing_salt: "Z0SgkW6S"]
 

@@ -36,16 +36,14 @@ defmodule Spending.HarnessTest do
     assert here(a) != here(b)
   end
 
-  test "an app can be served to a real browser at its own address" do
-    port = serve(start_spending())
+  test "an app can be served over HTTPS at an address of its own" do
+    app = start_spending(serve: true)
 
     response =
-      Req.get!("https://127.0.0.1:#{port}",
-        headers: [host: "spending.hub.test"],
+      Req.get!("https://127.0.0.1:#{URI.parse(app.url).port}/healthz",
         connect_options: [transport_opts: [verify: :verify_none]]
       )
 
     assert response.status == 200
-    assert response.body =~ "Spending"
   end
 end

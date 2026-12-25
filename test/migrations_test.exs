@@ -15,12 +15,13 @@ defmodule Spending.MigrationsTest do
     %{config: [migrations_path: dir]}
   end
 
+  # 302, to the Hub, once the database is ready.
   defp page, do: get(build_conn(), "/").status
 
   test "run at start", %{config: config} do
     app = start_spending(database: :empty, config: config)
 
-    assert page() == 200
+    assert page() == 302
     assert TestDatabase.query!(app.database, "SELECT n FROM once") == [[1]]
   end
 
@@ -31,7 +32,7 @@ defmodule Spending.MigrationsTest do
 
     start_spending(database: app.database, config: config)
 
-    assert page() == 200
+    assert page() == 302
     assert TestDatabase.query!(app.database, "SELECT n FROM once") == []
   end
 
@@ -42,7 +43,7 @@ defmodule Spending.MigrationsTest do
 
     for app <- apps do
       use_app(app)
-      assert page() == 200
+      assert page() == 302
     end
   end
 
@@ -59,6 +60,6 @@ defmodule Spending.MigrationsTest do
     TestDatabase.appear!(database)
 
     assert Spending.Instance.await_ready(app.instance, 10_000)
-    assert page() == 200
+    assert page() == 302
   end
 end

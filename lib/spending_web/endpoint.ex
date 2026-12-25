@@ -1,8 +1,11 @@
 defmodule SpendingWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :spending
 
+  # The Hub keeps an unused refresh token for 30 days. Every sign-in, so every
+  # page load, starts the cookie's 30 days again.
   @session_options [
     store: :cookie,
+    max_age: 30 * 24 * 60 * 60,
     key: "_spending",
     signing_salt: "ORwfPZ07",
     same_site: "Lax",

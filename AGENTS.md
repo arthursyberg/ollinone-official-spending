@@ -8,7 +8,7 @@ Its look is its own, not Calendar's: `docs/look.md`. Read it before building any
 
 ## Commands
 
-Needs Erlang and Elixir as in `.tool-versions`, and Docker running.
+Needs Erlang and Elixir as in `.tool-versions`, Docker running, and for browser tests Node with `cd test/browser && npm ci && npx playwright install --only-shell chromium`.
 
 | What | Command |
 |---|---|
@@ -19,8 +19,8 @@ Needs Erlang and Elixir as in `.tool-versions`, and Docker running.
 | Package check | `scripts/check-package.sh`, with `-previous DIR` to check it as an update (needs Go) |
 | New migration | `MIX_ENV=dev mix ecto.gen.migration NAME` |
 | After changing text in `gettext` | `mix gettext.extract` |
-| Browser assets for tests that need them | `MIX_ENV=test mix assets.build` |
-| Run it | `mix ecto.create && mix phx.server` (http://localhost:8080; PostgreSQL on localhost, or set the `OLLINONE_*` variables in `config/runtime.exs`) |
+| Browser tests only | `mix test test/browser_test.exs` (builds the assets itself) |
+| Run it | `mix ecto.create && mix phx.server` (http://localhost:8080; PostgreSQL on localhost, or set the `OLLINONE_*` variables in `config/runtime.exs`). Pages need a Hub to sign in, so to look at a screen take a `screenshot/2` in a browser test |
 
 ## Layout
 
@@ -30,9 +30,30 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending/instance.ex`: one running Spending (config, clock, database). `Spending.Repo` and `Spending.Clock` find theirs through it, so nothing passes it around.
 - `lib/spending/migrator.ex`: migrates in the background at start. `SpendingWeb.Starting` holds pages until it has.
 - `lib/spending_web/endpoint.ex`: `/healthz` and `/ollinone/notices` are plugs here (`plugs/`), before sessions and body parsing. Everything else is in `router.ex`.
+- `lib/spending/hub.ex`: all talk with the Hub (sign-in, renewal). `sessions.ex`: who a browser belongs to.
+- `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
+- `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
+- `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.
 - `apps/spending/`: the App Package. `Dockerfile`, `rel/`: the image.
 - `test/support/`: the seam 1 harness. `test/image/`: image tests.
+
+## Screens
+
+Read `docs/look.md` first. A page is:
+
+```heex
+<Layouts.app page={:budgets} title={gettext("Budgets")}>
+  <.panel title={gettext("This month")}>
+    <:aside><.link navigate={~p"/budgets"}>...</.link></:aside>
+    <.button phx-click="add">{gettext("Add")}</.button>
+  </.panel>
+</Layouts.app>
+```
+
+- `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`. Icons are added one at a time from `docs/look/overview.html`.
+- Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests
 
@@ -43,16 +64,19 @@ use SpendingWeb.AppCase, async: true
 
 test "..." do
   app = start_spending()                  # own database, clock and stand-in Hub
-  {:ok, view, _html} = live(build_conn(), "/")
+  conn = sign_in(app, "ana")              # adds the User to the Hub if needed
+  {:ok, view, _html} = live(conn, "/")    # always from this same conn
   TestClock.advance(app.clock, minute: 15)
-  send_notice(app, %{subject: "42"})
+  send_notice(app, %{subject: StandInHub.sub(app.hub, "ana")})
 end
 ```
 
 - `start_spending/1` (`test/support/app_case.ex`) lists its options: an empty or unreachable database, a shared Hub, other config. `stop_spending/1` then `start_spending(database: app.database, hub: app.hub)` is a restart. With two running, `use_app/1` picks the one requests go to.
 - It costs about 35 ms. Files run at once but tests within a file don't, so split a slow file.
 - `StandInHub` does the whole sign-in: Users, Restriction, deletion, failed renewals, and `requests/2` for what reached it. Its `sub`s are unique across tests. Extend it rather than mocking Spending's code.
-- For a real browser, `serve/1`.
+- `sign_in/2` once per User gives several Users at once. `TestBrowser` is one browser over time, following redirects to the Hub and back.
+- For what needs a real browser, `use SpendingWeb.BrowserCase, async: true` (example: `test/browser_test.exs`). Every screen gets `assert_accessible/1`, also with `@tag :dark`, and `assert_translated/2`. Compare its `screenshot/2` in both modes with `docs/look/`.
+- `until/1` waits for what Spending does by itself. Advancing the clock 15 minutes makes open pages renew their session.
 - What all tests in one VM share: `Spending.PubSub` and the endpoint. Put a `sub` or a UUID in every topic.
 
 ## Rules for code

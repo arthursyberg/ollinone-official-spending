@@ -46,7 +46,9 @@ defmodule SpendingWeb do
   defp html_helpers do
     quote do
       use Gettext, backend: SpendingWeb.Gettext
+      import SpendingWeb.Components
       alias Phoenix.LiveView.JS
+      alias SpendingWeb.Layouts
       unquote(verified_routes())
     end
   end

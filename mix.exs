@@ -43,7 +43,9 @@ defmodule Spending.MixProject do
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:lazy_html, ">= 0.1.0", only: :test},
-      {:req, "~> 0.7", only: :test}
+      {:oidcc, "~> 3.9"},
+      {:req, "~> 0.7"},
+      {:phoenix_test_playwright, "~> 0.19.0", only: :test, runtime: false}
     ]
   end
 
@@ -62,6 +64,8 @@ defmodule Spending.MixProject do
         "format --check-formatted",
         "compile --warnings-as-errors",
         "gettext.extract --check-up-to-date",
+        # For the browser tests.
+        "assets.build",
         "test --warnings-as-errors"
       ]
     ]

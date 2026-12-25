@@ -1,7 +1,17 @@
 defmodule SpendingWeb.Router do
+  @moduledoc """
+  Everything here needs a session but the sign-in callback. A new page goes in
+  the `live_session`, a new plain route (a download, a form post) in the scope
+  with `:session`. `/healthz` and `/ollinone/notices` are answered in the
+  endpoint, before this.
+  """
   use SpendingWeb, :router
+  import SpendingWeb.Auth, only: [follow_hub: 2, require_session: 2]
 
-  # /healthz and /ollinone/notices are answered in the endpoint, before this.
+  # 'unsafe-inline' is for style attributes, which charts use; scripts get none.
+  @content_security_policy "default-src 'self'; style-src 'self' 'unsafe-inline'; " <>
+                             "img-src 'self' data: blob:; object-src 'none'; " <>
+                             "base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -10,12 +20,30 @@ defmodule SpendingWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {SpendingWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+    plug :put_secure_browser_headers, %{"content-security-policy" => @content_security_policy}
   end
+
+  pipeline :page do
+    plug :follow_hub
+  end
+
+  pipeline :session do
+    plug :require_session
+  end
+
+  scope "/", SpendingWeb do
+    pipe_through [:browser, :page]
+
+    live_session :signed_in, on_mount: {SpendingWeb.Auth, :signed_in} do
+      live "/", OverviewLive
+    end
+  end
+
+  # Plain routes that need a session: pipe_through [:browser, :session]
 
   scope "/", SpendingWeb do
     pipe_through :browser
 
-    live "/", OverviewLive
+    get "/auth/callback", SignInController, :callback
   end
 end

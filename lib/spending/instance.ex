@@ -17,7 +17,7 @@ defmodule Spending.Instance do
   @key :spending_instance
   @many Application.compile_env(:spending, :many_instances, false)
 
-  defstruct [:config, :repo, :now, :ready]
+  defstruct [:config, :repo, :now, :ready, :cache]
 
   @doc """
   Options: `:config` (`Spending.Config`, required), `:now` (a function returning
@@ -28,7 +28,9 @@ defmodule Spending.Instance do
       config: Keyword.fetch!(opts, :config),
       repo: Keyword.get(opts, :repo, Spending.Repo),
       now: Keyword.get(opts, :now, &DateTime.utc_now/0),
-      ready: :atomics.new(1, [])
+      ready: :atomics.new(1, []),
+      # What was learned from the Hub since the start (`Spending.Hub`)
+      cache: :ets.new(:spending_cache, [:public, read_concurrency: true])
     }
 
     Supervisor.start_link(__MODULE__, instance)

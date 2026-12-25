@@ -3,7 +3,8 @@ defmodule SpendingWeb.AppCase do
   For every seam 1 test: `use SpendingWeb.AppCase, async: true`.
 
       app = start_spending()
-      {:ok, view, html} = live(build_conn(), "/")
+      conn = sign_in(app, "ana")
+      {:ok, view, html} = live(conn, "/")
 
   `start_spending/1` starts a whole Spending for this test: its own database, a
   clock that stands still (`app.clock`) and a stand-in Hub (`app.hub`). Requests
@@ -12,7 +13,7 @@ defmodule SpendingWeb.AppCase do
   """
   use ExUnit.CaseTemplate
 
-  alias Spending.{Instance, StandInHub, TestClock, TestDatabase}
+  alias Spending.{Instance, StandInHub, TestBrowser, TestClock, TestDatabase}
 
   @endpoint SpendingWeb.Endpoint
   @client_id "fyi.ollinone.spending"
@@ -26,7 +27,7 @@ defmodule SpendingWeb.AppCase do
       import Phoenix.ConnTest
       import Phoenix.LiveViewTest
       import SpendingWeb.AppCase
-      alias Spending.{StandInHub, TestClock, TestDatabase}
+      alias Spending.{StandInHub, TestBrowser, TestClock, TestDatabase}
     end
   end
 
@@ -38,6 +39,8 @@ defmodule SpendingWeb.AppCase do
     * `:hub` - a `StandInHub` to share, or `:unreachable`; a new one by default
     * `:clock` - a `TestClock`; the Hub's by default
     * `:config` - other `Spending.Config` fields
+    * `:serve` - `true` also serves it over HTTPS at `app.url`, for a real browser
+      (`SpendingWeb.BrowserCase`) or a raw request
     * `:wait` - `false` returns before the migrations have run
 
   With several running, requests go to the one started last or passed to `use_app/1`.
@@ -47,12 +50,14 @@ defmodule SpendingWeb.AppCase do
     hub = opts[:hub] || start_hub(clock: clock)
     database = database(opts[:database] || :migrated)
     n = System.unique_integer([:positive])
+    {url, served} = if opts[:serve], do: serve(n), else: {SpendingWeb.Endpoint.url(), nil}
 
     config =
       struct!(
         Spending.Config,
         [
-          app_url: SpendingWeb.Endpoint.url(),
+          app_url: url,
+          session_check_ms: 20,
           database_url: database,
           client_id: @client_id,
           client_secret: "test-client-secret",
@@ -70,8 +75,9 @@ defmodule SpendingWeb.AppCase do
     )
     |> Process.info({:dictionary, :spending_instance})
     |> then(fn {_, instance} ->
-      app = %{instance: instance, id: n, clock: clock, hub: hub, database: database}
+      app = %{instance: instance, id: n, clock: clock, hub: hub, database: database, url: url}
       use_app(app)
+      if served, do: Agent.update(served, fn _ -> instance end)
 
       if opts[:wait] != false and database != unreachable_database() and
            not Instance.await_ready(instance, 10_000) do
@@ -96,15 +102,29 @@ defmodule SpendingWeb.AppCase do
   end
 
   @doc """
-  Serves `app` over HTTPS for a real browser and returns the port. Not needed
-  for `Phoenix.ConnTest` and `Phoenix.LiveViewTest`.
+  Signs a User in through the stand-in Hub, which gets one of that name if it
+  has none, and returns a `conn` to open any page with: `live(conn, "/")`. Keep
+  using that same `conn`: it is as if each page load just came back from the Hub.
 
-  The browser must open `app.instance.config.app_url`, or live pages can't
-  connect. Start Chromium with
-  `--host-resolver-rules=MAP spending.hub.test 127.0.0.1:<port>` and let it
-  ignore certificate errors.
+  To test what a browser does over time, use `Spending.TestBrowser`.
   """
-  def serve(app) do
+  def sign_in(app, username) do
+    browser = app |> TestBrowser.new() |> TestBrowser.sign_in(username, follow: false)
+    browser.conn
+  end
+
+  @doc "Waits until `fun` returns something true, for what Spending does by itself."
+  def until(fun, tries \\ 100) do
+    cond do
+      fun.() -> :ok
+      tries == 0 -> ExUnit.Assertions.flunk("waited too long")
+      true -> Process.sleep(20) && until(fun, tries - 1)
+    end
+  end
+
+  # The address is part of the config, so the listener comes before the app.
+  defp serve(n) do
+    {:ok, served} = start_supervised({Agent, fn -> nil end}, id: {:served, n})
     certificate = [digest: :sha256, key: :public_key.generate_key({:namedCurve, :secp256r1})]
     chain = %{root: certificate, intermediates: [], peer: certificate}
 
@@ -115,7 +135,7 @@ defmodule SpendingWeb.AppCase do
       start_supervised!(
         {Bandit,
          plug: fn conn, _ ->
-           use_app(app)
+           Instance.put(Agent.get(served, & &1))
            SpendingWeb.Endpoint.call(conn, SpendingWeb.Endpoint.init([]))
          end,
          scheme: :https,
@@ -126,11 +146,11 @@ defmodule SpendingWeb.AppCase do
            num_acceptors: 2,
            transport_options: Keyword.take(tls, [:cert, :key])
          ]},
-        id: {:serve, app.id}
+        id: {:serve, n}
       )
 
     {:ok, {_, port}} = ThousandIsland.listener_info(server)
-    port
+    {"#{SpendingWeb.Endpoint.url()}:#{port}", served}
   end
 
   @doc "The Hub sends `app` a Notice. Arguments are `StandInHub.signed_notice/3`'s."
