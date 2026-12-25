@@ -66,6 +66,7 @@ defmodule Spending.Sessions do
         sub: tokens.sub,
         username: tokens.username,
         time_zone: TimeZone.default(),
+        signed_in_at: Clock.now(),
         inserted_at: Clock.now()
       },
       on_conflict:
@@ -73,6 +74,7 @@ defmodule Spending.Sessions do
           update: [
             set: [
               username: fragment("EXCLUDED.username"),
+              signed_in_at: fragment("EXCLUDED.signed_in_at"),
               time_zone: fragment("COALESCE(?, EXCLUDED.time_zone)", u.time_zone)
             ]
           ]

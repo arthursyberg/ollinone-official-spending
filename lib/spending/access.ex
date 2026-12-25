@@ -4,8 +4,14 @@ defmodule Spending.Access do
   export and live update starts from here, never from `Spending.Account` or
   `Spending.Transaction` directly.
 
-  Every Account is Private: it and what is in it exist only for the User it
-  belongs to. Spending doesn't know who is an Admin, so they get no exception.
+  An Account is Private: it and what is in it exist only for the User it belongs
+  to, and for those they shared it with (`Spending.Sharing`), who can see it but
+  change nothing. Spending doesn't know who is an Admin, so they get no exception.
+
+  What such a viewer sees of an Account has `shared_by`, its owner's name. How the
+  owner arranged it is left out, and so is what is behind a link to a Transaction
+  that the viewer can't see: a refund, a Transfer or a refund's Categories. `seen/1`
+  is where a Transaction is kept from somebody; all of that then follows.
 
   Lists start from the queries `accounts/1` and `transactions/2`. One Account or
   Transaction, or several, are fetched with what for, `:see` or `:change`, which raises
@@ -25,9 +31,12 @@ defmodule Spending.Access do
     Connection,
     Duplicates,
     Possession,
+    Refund,
     Repo,
     Rule,
+    Share,
     Transaction,
+    TransactionPart,
     Transfer,
     User
   }
@@ -44,24 +53,56 @@ defmodule Spending.Access do
 
   @type purpose :: :see | :change
 
-  @doc "The Accounts a User can see."
-  @spec accounts(User.t()) :: Ecto.Query.t()
-  def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
+  @doc "The Accounts a User can see, with `shared_by` and `counted`, or those they may change: their own."
+  @spec accounts(User.t(), purpose) :: Ecto.Query.t()
+  def accounts(user, purpose \\ :see)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund`, `:transfer` if the User sees both sides, and the unanswered `:may_have_become` and `:may_have_been`."
+  def accounts(%User{id: id}, :change),
+    do: from(a in Account, as: :account, where: a.user_id == ^id)
+
+  def accounts(%User{id: id}, :see) do
+    from a in Account,
+      as: :account,
+      left_join: s in Share,
+      on: s.account_id == a.id and s.user_id == ^id,
+      left_join: o in User,
+      on: o.id == a.user_id and o.id != ^id,
+      where: a.user_id == ^id or not is_nil(s.user_id),
+      select_merge: %{
+        shared_by: o.username,
+        counted: coalesce(s.counted, true),
+        # What its owner keeps to themselves: their group, and the bank's name for one
+        # that they gave another.
+        group: fragment("CASE WHEN ? IS NULL THEN ? END", o.id, a.group),
+        name:
+          fragment(
+            "CASE WHEN ? IS NULL THEN ? ELSE COALESCE(?, ?) END",
+            o.id,
+            a.name,
+            a.chosen_name,
+            a.name
+          )
+      }
+  end
+
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund` and `:transfer` if the User sees both sides, and the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
-    from [transaction: t, account: a] in seen(user),
+    from [transaction: t, account: a] in only(seen(user), user, purpose),
       left_join: e in assoc(t, :edit),
       as: :edit,
       left_join: c in assoc(e, :category),
       as: :category,
       left_join: g in assoc(t, :guessed_category),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
-      preload: [:refund, :splits_by_rule, parts: :category, edit: :splits],
-      preload: [transfer: ^transfers(user)],
+      preload: [:splits_by_rule, edit: :splits],
+      preload: [parts: ^from(p in parts(user), preload: :category)],
+      preload: [refund: ^refunds(user), transfer: ^transfers(user)],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
   end
+
+  defp only(query, _user, :see), do: query
+  defp only(query, user, :change), do: where(query, [account: a], a.user_id == ^user.id)
 
   # Those a User can see, with nothing else about them.
   defp seen(user) do
@@ -78,10 +119,26 @@ defmodule Spending.Access do
   there is another Account, so join this to Transactions they can see.
   """
   @spec transfers(User.t()) :: Ecto.Query.t()
-  def transfers(user) do
-    others = from [transaction: t] in seen(user), select: t.id
-    from x in Transfer, where: x.other_id in subquery(others)
+  def transfers(user), do: from(x in Transfer, where: x.other_id in subquery(seen_ids(user)))
+
+  @doc "The refunds whose purchase the User can see. Join this to Transactions they can see."
+  @spec refunds(User.t()) :: Ecto.Query.t()
+  def refunds(user), do: from(r in Refund, where: r.purchase_id in subquery(seen_ids(user)))
+
+  @doc """
+  What of each Transaction is for which Category, as the User may know it: a refund
+  has the Categories of its purchase only if they can see that one. Anything by
+  Category adds this up, joined to Transactions they can see.
+  """
+  @spec parts(User.t()) :: Ecto.Query.t()
+  def parts(user) do
+    from p in TransactionPart,
+      where:
+        is_nil(p.purchase_id) or
+          p.with_purchase == p.purchase_id in subquery(seen_ids(user))
   end
+
+  defp seen_ids(user), do: from([transaction: t] in seen(user), select: t.id)
 
   @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."
   @spec connections(User.t()) :: Ecto.Query.t()
@@ -106,18 +163,39 @@ defmodule Spending.Access do
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],
-    do: user |> accounts() |> where([account: a], a.id == ^uuid!(id)) |> one!()
+    do:
+      user
+      |> accounts()
+      |> where([account: a], a.id == ^uuid!(id))
+      |> one!()
+      |> permit!(user, purpose)
+
+  @doc "That an Account is shared with the User. For its owner it isn't."
+  @spec share!(User.t(), String.t()) :: Share.t()
+  def share!(user, account_id) do
+    account = account!(user, account_id, :see)
+    if may_change?(user, account), do: raise(Forbidden)
+    one!(from s in Share, where: s.account_id == ^account.id and s.user_id == ^user.id)
+  end
 
   @spec transaction!(User.t(), String.t(), purpose) :: Transaction.t()
   def transaction!(user, id, purpose) when purpose in [:see, :change],
-    do: user |> transactions() |> where([transaction: t], t.id == ^uuid!(id)) |> one!()
+    do:
+      user
+      |> transactions()
+      |> where([transaction: t], t.id == ^uuid!(id))
+      |> one!()
+      |> permit!(user, purpose)
 
   @doc "Each of the Transactions with those ids, in no order."
   @spec transactions!(User.t(), [String.t()], purpose) :: [Transaction.t()]
   def transactions!(user, ids, purpose) do
     ids = ids |> Enum.map(&uuid!/1) |> Enum.uniq()
-    found = user |> transactions(purpose) |> where([transaction: t], t.id in ^ids) |> Repo.all()
-    if length(found) == length(ids), do: found, else: raise(NotFound)
+    found = user |> transactions() |> where([transaction: t], t.id in ^ids) |> Repo.all()
+
+    if length(found) == length(ids),
+      do: Enum.map(found, &permit!(&1, user, purpose)),
+      else: raise(NotFound)
   end
 
   @spec category!(User.t(), String.t(), purpose) :: Category.t()
@@ -129,8 +207,11 @@ defmodule Spending.Access do
     if purpose == :see or may_change?(user, record), do: record, else: raise(Forbidden)
   end
 
-  @doc "Whether the User may rename and delete the Category."
-  @spec may_change?(User.t(), Category.t()) :: boolean
+  @doc "Whether the User may change and delete it."
+  @spec may_change?(User.t(), Account.t() | Transaction.t() | Category.t()) :: boolean
+  def may_change?(%User{id: id}, %Account{} = account), do: account.user_id == id
+  def may_change?(user, %Transaction{account: account}), do: may_change?(user, account)
+
   def may_change?(%User{id: id}, %Category{} = category),
     do: is_nil(category.key) and category.user_id in [nil, id]
 

@@ -15,6 +15,7 @@ defmodule Spending.User do
     field :month_start, :integer, default: 1
     # Hashes of the setup tokens of Connections that are gone
     field :used_tokens, {:array, :binary}, default: [], redact: true, load_in_query: false
+    field :signed_in_at, :utc_datetime_usec
     field :inserted_at, :utc_datetime_usec
   end
 end

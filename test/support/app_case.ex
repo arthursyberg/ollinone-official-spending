@@ -160,6 +160,24 @@ defmodule SpendingWeb.AppCase do
     path
   end
 
+  @doc "Shares the Account at that path with the User of that username, who has signed in before."
+  def share(conn, account, username) do
+    {:ok, view, _} = live(conn, account <> "/share")
+    submit(view, "#share", share: %{username: username})
+    :ok
+  end
+
+  @doc "Stops sharing it with the first one it is shared with."
+  def stop_sharing(conn, account) do
+    {:ok, view, _} = live(conn, account <> "/share")
+
+    view
+    |> Phoenix.LiveViewTest.element("#viewers li:first-child button")
+    |> Phoenix.LiveViewTest.render_click()
+
+    :ok
+  end
+
   @doc "Moves the User to another time zone, as they do in Settings."
   def change_time_zone(conn, zone) do
     {:ok, view, _} = live(conn, "/settings")

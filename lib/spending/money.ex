@@ -81,6 +81,8 @@ defmodule Spending.Money do
   `$20K` on one that reaches 10,000.
   """
   def short(amount, currency, most) do
+    # A zero may have an exponent, which would be written out.
+    amount = if Decimal.equal?(amount, 0), do: Decimal.new(0), else: amount
     size = Decimal.abs(amount)
 
     {unit, letter} =

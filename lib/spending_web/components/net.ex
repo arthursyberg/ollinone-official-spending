@@ -130,7 +130,7 @@ defmodule SpendingWeb.Net do
           navigate={Selection.path(Map.put(@selection, :moved, true))}
         >
           <.amount value={@part.moved} currency={@selection.currency} />
-          {gettext("moved between your own Accounts")}
+          {gettext("moved between Accounts")}
         </.link>
       </p>
     </div>
@@ -150,13 +150,13 @@ defmodule SpendingWeb.Net do
   def title(selection) do
     case {selection[:way], selection[:moved]} do
       {nil, nil} -> gettext("Net")
-      {nil, true} -> gettext("Moved between your own Accounts")
-      {nil, false} -> gettext("Not moved between your own Accounts")
+      {nil, true} -> gettext("Moved between Accounts")
+      {nil, false} -> gettext("Not moved between Accounts")
       {:in, nil} -> gettext("Money in")
-      {:in, true} -> gettext("Money in, moved between your own Accounts")
+      {:in, true} -> gettext("Money in, moved between Accounts")
       {:in, false} -> gettext("Money in from elsewhere")
       {:out, nil} -> gettext("Money out")
-      {:out, true} -> gettext("Money out, moved between your own Accounts")
+      {:out, true} -> gettext("Money out, moved between Accounts")
       {:out, false} -> gettext("Spent")
     end
   end

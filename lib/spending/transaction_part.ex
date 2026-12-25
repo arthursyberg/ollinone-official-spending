@@ -3,8 +3,9 @@ defmodule Spending.TransactionPart do
   What of a Transaction counts for which Category. Its parts always add up to its
   amount. The database works them out, in the view `transaction_parts` that
   anything by Category adds up: splits, and refunds that go back to the
-  Categories of what they pay back, are already right there. Join it to
-  `Spending.Access.transactions/2`, as it holds everyone's.
+  Categories of what they pay back, are already right there. Start from
+  `Spending.Access.parts/1`, as it holds everyone's, and a refund's twice: with the
+  Categories of `purchase` and without them.
 
   `position` 0 is what the splits leave, with the Transaction's own Category. A
   part may be zero.
@@ -22,5 +23,7 @@ defmodule Spending.TransactionPart do
     field :position, :integer, primary_key: true
     belongs_to :category, Category
     field :amount, :decimal
+    belongs_to :purchase, Transaction
+    field :with_purchase, :boolean
   end
 end

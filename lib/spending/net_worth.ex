@@ -1,16 +1,32 @@
 defmodule Spending.NetWorth do
   @moduledoc """
   Everything a User owns minus everything they owe, now and over time, one for each
-  currency. It counts their own Accounts, not those Shared with them, and their
-  Possessions.
+  currency. It counts their own Accounts, those shared with them that they count in
+  their totals, and their Possessions.
 
   An Account from a bank counts from its first sync, by what its bank reported
   (`Spending.Balance`). A Manual one counts from the day it was added, or its first
   Transaction, by its Transactions. A Possession counts from its first value. Each
   amount holds until the next one.
+
+  An Account that is shared with them counts from the day it was. Its past is its
+  balance now without the Transactions they can see since, never what its bank
+  reported or its own Transactions add up to: a step between those that no
+  Transaction explains would give away one that is kept from them.
   """
   import Ecto.Query
-  alias Spending.{Account, Accounts, Balance, Possessions, Repo, TimeZone, Transaction}
+
+  alias Spending.{
+    Access,
+    Account,
+    Accounts,
+    Balance,
+    Possessions,
+    Repo,
+    Sharing,
+    TimeZone,
+    Transaction
+  }
 
   defstruct [:currency, :now, :owned, :owed, :points]
 
@@ -26,7 +42,11 @@ defmodule Spending.NetWorth do
   @spec list(Spending.User.t()) :: [t]
   def list(user) do
     today = TimeZone.today(user)
-    {manual, fed} = user |> accounts() |> Enum.split_with(&Account.manual?/1)
+
+    {shared, own} =
+      user |> Accounts.list() |> Enum.filter(& &1.counted) |> Enum.split_with(& &1.shared_by)
+
+    {manual, fed} = Enum.split_with(own, &Account.manual?/1)
     possessions = Possessions.list(user)
     sums = sums(manual)
     began = began(user, fed)
@@ -34,9 +54,10 @@ defmodule Spending.NetWorth do
     # Each with the day it begins, what it is now, and what it was on a day
     manual = for a <- manual, do: by_hand(a, sums[a.id] || [], user)
     possessions = for p <- possessions, do: possession(p)
+    others = manual ++ shared(user, shared) ++ possessions
 
     first =
-      Enum.min([today | Enum.map(manual ++ possessions, & &1.from) ++ Map.values(began)], Date)
+      Enum.min([today | Enum.map(others, & &1.from) ++ Map.values(began)], Date)
 
     days = days(first, today)
     reported = reported(fed, Enum.with_index(days), TimeZone.of(user))
@@ -51,16 +72,13 @@ defmodule Spending.NetWorth do
       end
 
     others =
-      for item <- manual ++ possessions do
+      for item <- others do
         past = for day <- days, do: if(not Date.before?(day, item.from), do: item.on.(day))
         %{currency: item.currency, now: item.now, past: past}
       end
 
     add_up(fed ++ others, days)
   end
-
-  @doc "The User's own Accounts, with their balances."
-  def accounts(user), do: user |> Accounts.list() |> Enum.filter(&(&1.user_id == user.id))
 
   # `past` has an amount for each of the days, or nil, and `now` stands for the last.
   defp add_up(items, days) do
@@ -126,6 +144,39 @@ defmodule Spending.NetWorth do
         ])
       end
     }
+  end
+
+  defp shared(_, []), do: []
+
+  defp shared(user, accounts) do
+    since = Sharing.since(user)
+
+    seen =
+      user
+      |> Access.transactions()
+      |> exclude(:preload)
+      |> where([transaction: t], t.account_id in ^Enum.map(accounts, & &1.id))
+      |> group_by([transaction: t], [t.account_id, t.date])
+      |> select([transaction: t], {t.account_id, t.date, sum(t.amount)})
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), fn {_, date, amount} -> {date, amount} end)
+
+    # One that has just been removed isn't there any more.
+    for account <- accounts, at = since[account.id] do
+      later = seen[account.id] || []
+
+      %{
+        currency: account.currency,
+        now: account.balance,
+        from: at |> TimeZone.local(user) |> DateTime.to_date(),
+        on: fn day ->
+          sum([
+            account.balance
+            | for({date, amount} <- later, Date.after?(date, day), do: Decimal.negate(amount))
+          ])
+        end
+      }
+    end
   end
 
   defp possession(possession) do

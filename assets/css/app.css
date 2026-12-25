@@ -1091,3 +1091,41 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+/* What is shared with somebody else, or by them */
+
+.cards .owner {
+  font-size: 13px;
+}
+
+.viewers li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+#shared > * + * {
+  margin-top: 12px;
+}
+
+#shared .sorted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.note {
+  white-space: pre-line;
+}
+
+div#shared {
+  margin-bottom: 12px;
+}
+
+.rows .no-select {
+  width: 44px;
+}
+
+form + [role="status"]:not(:empty) {
+  margin-top: 12px;
+}

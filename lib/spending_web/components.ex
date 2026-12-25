@@ -197,21 +197,33 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  @doc "Accounts as cards, one color each, leading to their pages. Grouped, if the User has groups."
+  @doc """
+  Accounts as cards, one color each, leading to their pages. Grouped, if the User
+  has groups, with those that are shared with them last.
+  """
   attr :accounts, :list, required: true
   attr :to_review, :boolean, default: false, doc: "only those To Review"
+  attr :counted, :boolean, default: false, doc: "only those in the User's own totals"
 
   def account_cards(assigns) do
     # An Account keeps its color whatever its group, and whichever are shown.
     {grouped, alone} =
       assigns.accounts
       |> Enum.with_index()
-      |> Enum.reject(fn {a, _} -> assigns.to_review and Account.to_review(a) == [] end)
+      |> Enum.reject(fn {a, _} ->
+        (assigns.to_review and Account.to_review(a) == []) or (assigns.counted and not a.counted)
+      end)
       |> Enum.split_with(fn {account, _} -> account.group end)
+
+    {shared, alone} = Enum.split_with(alone, fn {account, _} -> account.shared_by end)
 
     groups = grouped |> Enum.group_by(fn {account, _} -> account.group end) |> Enum.sort()
     rest = if groups == [], do: nil, else: gettext("In no group")
     groups = if alone == [], do: groups, else: groups ++ [{rest, alone}]
+
+    groups =
+      if shared == [], do: groups, else: groups ++ [{gettext("Shared with you"), shared}]
+
     assigns = assign(assigns, :groups, groups)
 
     ~H"""
@@ -222,6 +234,9 @@ defmodule SpendingWeb.Components do
           <li :for={{account, n} <- accounts}>
             <.link navigate={~p"/accounts/#{account}"} style={"background: var(--c#{rem(n, 7) + 1})"}>
               <span class="name">{Account.name(account)} <.icon name="wallet" /></span>
+              <span :if={account.shared_by} class="owner">
+                {gettext("%{owner}'s", owner: account.shared_by)}
+              </span>
               <.balance account={account} />
               <span :if={Account.kind(account) != :other} class="kind">
                 {account_kind(Account.kind(account))}
@@ -238,7 +253,8 @@ defmodule SpendingWeb.Components do
   @doc """
   Transactions as rows, each leading to its own page, as
   `Spending.Access.transactions/2` loads them. `more` offers the next ones, with
-  the event `"more"`. With the ids that are `selected`, in a form, each has a checkbox.
+  the event `"more"`. With the ids that are `selected`, in a form, each of the User's
+  own has a checkbox.
   """
   attr :transactions, :list, required: true
   attr :more, :boolean, default: false
@@ -247,10 +263,14 @@ defmodule SpendingWeb.Components do
   attr :target, :any, default: nil, doc: "the component that gets the event"
 
   def transaction_list(assigns) do
+    # Those of somebody else have none, but stay in line with the others.
+    own = Enum.any?(assigns.transactions, &(&1.account.shared_by == nil))
+    assigns = assign(assigns, :boxes, assigns.selected != nil and own)
+
     ~H"""
     <ul class="rows" id="transactions">
       <li :for={transaction <- @transactions}>
-        <label :if={@selected} class="select">
+        <label :if={@selected && !transaction.account.shared_by} class="select">
           <input
             type="checkbox"
             id={"select-#{transaction.id}"}
@@ -260,12 +280,13 @@ defmodule SpendingWeb.Components do
             aria-label={gettext("Select %{name}", name: Transaction.name(transaction))}
           />
         </label>
+        <span :if={@boxes && transaction.account.shared_by} class="no-select"></span>
         <.link navigate={~p"/transactions/#{transaction}"}>
           <span>
             <b>{Transaction.name(transaction)}</b>
             <small>
               {if @show_account,
-                do: "#{day(transaction.date)}, #{Account.name(transaction.account)}",
+                do: "#{day(transaction.date)}, #{Account.label(transaction.account)}",
                 else: day(transaction.date)}{if transaction.pending, do: ", " <> gettext("Pending")}
             </small>
           </span>
@@ -300,7 +321,7 @@ defmodule SpendingWeb.Components do
     ~H"""
     <.link navigate={~p"/transactions/#{@transaction}"}>{Transaction.name(@transaction)}</.link>, {day(
       @transaction.date
-    )}, {Account.name(@transaction.account)}
+    )}, {Account.label(@transaction.account)}
     <.amount value={@transaction.amount} currency={@transaction.account.currency} signed />
     """
   end

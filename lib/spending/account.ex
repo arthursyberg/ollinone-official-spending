@@ -63,6 +63,10 @@ defmodule Spending.Account do
     # User said that it is none (`Spending.SameAccounts`)
     field :may_be, {:array, :binary_id}, default: []
     field :told_apart, :boolean, default: false
+    # For whoever sees it, from `Spending.Access`: its owner's name if that isn't them,
+    # and whether it is in their own totals
+    field :shared_by, :string, virtual: true
+    field :counted, :boolean, virtual: true, default: true
     field :inserted_at, :utc_datetime_usec
     belongs_to :user, User
     belongs_to :simplefin_connection, Connection
@@ -82,6 +86,12 @@ defmodule Spending.Account do
   @doc "What to call it."
   def name(%__MODULE__{} = account), do: account.chosen_name || account.name
 
+  @doc "What to call it where others are too: with its owner's name, if that is someone else."
+  def label(%__MODULE__{shared_by: nil} = account), do: name(account)
+
+  def label(%__MODULE__{shared_by: owner} = account),
+    do: gettext("%{account} (%{owner}'s)", account: name(account), owner: owner)
+
   @spec kind(t) :: kind
   def kind(%__MODULE__{} = account), do: account.chosen_kind || account.guessed_kind || :other
 
@@ -91,9 +101,11 @@ defmodule Spending.Account do
   @doc """
   What the App guessed and isn't sure of, which marks the Account To Review:
   `:kind`, `:owed` for whether its balance is owed or in credit, and `:same` for
-  whether it is an earlier one.
+  whether it is an earlier one. That is only for its owner to know.
   """
   @spec to_review(t) :: [:kind | :owed | :same]
+  def to_review(%__MODULE__{shared_by: "" <> _}), do: []
+
   def to_review(%__MODULE__{} = account) do
     kind = account.chosen_kind == nil and account.kind_unsure
 

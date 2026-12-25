@@ -17,12 +17,13 @@ defmodule Spending.Loan do
         }
 
   @doc """
-  For an Account with its balance. nil if it is no loan with an interest rate.
+  For the User's own Account with its balance. nil if it is no loan with an interest
+  rate, or somebody else's: what they typed about it is theirs.
   `paid_off` is `:never` if the payment doesn't lower it, and `:unknown` without one.
   """
   @spec payoff(Spending.User.t(), Account.t()) :: payoff | nil
   def payoff(user, %Account{interest_rate: rate} = account) do
-    if Account.kind(account) == :loan and rate != nil do
+    if Account.kind(account) == :loan and rate != nil and account.shared_by == nil do
       today = TimeZone.today(user)
       payment = account.monthly_payment || paid_lately(user, account, today)
 

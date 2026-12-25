@@ -1,7 +1,7 @@
 defmodule SpendingWeb.NetWorthLive do
   @moduledoc "What the User owns minus what they owe, over time, and what that is made of."
   use SpendingWeb, :live_view
-  alias Spending.{Money, NetWorth, Possessions}
+  alias Spending.{Accounts, Money, NetWorth, Possessions}
   alias SpendingWeb.{Chart, Selection}
 
   @impl true
@@ -12,7 +12,7 @@ defmodule SpendingWeb.NetWorthLive do
      assign(socket,
        page_title: gettext("Net Worth"),
        worths: NetWorth.list(user),
-       accounts: NetWorth.accounts(user),
+       accounts: Accounts.list(user),
        possessions: Possessions.list(user)
      )}
   end
@@ -72,8 +72,8 @@ defmodule SpendingWeb.NetWorthLive do
           </li>
         </ul>
       </.panel>
-      <.panel :if={@accounts != []} title={gettext("Your Accounts")}>
-        <.account_cards accounts={@accounts} />
+      <.panel :if={Enum.any?(@accounts, & &1.counted)} title={gettext("Your Accounts")}>
+        <.account_cards accounts={@accounts} counted />
       </.panel>
     </Layouts.app>
     """

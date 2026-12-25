@@ -54,7 +54,7 @@ defmodule Spending.BrowserNetWorthTest do
   # A drag is the only way here to leave the mouse somewhere.
   defp point_at_chart(page) do
     page
-    |> drag(".net-worth .sides", to: ".chart .place >> nth=14")
+    |> drag(".net-worth .sides", to: ".chart .target >> nth=14")
     |> evaluate(
       "[...document.querySelectorAll('.tip')].filter(tip => getComputedStyle(tip).visibility == 'visible').length",
       &assert(&1 == 1)
@@ -83,7 +83,8 @@ defmodule Spending.BrowserNetWorthTest do
     |> screen("possession", mode)
     |> click_link("Net Worth")
     |> assert_has(".net-worth", text: "$76,000.25")
-    |> assert_has(".chart polyline")
+    |> assert_has(".chart text", text: "$300K")
+    |> assert_has(".chart text", text: "$0", exact: true)
     |> screen("net-worth", mode)
     |> point_at_chart()
     |> screenshot("net-worth-hover-#{mode}.png")

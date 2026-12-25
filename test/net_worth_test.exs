@@ -232,6 +232,65 @@ defmodule Spending.NetWorthTest do
     assert ctx.conn |> open(home) |> all("#values li") |> Enum.count() == 2
   end
 
+  describe "an Account that is shared" do
+    setup ctx do
+      ben = sign_in(ctx.app, "ben")
+      add_account(ben, name: "Tin", starting_balance: "1")
+      Map.put(ctx, :ben, ben)
+    end
+
+    defp count_in(conn, path),
+      do: conn |> open(path) |> element("button", "Count it in my totals") |> render_click()
+
+    test "is in the Net Worth of who counts it, from the day it was shared", ctx do
+      joint = add_account(ctx.conn, name: "Joint", starting_balance: "100")
+      add_transaction(ctx.conn, joint, amount: "30", date: "2026-06-10")
+      TestClock.advance(ctx.app.clock, day: 2)
+      share(ctx.conn, joint, "ben")
+      assert worths(ctx.ben)["USD"] == ["$1.00", "$1.00", "$0.00"]
+
+      count_in(ctx.ben, joint)
+      assert worths(ctx.ben)["USD"] == ["$71.00", "$71.00", "$0.00"]
+      TestClock.advance(ctx.app.clock, day: 1)
+      add_transaction(ctx.conn, joint, amount: "5", date: "2026-06-18")
+
+      assert history(ctx.ben) == [
+               {"Jun 18, 2026", "$66.00"},
+               {"Jun 17, 2026", "$71.00"},
+               {"Jun 16, 2026", "$1.00"},
+               {"Jun 15, 2026", "$1.00"}
+             ]
+
+      assert worths(ctx.conn)["USD"] == ["$65.00", "$65.00", "$0.00"]
+      stop_sharing(ctx.conn, joint)
+      assert worths(ctx.ben)["USD"] == ["$1.00", "$1.00", "$0.00"]
+    end
+
+    test "shows a viewer no change of its balance that they see no Transaction for", ctx do
+      connect(ctx)
+      [path] = ctx.conn |> open("/") |> all("#accounts a") |> LazyHTML.attribute("href")
+      share(ctx.conn, path, "ben")
+      count_in(ctx.ben, path)
+      TestClock.advance(ctx.app.clock, day: 1)
+      buy(ctx, "Coffee", amount: "-4", on: ~D[2026-06-16])
+      StandInSimpleFIN.update_account(ctx.simplefin, ctx.account, balance: "46")
+      sync_now(ctx)
+
+      assert history(ctx.conn) == [{"Jun 16, 2026", "$46.00"}, {"Jun 15, 2026", "$100.00"}]
+      assert history(ctx.ben) == [{"Jun 16, 2026", "$47.00"}, {"Jun 15, 2026", "$51.00"}]
+    end
+
+    test "keeps what its owner typed about a loan to themselves", ctx do
+      fields = [name: "Car loan", chosen_kind: "loan", starting_balance: "-500"]
+      loan = add_account(ctx.conn, fields)
+      rate = %{interest_rate_text: "6", monthly_payment_text: "50"}
+      ctx.conn |> open(loan <> "/edit") |> form("#account", account: rate) |> render_submit()
+      share(ctx.conn, loan, "ben")
+      assert has_element?(open(ctx.conn, loan), "#payoff")
+      refute has_element?(open(ctx.ben, loan), "#payoff")
+    end
+  end
+
   defp two_values(conn, path) do
     update_value(conn, path, amount_text: "3", date: "2026-06-01")
     conn |> open(path) |> render()

@@ -97,9 +97,16 @@ defmodule Spending.ManualAccountsTest do
     assert view |> element("#accounts a", "Village") |> render() |> text() =~ "−€500.00"
   end
 
-  test "a long list opens in parts", %{conn: conn} do
-    account = add_account(conn)
-    for n <- 1..101, do: add_transaction(conn, account, description: "No. #{n}", amount: "1")
+  test "a long list opens in parts", %{app: app, conn: conn} do
+    # One by hand, and the others from a bank, as typing them all takes long.
+    add_transaction(conn, add_account(conn), description: "By hand", amount: "1")
+    bank = StandInSimpleFIN.add_bank(app.simplefin, "Village Bank")
+    account = StandInSimpleFIN.add_account(app.simplefin, bank)
+
+    for n <- 1..100,
+        do: StandInSimpleFIN.add_transaction(app.simplefin, account, description: "No. #{n}")
+
+    connect_simplefin(conn, StandInSimpleFIN.setup_token(app.simplefin))
 
     {:ok, view, _} = live(conn, "/transactions")
     assert length(rows(view)) == 100

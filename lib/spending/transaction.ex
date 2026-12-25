@@ -106,8 +106,11 @@ defmodule Spending.Transaction do
   @doc """
   What the App isn't sure of, which marks it To Review: its `:category`, which is
   guessed, or whether it is a `:duplicate`. It hardly matters what a Transfer was for.
+  That is only for the one who can answer.
   """
   @spec to_review(t) :: [:category | :duplicate]
+  def to_review(%__MODULE__{account: %Account{shared_by: "" <> _}}), do: []
+
   def to_review(%__MODULE__{edit: edit} = transaction) do
     category =
       transaction.category_unsure and transaction.refund == nil and

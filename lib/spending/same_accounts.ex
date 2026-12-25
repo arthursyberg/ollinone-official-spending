@@ -28,6 +28,7 @@ defmodule Spending.SameAccounts do
     Recognizing,
     Repo,
     Rule,
+    Sharing,
     Sync,
     Transaction,
     Transfers,
@@ -214,7 +215,7 @@ defmodule Spending.SameAccounts do
 
   def questions(user, account) do
     user
-    |> Access.accounts()
+    |> Access.accounts(:change)
     |> where([account: a], a.id in ^account.may_be)
     |> order_by([account: a], [a.inserted_at, a.id])
     |> Repo.all()
@@ -241,7 +242,9 @@ defmodule Spending.SameAccounts do
     |> Repo.update!()
   end
 
-  # Makes the two one. `answer` is what came for the new one, for `Spending.Matching`.
+  # Makes the two one. Who could see the earlier one still can; whoever only the new one
+  # was shared with can't, as nobody chose to show them the history. `complete` and
+  # `covers` are about what came for the new one, for `Spending.Matching`.
   defp join(user_id, id, earlier_id, here, complete, covers) do
     Repo.transact(fn ->
       lock(user_id)
@@ -251,12 +254,21 @@ defmodule Spending.SameAccounts do
       earlier = Repo.get(Account, earlier_id)
 
       if account && earlier && asked?(account, earlier, here) do
+        viewers = Sharing.viewer_ids(account.id)
         first = join_transactions(account, earlier, complete, covers)
-        {:ok, become(account, earlier, here, first)}
+        {:ok, {become(account, earlier, here, first), viewers}}
       else
         {:error, :answered}
       end
     end)
+    |> case do
+      {:ok, {account, viewers}} ->
+        Sharing.tell(viewers)
+        {:ok, account}
+
+      error ->
+        error
+    end
   end
 
   # A sync that is sure needn't have asked.
@@ -384,7 +396,7 @@ defmodule Spending.SameAccounts do
 
   @doc "Deletes an Account and all that is in it, for everyone. No sync brings it back."
   def delete!(user, id) do
-    {:ok, account} =
+    {:ok, {account, viewers}} =
       Repo.transact(fn ->
         account = Access.account!(user, id, :change)
         lock(account.user_id)
@@ -392,9 +404,10 @@ defmodule Spending.SameAccounts do
         account = Access.account!(user, account.id, :change)
         forget_question(account.id, account.user_id)
         if account.source_id, do: remember(account, account.source_id)
+        viewers = Sharing.viewer_ids(account.id)
         # Which leaves its former ids without an Account.
         Repo.delete!(account)
-        {:ok, account}
+        {:ok, {account, viewers}}
       end)
 
     # Without it, another may be the only other side of a Transfer that fits.
@@ -408,6 +421,7 @@ defmodule Spending.SameAccounts do
     end
 
     tell(account)
+    Sharing.tell(viewers)
     :ok
   end
 

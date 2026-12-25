@@ -1,20 +1,33 @@
 defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts, Connections, Holding, Loan, Money, SameAccounts}
+
+  alias Spending.{
+    Account,
+    Accounts,
+    Connections,
+    Holding,
+    Loan,
+    Money,
+    SameAccounts,
+    Sharing
+  }
+
   alias SpendingWeb.{Net, SyncStatus}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     account = Accounts.get!(socket.assigns.current_user, id)
     connection = Connections.feeding(socket.assigns.current_user, account)
+    viewers = if account.shared_by, do: [], else: Sharing.viewers(socket.assigns.current_user, id)
 
     {:ok,
      socket
      |> assign(
-       page_title: Account.name(account),
+       page_title: Account.label(account),
        account: account,
        connection: connection,
+       viewers: viewers,
        holdings: Holding.list(account),
        payoff: Loan.payoff(socket.assigns.current_user, account)
      )
@@ -43,6 +56,18 @@ defmodule SpendingWeb.AccountLive do
     {:noreply, load(socket)}
   end
 
+  # By someone it is shared with
+
+  def handle_event("count", %{"counted" => counted}, socket) do
+    Sharing.count!(socket.assigns.current_user, socket.assigns.account.id, counted == "true")
+    {:noreply, load(socket)}
+  end
+
+  def handle_event("remove", _params, socket) do
+    Sharing.remove!(socket.assigns.current_user, socket.assigns.account.id)
+    {:noreply, push_navigate(socket, to: ~p"/transactions")}
+  end
+
   @impl true
   def handle_info(:transactions_changed, socket), do: {:noreply, load(socket)}
 
@@ -66,11 +91,18 @@ defmodule SpendingWeb.AccountLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app page={:transactions} title={Account.name(@account)}>
+    <Layouts.app page={:transactions} title={Account.label(@account)}>
       <.panel title={Account.name(@account)}>
         <:aside>
-          <.button navigate={~p"/accounts/#{@account}/edit"}>{gettext("Change")}</.button>
+          <div :if={!@account.shared_by} class="actions">
+            <.button navigate={~p"/accounts/#{@account}/share"}>{gettext("Share")}</.button>
+            <.button navigate={~p"/accounts/#{@account}/edit"}>{gettext("Change")}</.button>
+          </div>
         </:aside>
+        <.shared :if={@account.shared_by} account={@account} />
+        <p :if={@viewers != []} id="shared-with">
+          {gettext("Shared with %{names}", names: Enum.map_join(@viewers, ", ", & &1.username))}
+        </p>
         <p>
           {if Account.manual?(@account), do: gettext("Kept by hand"), else: gettext("From SimpleFIN")}{if @account.institution,
             do: ", " <> @account.institution}
@@ -94,7 +126,8 @@ defmodule SpendingWeb.AccountLive do
         <.same :if={@earlier != []} earlier={@earlier} />
         <div
           :if={
-            Account.owing?(@account) and not Account.manual?(@account) and
+            @account.shared_by == nil and Account.owing?(@account) and
+              not Account.manual?(@account) and
               not Decimal.equal?(@account.balance, 0)
           }
           class="actions"
@@ -115,13 +148,17 @@ defmodule SpendingWeb.AccountLive do
           </.button>
         </div>
       </.panel>
-      <.loan :if={Account.kind(@account) == :loan} account={@account} payoff={@payoff} />
+      <.loan
+        :if={Account.kind(@account) == :loan and @account.shared_by == nil}
+        account={@account}
+        payoff={@payoff}
+      />
       <.holdings :if={@holdings != []} holdings={@holdings} />
       <Net.net net={@net} path={~p"/accounts/#{@account}"} />
       <.panel title={gettext("Transactions")}>
         <:aside>
           <.button
-            :if={Account.manual?(@account)}
+            :if={Account.manual?(@account) && !@account.shared_by}
             navigate={~p"/accounts/#{@account}/transactions/new"}
           >
             {gettext("Add a Transaction")}
@@ -210,6 +247,42 @@ defmodule SpendingWeb.AccountLive do
 
   attr :account, Account, required: true
 
+  defp shared(assigns) do
+    ~H"""
+    <div id="shared">
+      <p>
+        {gettext("%{owner} shares this with you. You can look, but not change anything.",
+          owner: @account.shared_by
+        )}
+      </p>
+      <p>
+        {if @account.counted,
+          do: gettext("It counts in your own totals."),
+          else: gettext("It doesn't count in your own totals.")}
+      </p>
+      <div class="actions">
+        <.button phx-click="count" phx-value-counted={to_string(!@account.counted)}>
+          {if @account.counted,
+            do: gettext("Leave it out of my totals"),
+            else: gettext("Count it in my totals")}
+        </.button>
+        <.button
+          phx-click="remove"
+          data-confirm={
+            gettext("Remove this Account from your Spending? Only %{owner} can share it again.",
+              owner: @account.shared_by
+            )
+          }
+        >
+          {gettext("Remove")}
+        </.button>
+      </div>
+    </div>
+    """
+  end
+
+  attr :account, Account, required: true
+
   defp review(assigns) do
     ~H"""
     <div class="review">
@@ -236,7 +309,7 @@ defmodule SpendingWeb.AccountLive do
     <div id="same" class="duplicate">
       <p>
         {gettext(
-          "If it is, they become one, with all that is in both and what you changed. That can't be undone."
+          "If it is, they become one, with all that is in both and what you changed. That can't be undone. Whoever you shared the earlier one with then sees all of it, and nobody else does."
         )}
       </p>
       <ul class="rows">
