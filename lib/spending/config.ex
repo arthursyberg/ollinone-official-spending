@@ -27,6 +27,9 @@ defmodule Spending.Config do
                 starting_wait_ms: 10_000,
                 # How often an open page looks whether its access token has run out
                 session_check_ms: 5_000,
+                # Test images only: when to take an access token to have run out,
+                # sooner than the Hub says. nil in every release.
+                test_access_token_s: nil,
                 # nil means priv/repo/migrations
                 migrations_path: nil
               ]
