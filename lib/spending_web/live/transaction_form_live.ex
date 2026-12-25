@@ -4,7 +4,7 @@ defmodule SpendingWeb.TransactionFormLive do
   from a bank, whose amount and date are locked.
   """
   use SpendingWeb, :live_view
-  alias Spending.{Access, Account, Accounts}
+  alias Spending.{Access, Account, Accounts, Categories}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -27,6 +27,7 @@ defmodule SpendingWeb.TransactionFormLive do
     {:ok,
      socket
      |> assign(page_title: title, transaction: transaction)
+     |> load_categories()
      |> put_form(Accounts.change_transaction(transaction))}
   end
 
@@ -40,13 +41,18 @@ defmodule SpendingWeb.TransactionFormLive do
 
     case Accounts.save_transaction(user, transaction, params) do
       {:ok, _} -> {:noreply, back(socket)}
-      {:error, changeset} -> {:noreply, put_form(socket, changeset)}
+      {:error, changeset} -> {:noreply, socket |> load_categories() |> put_form(changeset)}
     end
   end
 
   def handle_event("delete", _params, socket) do
     Accounts.delete_transaction!(socket.assigns.current_user, socket.assigns.transaction.id)
     {:noreply, back(socket)}
+  end
+
+  defp load_categories(socket) do
+    %{current_user: user, transaction: %{edit: edit}} = socket.assigns
+    assign(socket, :categories, Categories.choices(user, edit && edit.category_id))
   end
 
   defp put_form(socket, changeset),
@@ -100,6 +106,14 @@ defmodule SpendingWeb.TransactionFormLive do
             autocomplete="off"
           />
           <.input field={@form[:date]} type="date" label={gettext("Date")} />
+          <.inputs_for :let={edit} field={@form[:edit]}>
+            <.input
+              field={edit[:category_id]}
+              type="select"
+              label={gettext("Category")}
+              options={[{gettext("None yet"), ""} | @categories]}
+            />
+          </.inputs_for>
           <div class="actions">
             <.button type="submit">{gettext("Save")}</.button>
             <.button navigate={~p"/accounts/#{@transaction.account}"}>{gettext("Cancel")}</.button>

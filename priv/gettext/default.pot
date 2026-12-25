@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:17
-#: lib/spending_web/components/layouts.ex:52
+#: lib/spending_web/components/layouts.ex:53
 #: lib/spending_web/components/layouts/root.html.heex:7
 #, elixir-autogen, elixir-format
 msgid "Spending"
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Spending signs you in through your Hub, which isn't answering. It may be starting."
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:68
+#: lib/spending_web/components/layouts.ex:69
 #, elixir-autogen, elixir-format
 msgid "Switch light and dark"
 msgstr ""
@@ -126,6 +126,7 @@ msgid "Accounts"
 msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:46
+#: lib/spending_web/live/category_form_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr ""
@@ -149,7 +150,7 @@ msgstr ""
 msgid "All Transactions"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:98
+#: lib/spending_web/live/transaction_form_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "Amount in %{currency}"
 msgstr ""
@@ -160,7 +161,9 @@ msgid "An Account you keep by hand"
 msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:47
-#: lib/spending_web/live/transaction_form_live.ex:105
+#: lib/spending_web/live/category_delete_live.ex:53
+#: lib/spending_web/live/category_form_live.ex:79
+#: lib/spending_web/live/transaction_form_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -170,12 +173,14 @@ msgstr ""
 msgid "Change a Transaction"
 msgstr ""
 
-#: lib/spending/transaction.ex:46
+#: lib/spending/transaction.ex:49
 #, elixir-autogen, elixir-format
 msgid "Check the year"
 msgstr ""
 
 #: lib/spending/account.ex:47
+#: lib/spending/categories.ex:103
+#: lib/spending/transaction_edit.ex:24
 #, elixir-autogen, elixir-format
 msgid "Choose one from the list"
 msgstr ""
@@ -185,28 +190,32 @@ msgstr ""
 msgid "Currency"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:102
+#: lib/spending_web/live/transaction_form_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:112
+#: lib/spending_web/live/category_delete_live.ex:52
+#: lib/spending_web/live/category_form_live.ex:85
+#: lib/spending_web/live/transaction_form_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:110
+#: lib/spending_web/live/transaction_form_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Delete this Transaction? This can't be undone."
 msgstr ""
 
 #: lib/spending/account.ex:44
-#: lib/spending/transaction.ex:43
+#: lib/spending/category.ex:46
+#: lib/spending/category.ex:56
+#: lib/spending/transaction.ex:46
 #, elixir-autogen, elixir-format
 msgid "Fill this in"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:94
+#: lib/spending_web/live/transaction_form_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "In"
 msgstr ""
@@ -217,21 +226,23 @@ msgid "Kept by hand"
 msgstr ""
 
 #: lib/spending_web/live/account_form_live.ex:32
+#: lib/spending_web/live/category_form_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:94
+#: lib/spending_web/live/transaction_form_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Out"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:104
+#: lib/spending_web/live/category_form_live.ex:78
+#: lib/spending_web/live/transaction_form_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:189
+#: lib/spending_web/components.ex:196
 #, elixir-autogen, elixir-format
 msgid "Show more"
 msgstr ""
@@ -247,7 +258,8 @@ msgid "There are none yet. Open an Account to add one."
 msgstr ""
 
 #: lib/spending/account.ex:45
-#: lib/spending/transaction.ex:44
+#: lib/spending/category.ex:49
+#: lib/spending/transaction.ex:47
 #, elixir-autogen, elixir-format
 msgid "This is too long"
 msgstr ""
@@ -265,17 +277,17 @@ msgstr ""
 msgid "What is in it now (below zero if you owe it)"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:86
+#: lib/spending_web/live/transaction_form_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "What it was"
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:93
+#: lib/spending_web/live/transaction_form_live.ex:99
 #, elixir-autogen, elixir-format
 msgid "Which way the money went"
 msgstr ""
 
-#: lib/spending/transaction.ex:70
+#: lib/spending/transaction.ex:80
 #, elixir-autogen, elixir-format
 msgid "Write an amount above zero"
 msgstr ""
@@ -283,6 +295,611 @@ msgstr ""
 #: lib/spending/money.ex:115
 #, elixir-autogen, elixir-format
 msgid "Write an amount like %{example}"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:56
+#, elixir-autogen, elixir-format
+msgid "A Category for everyone in the household"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:37
+#: lib/spending_web/live/category_form_live.ex:13
+#, elixir-autogen, elixir-format
+msgid "Add a Category"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:67
+#, elixir-autogen, elixir-format
+msgid "Bag"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:94
+#, elixir-autogen, elixir-format
+msgid "Bank"
+msgstr ""
+
+#: lib/spending/category.ex:113
+#, elixir-autogen, elixir-format
+msgid "Bank fees"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:64
+#, elixir-autogen, elixir-format
+msgid "Basket"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:73
+#, elixir-autogen, elixir-format
+msgid "Bed"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:45
+#, elixir-autogen, elixir-format
+msgid "Blue"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:84
+#, elixir-autogen, elixir-format
+msgid "Book"
+msgstr ""
+
+#: lib/spending/category.ex:110
+#, elixir-autogen, elixir-format
+msgid "Books"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:92
+#, elixir-autogen, elixir-format
+msgid "Briefcase"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:71
+#, elixir-autogen, elixir-format
+msgid "Bus"
+msgstr ""
+
+#: lib/spending/category.ex:76
+#: lib/spending_web/category_icons.ex:68
+#, elixir-autogen, elixir-format
+msgid "Car"
+msgstr ""
+
+#: lib/spending/category.ex:79
+#, elixir-autogen, elixir-format
+msgid "Car repairs"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:41
+#: lib/spending_web/live/categories_live.ex:8
+#: lib/spending_web/live/categories_live.ex:34
+#, elixir-autogen, elixir-format
+msgid "Categories"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Category"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Change"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:99
+#, elixir-autogen, elixir-format
+msgid "Change %{name}"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:14
+#, elixir-autogen, elixir-format
+msgid "Change a Category"
+msgstr ""
+
+#: lib/spending/category.ex:75
+#, elixir-autogen, elixir-format
+msgid "Charity"
+msgstr ""
+
+#: lib/spending/category.ex:101
+#, elixir-autogen, elixir-format
+msgid "Childcare"
+msgstr ""
+
+#: lib/spending_web/live/category_delete_live.ex:49
+#, elixir-autogen, elixir-format
+msgid "Choose a Category"
+msgstr ""
+
+#: lib/spending/category.ex:54
+#, elixir-autogen, elixir-format
+msgid "Choose a color"
+msgstr ""
+
+#: lib/spending/category.ex:55
+#, elixir-autogen, elixir-format
+msgid "Choose an icon"
+msgstr ""
+
+#: lib/spending/category.ex:91
+#, elixir-autogen, elixir-format
+msgid "Clothes"
+msgstr ""
+
+#: lib/spending/category.ex:82
+#, elixir-autogen, elixir-format
+msgid "Coffee"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:91
+#, elixir-autogen, elixir-format
+msgid "Coin"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Color"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:66
+#, elixir-autogen, elixir-format
+msgid "Cup"
+msgstr ""
+
+#: lib/spending_web/live/category_delete_live.ex:38
+#, elixir-autogen, elixir-format
+msgid "Delete %{name}"
+msgstr ""
+
+#: lib/spending_web/live/category_delete_live.ex:14
+#, elixir-autogen, elixir-format
+msgid "Delete a Category"
+msgstr ""
+
+#: lib/spending/category.ex:97
+#, elixir-autogen, elixir-format
+msgid "Doctor"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:75
+#, elixir-autogen, elixir-format
+msgid "Drop"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:82
+#, elixir-autogen, elixir-format
+msgid "Dumbbell"
+msgstr ""
+
+#: lib/spending/category.ex:80
+#, elixir-autogen, elixir-format
+msgid "Eating out"
+msgstr ""
+
+#: lib/spending/category.ex:85
+#, elixir-autogen, elixir-format
+msgid "Electricity"
+msgstr ""
+
+#: lib/spending/category.ex:92
+#, elixir-autogen, elixir-format
+msgid "Electronics"
+msgstr ""
+
+#: lib/spending/category.ex:109
+#, elixir-autogen, elixir-format
+msgid "Events"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "Everyone in the household uses this list. What you hide is hidden only for you."
+msgstr ""
+
+#: lib/spending_web/live/category_delete_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "Everyone's Transactions in it move to the Category you choose. Categories inside it stay, on their own. This can't be undone."
+msgstr ""
+
+#: lib/spending/category.ex:100
+#, elixir-autogen, elixir-format
+msgid "Family"
+msgstr ""
+
+#: lib/spending/category.ex:112
+#, elixir-autogen, elixir-format
+msgid "Fees and taxes"
+msgstr ""
+
+#: lib/spending/category.ex:99
+#, elixir-autogen, elixir-format
+msgid "Fitness"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:96
+#, elixir-autogen, elixir-format
+msgid "Flag"
+msgstr ""
+
+#: lib/spending/category.ex:94
+#, elixir-autogen, elixir-format
+msgid "Flights"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:65
+#, elixir-autogen, elixir-format
+msgid "Fork and knife"
+msgstr ""
+
+#: lib/spending/category.ex:77
+#, elixir-autogen, elixir-format
+msgid "Fuel"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:69
+#, elixir-autogen, elixir-format
+msgid "Fuel pump"
+msgstr ""
+
+#: lib/spending/category.ex:107
+#, elixir-autogen, elixir-format
+msgid "Fun"
+msgstr ""
+
+#: lib/spending/category.ex:71
+#, elixir-autogen, elixir-format
+msgid "Furniture"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:86
+#, elixir-autogen, elixir-format
+msgid "Gift"
+msgstr ""
+
+#: lib/spending/category.ex:73
+#, elixir-autogen, elixir-format
+msgid "Gifts"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:48
+#, elixir-autogen, elixir-format
+msgid "Green"
+msgstr ""
+
+#: lib/spending/category.ex:72
+#, elixir-autogen, elixir-format
+msgid "Groceries"
+msgstr ""
+
+#: lib/spending/category.ex:96
+#, elixir-autogen, elixir-format
+msgid "Health"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:87
+#, elixir-autogen, elixir-format
+msgid "Heart"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:53
+#, elixir-autogen, elixir-format
+msgid "Hidden from your list"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Hide"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:84
+#, elixir-autogen, elixir-format
+msgid "Hide %{name}"
+msgstr ""
+
+#: lib/spending/category.ex:111
+#, elixir-autogen, elixir-format
+msgid "Hobbies"
+msgstr ""
+
+#: lib/spending/category.ex:70
+#, elixir-autogen, elixir-format
+msgid "Home repairs"
+msgstr ""
+
+#: lib/spending/category.ex:95
+#, elixir-autogen, elixir-format
+msgid "Hotels"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:60
+#, elixir-autogen, elixir-format
+msgid "House"
+msgstr ""
+
+#: lib/spending/category.ex:68
+#, elixir-autogen, elixir-format
+msgid "Housing"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:69
+#, elixir-autogen, elixir-format
+msgid "Icon"
+msgstr ""
+
+#: lib/spending/category.ex:104
+#, elixir-autogen, elixir-format
+msgid "Income"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:63
+#, elixir-autogen, elixir-format
+msgid "Inside another Category"
+msgstr ""
+
+#: lib/spending/category.ex:115
+#, elixir-autogen, elixir-format
+msgid "Insurance"
+msgstr ""
+
+#: lib/spending/category.ex:106
+#, elixir-autogen, elixir-format
+msgid "Interest"
+msgstr ""
+
+#: lib/spending/category.ex:87
+#, elixir-autogen, elixir-format
+msgid "Internet"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:61
+#, elixir-autogen, elixir-format
+msgid "Key"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:63
+#, elixir-autogen, elixir-format
+msgid "Lamp"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:74
+#, elixir-autogen, elixir-format
+msgid "Lightning bolt"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:80
+#, elixir-autogen, elixir-format
+msgid "Medical cross"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "No, on its own"
+msgstr ""
+
+#: lib/spending_web/live/transaction_form_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "None yet"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "Orange"
+msgstr ""
+
+#: lib/spending/category.ex:116
+#, elixir-autogen, elixir-format
+msgid "Other"
+msgstr ""
+
+#: lib/spending/category.ex:78
+#, elixir-autogen, elixir-format
+msgid "Parking"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:70
+#, elixir-autogen, elixir-format
+msgid "Parking sign"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:85
+#, elixir-autogen, elixir-format
+msgid "Paw"
+msgstr ""
+
+#: lib/spending/category.ex:105
+#, elixir-autogen, elixir-format
+msgid "Paycheck"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "Peach"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:83
+#, elixir-autogen, elixir-format
+msgid "People"
+msgstr ""
+
+#: lib/spending/category.ex:103
+#, elixir-autogen, elixir-format
+msgid "Pets"
+msgstr ""
+
+#: lib/spending/category.ex:98
+#, elixir-autogen, elixir-format
+msgid "Pharmacy"
+msgstr ""
+
+#: lib/spending/category.ex:88
+#: lib/spending_web/category_icons.ex:77
+#, elixir-autogen, elixir-format
+msgid "Phone"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:81
+#, elixir-autogen, elixir-format
+msgid "Pill"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:46
+#, elixir-autogen, elixir-format
+msgid "Pink"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:72
+#, elixir-autogen, elixir-format
+msgid "Plane"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:89
+#, elixir-autogen, elixir-format
+msgid "Play button"
+msgstr ""
+
+#: lib/spending/category.ex:74
+#, elixir-autogen, elixir-format
+msgid "Presents"
+msgstr ""
+
+#: lib/spending/category.ex:89
+#, elixir-autogen, elixir-format
+msgid "Public transport"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:49
+#, elixir-autogen, elixir-format
+msgid "Purple"
+msgstr ""
+
+#: lib/spending/category.ex:69
+#, elixir-autogen, elixir-format
+msgid "Rent or mortgage"
+msgstr ""
+
+#: lib/spending/category.ex:81
+#, elixir-autogen, elixir-format
+msgid "Restaurants"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:93
+#, elixir-autogen, elixir-format
+msgid "Rising line"
+msgstr ""
+
+#: lib/spending/category.ex:102
+#, elixir-autogen, elixir-format
+msgid "School"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:78
+#, elixir-autogen, elixir-format
+msgid "Screen"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:95
+#, elixir-autogen, elixir-format
+msgid "Shield"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:79
+#, elixir-autogen, elixir-format
+msgid "Shirt"
+msgstr ""
+
+#: lib/spending/category.ex:90
+#, elixir-autogen, elixir-format
+msgid "Shopping"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:94
+#, elixir-autogen, elixir-format
+msgid "Show"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:92
+#, elixir-autogen, elixir-format
+msgid "Show %{name}"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:88
+#, elixir-autogen, elixir-format
+msgid "Star"
+msgstr ""
+
+#: lib/spending/category.ex:108
+#, elixir-autogen, elixir-format
+msgid "Streaming"
+msgstr ""
+
+#: lib/spending/category.ex:83
+#, elixir-autogen, elixir-format
+msgid "Takeaway"
+msgstr ""
+
+#: lib/spending/category.ex:114
+#, elixir-autogen, elixir-format
+msgid "Taxes"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:97
+#, elixir-autogen, elixir-format
+msgid "Three dots"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:90
+#, elixir-autogen, elixir-format
+msgid "Ticket"
+msgstr ""
+
+#: lib/spending/category.ex:93
+#, elixir-autogen, elixir-format
+msgid "Travel"
+msgstr ""
+
+#: lib/spending/category.ex:84
+#, elixir-autogen, elixir-format
+msgid "Utilities"
+msgstr ""
+
+#: lib/spending/category.ex:86
+#, elixir-autogen, elixir-format
+msgid "Water"
+msgstr ""
+
+#: lib/spending_web/live/categories_live.ex:35
+#, elixir-autogen, elixir-format
+msgid "What Transactions can be for"
+msgstr ""
+
+#: lib/spending_web/live/category_delete_live.ex:48
+#, elixir-autogen, elixir-format
+msgid "Where its Transactions go"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:76
+#, elixir-autogen, elixir-format
+msgid "Wireless signal"
+msgstr ""
+
+#: lib/spending_web/category_icons.ex:62
+#, elixir-autogen, elixir-format
+msgid "Wrench"
+msgstr ""
+
+#: lib/spending_web/live/category_form_live.ex:47
+#, elixir-autogen, elixir-format
+msgid "Yellow"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:15
+#, elixir-autogen, elixir-format
+msgid "This isn't yours to change"
+msgstr ""
+
+#: lib/spending_web/error_html.ex:16
+#, elixir-autogen, elixir-format
+msgid "You can see it, but not change or delete it."
 msgstr ""
 
 #: lib/spending_web/live/connections_live.ex:141
@@ -309,22 +926,22 @@ msgstr ""
 msgid "Add your banks there."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:186
+#: lib/spending_web/live/connections_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "All your history is in."
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:73
+#: lib/spending_web/live/transaction_form_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:191
+#: lib/spending_web/live/connections_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Bringing in your Accounts."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:194
+#: lib/spending_web/live/connections_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Bringing in your history, back to %{date} so far."
 msgstr ""
@@ -377,7 +994,7 @@ msgstr ""
 msgid "Make a new setup token, and copy all of it."
 msgstr ""
 
-#: lib/spending/simplefin.ex:290
+#: lib/spending/simplefin.ex:295
 #, elixir-autogen, elixir-format
 msgid "No description"
 msgstr ""
@@ -392,12 +1009,12 @@ msgstr ""
 msgid "Paste it here. It works only once."
 msgstr ""
 
-#: lib/spending_web/live/transaction_form_live.ex:71
+#: lib/spending_web/live/transaction_form_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "Pending: your bank hasn't settled it yet."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:160
+#: lib/spending_web/live/connections_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "See your Accounts"
 msgstr ""
@@ -412,12 +1029,12 @@ msgstr ""
 msgid "SimpleFIN gave no proper answer. Try again in a few minutes."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:189
+#: lib/spending_web/live/connections_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN gives no proper answer now. Spending will try again by itself."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:178
+#: lib/spending_web/live/connections_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN no longer accepts this connection. Make a new setup token there and connect again."
 msgstr ""
@@ -432,22 +1049,27 @@ msgstr ""
 msgid "SimpleFIN refused this token: someone else may have used it before you. If you haven't used it yourself, disable it at SimpleFIN to protect your bank data. Then get a new one."
 msgstr ""
 
-#: lib/spending/simplefin.ex:307
+#: lib/spending/simplefin.ex:312
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN reports a problem."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:156
+#: lib/spending_web/live/connections_live.ex:158
+#, elixir-autogen, elixir-format
+msgid "SimpleFIN says about %{bank}: %{message}"
+msgstr ""
+
+#: lib/spending_web/live/connections_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN says: %{message}"
 msgstr ""
 
-#: lib/spending/simplefin.ex:272
+#: lib/spending/simplefin.ex:276
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN sent something about %{account} that Spending can't read."
 msgstr ""
 
-#: lib/spending_web/live/connections_live.ex:184
+#: lib/spending_web/live/connections_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN wants to be paid before it sends anything. Look at your account there."
 msgstr ""
@@ -457,12 +1079,7 @@ msgstr ""
 msgid "SimpleFIN, connected %{date}"
 msgstr ""
 
-#: lib/spending_web/error_html.ex:15
-#, elixir-autogen, elixir-format
-msgid "This can't be changed"
-msgstr ""
-
-#: lib/spending_web/live/transaction_form_live.ex:72
+#: lib/spending_web/live/transaction_form_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "This is what your bank says, so it can't be changed."
 msgstr ""
@@ -472,14 +1089,9 @@ msgstr ""
 msgid "This isn't a SimpleFIN setup token. Copy the whole token and paste it again."
 msgstr ""
 
-#: lib/spending/simplefin.ex:254
+#: lib/spending/simplefin.ex:258
 #, elixir-autogen, elixir-format
 msgid "Unnamed Account"
-msgstr ""
-
-#: lib/spending_web/error_html.ex:16
-#, elixir-autogen, elixir-format
-msgid "You can look at it, but not change it."
 msgstr ""
 
 #: lib/spending_web/live/connections_live.ex:58
@@ -487,7 +1099,7 @@ msgstr ""
 msgid "You have already connected with this token, and each works only once. Get a new one to connect again."
 msgstr ""
 
-#: lib/spending/simplefin.ex:273
+#: lib/spending/simplefin.ex:277
 #, elixir-autogen, elixir-format
 msgid "an Account"
 msgstr ""

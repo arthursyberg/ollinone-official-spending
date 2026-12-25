@@ -12,8 +12,8 @@ defmodule SpendingWeb.ErrorHTML do
 
   def render("403.html", assigns) do
     ~H"""
-    <Layouts.message title={gettext("This can't be changed")}>
-      {gettext("You can look at it, but not change it.")}
+    <Layouts.message title={gettext("This isn't yours to change")}>
+      {gettext("You can see it, but not change or delete it.")}
       <:action><.button href={~p"/"}>{gettext("Back to Spending")}</.button></:action>
     </Layouts.message>
     """

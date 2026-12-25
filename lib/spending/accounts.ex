@@ -72,7 +72,7 @@ defmodule Spending.Accounts do
   @doc "A Transaction to fill in and give to `save_transaction/3`."
   def new_transaction!(user, account_id, date) do
     account = by_hand!(Access.account!(user, account_id, :change))
-    %Transaction{account_id: account.id, account: account, date: date}
+    %Transaction{account_id: account.id, account: account, edit: nil, date: date}
   end
 
   def change_transaction(transaction, params \\ %{}),
@@ -99,7 +99,7 @@ defmodule Spending.Accounts do
 
   # What a bank sent stays as it is.
   defp by_hand!(account),
-    do: if(Account.manual?(account), do: account, else: raise(Access.Refused))
+    do: if(Account.manual?(account), do: account, else: raise(Access.Forbidden))
 
   defp transaction_by_hand!(user, id) do
     transaction = Access.transaction!(user, id, :change)

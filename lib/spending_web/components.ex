@@ -11,7 +11,7 @@ defmodule SpendingWeb.Components do
     router: SpendingWeb.Router,
     statics: SpendingWeb.static_paths()
 
-  alias Spending.Money
+  alias Spending.{Category, Money}
 
   @doc "A flat block with a thick outline and a hard shadow."
   attr :title, :string, required: true
@@ -120,7 +120,10 @@ defmodule SpendingWeb.Components do
     """
   end
 
-  defp errors(assigns) do
+  @doc "What is wrong with a field, for one that `input/1` can't draw."
+  attr :field, Phoenix.HTML.FormField, required: true
+
+  def errors(assigns) do
     ~H"""
     <p :if={@field.errors != []} id={@field.id <> "-errors"} class="error">
       {Enum.map_join(@field.errors, " ", fn {text, _} -> text end)}
@@ -162,8 +165,8 @@ defmodule SpendingWeb.Components do
   end
 
   @doc """
-  Transactions as rows, each leading to its own page, with their `account`
-  loaded. `more` offers the next ones, with the event `"more"`.
+  Transactions as rows, each leading to its own page, as
+  `Spending.Access.transactions/1` loads them. `more` offers the next ones, with the event `"more"`.
   """
   attr :transactions, :list, required: true
   attr :more, :boolean, default: false
@@ -182,11 +185,26 @@ defmodule SpendingWeb.Components do
                 else: day(transaction.date)}
             </small>
           </span>
+          <.category
+            :if={transaction.edit && transaction.edit.category}
+            category={transaction.edit.category}
+          />
           <.amount value={transaction.amount} currency={transaction.account.currency} signed />
         </.link>
       </li>
     </ul>
     <.button :if={@more} phx-click="more">{gettext("Show more")}</.button>
+    """
+  end
+
+  @doc "A Category's name and icon on its color, which always go together."
+  attr :category, Category, required: true
+
+  def category(assigns) do
+    ~H"""
+    <span class="category" style={"background: var(--c#{@category.color})"}>
+      <.icon name={@category.icon} />{Category.name(@category)}
+    </span>
     """
   end
 
@@ -209,6 +227,7 @@ defmodule SpendingWeb.Components do
   @doc """
   A line icon, hidden from screen readers: words next to it, or a label, say
   what it means. Add one by copying its paths from `docs/look/overview.html`.
+  Those of Categories are in `SpendingWeb.CategoryIcons`.
   """
   attr :name, :string, required: true
   attr :size, :integer, default: 18
@@ -236,4 +255,8 @@ defmodule SpendingWeb.Components do
     <circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
     """
   end
+
+  defp paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
+
+  defp paths(assigns), do: SpendingWeb.CategoryIcons.paths(assigns)
 end

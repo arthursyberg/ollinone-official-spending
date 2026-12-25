@@ -33,10 +33,11 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/endpoint.ex`: `/healthz` and `/ollinone/notices` are plugs here (`plugs/`), before sessions and body parsing. Everything else is in `router.ex`.
 - `lib/spending/hub.ex`: all talk with the Hub (sign-in, renewal). `sessions.ex`: who a browser belongs to.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
-- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3` or `transaction!/3`, saying `:see` or `:change`. Anything else raises a 404.
+- `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/1` or `transactions/1`, and fetch one with `account!/3`, `transaction!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403).
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
 - `lib/spending/simplefin.ex`: all talk with SimpleFIN, whose texts it cleans. `connections.ex`: a User's SimpleFIN Connections. `sync.ex`: brings in what they hold. `encryption.ex`: for access keys.
 - `lib/spending/jobs.ex`: runs Oban. Add a job with `Jobs.insert/1`, after what it is about is committed.
+- `lib/spending/categories.ex`: the household's Categories and what each User hides. Show one with `Category.name/1` (a ready-made one has no `name`) or the `category` component. `transaction_edit.ex`: what a User decided about a Transaction, loaded as its `edit`; what the source said is never overwritten by it.
 - `lib/spending_web/router.ex`: new pages go in the `live_session`, new plain routes through `[:browser, :session]`. `test/access_test.exs` fails for one without a session.
 - `lib/spending_web/components.ex`, `components/layouts.ex`: the shared look, below.
 - `assets/`: plain CSS (no Tailwind) and `app.js`, bundled by esbuild.
@@ -57,7 +58,7 @@ Read `docs/look.md` first. A page is:
 ```
 
 - `Layouts.app` draws the top bar and the page's `h1` (for screen readers only). Add the page to `pages/0` there. `Layouts.message` is for dead ends and errors.
-- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`.
+- `SpendingWeb.Components` (imported everywhere): `panel`, `button` (a link when it has `href`, `navigate` or `patch`), `icon_button`, `icon`, `input` (a form field with its errors), `amount`, `category`, `account_cards`, `transaction_list`. Icons are added one at a time from `docs/look/overview.html`; those of Categories are in `category_icons.ex`.
 - Colors are CSS variables with the names in `docs/look.md` (`var(--c1)`), already right for both modes. Write no color elsewhere. A page can load nothing from another host, nor run an inline script (Content-Security-Policy in `router.ex`).
 
 ## Tests
@@ -80,7 +81,7 @@ end
 - It costs about 35 ms. Files run at once but tests within a file don't, so split a slow file.
 - `StandInHub` does the whole sign-in: Users, Restriction, deletion, failed renewals, and `requests/2` for what reached it. Its `sub`s are unique across tests. Extend it rather than mocking Spending's code.
 - `StandInSimpleFIN` is what banks hold, and enforces SimpleFIN's limits: script it with `add_bank`, `add_account`, `add_transaction`, `change_transaction`, `break_bank`, `answer_next` (its `@moduledoc` has an example), then `connect_simplefin(conn, StandInSimpleFIN.setup_token(app.simplefin))`. End with `misuse/1 == []`.
-- `add_account/2` and `add_transaction/3` add them as a User does, and return their page's path.
+- `add_account/2`, `add_transaction/3` and `add_category/2` add them as a User does, and return their page's path.
 - `sign_in/2` once per User gives several Users at once. `TestBrowser` is one browser over time, following redirects to the Hub and back.
 - For what needs a real browser, `use SpendingWeb.BrowserCase, async: true` (example: `test/browser_test.exs`). Every screen gets `assert_accessible/1`, also with `@tag :dark`, and `assert_translated/2`. Compare its `screenshot/2` in both modes with `docs/look/`.
 - `until/1` waits for what Spending does by itself. Advancing the clock 15 minutes makes open pages renew their session.

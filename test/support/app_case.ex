@@ -182,7 +182,8 @@ defmodule SpendingWeb.AppCase do
   @doc """
   Adds a Transaction to the Account at that path and returns its own page's path.
   Fields: `:description`, `:amount`, `:direction` (`"debit"`, the default, or
-  `"credit"`) and `:date` (today).
+  `"credit"`), `:date` (today) and `:category`, as the form has it
+  (`"Eating out › Coffee"`).
   """
   def add_transaction(conn, account, fields \\ []) do
     ids = fn ->
@@ -198,10 +199,55 @@ defmodule SpendingWeb.AppCase do
     {:ok, view, _} = live(conn, account <> "/transactions/new")
     fields = Map.merge(%{description: "Something", amount: "1"}, Map.new(fields))
 
+    fields =
+      case Map.pop(fields, :category) do
+        {nil, fields} -> fields
+        {name, fields} -> Map.put(fields, :edit, %{category_id: option(view, name)})
+      end
+
     {:error, {:live_redirect, _}} =
       submit(view, "#transaction", transaction: as_text(fields, :amount))
 
     List.first(ids.() -- before)
+  end
+
+  @doc """
+  Adds a Category as a User does and returns its page's path. Fields: `:name`,
+  `:color`, `:icon` and `:parent`, a Category's name.
+  """
+  def add_category(conn, fields \\ []) do
+    {:ok, view, _} = live(conn, "/categories/new")
+    fields = Map.merge(%{name: "Something", color: "1", icon: "gift"}, Map.new(fields))
+    {parent, fields} = Map.pop(fields, :parent)
+    fields = if parent, do: Map.put(fields, :parent_id, option(view, parent)), else: fields
+    name = if parent, do: "#{parent} › #{fields.name}", else: fields.name
+
+    {:error, {:live_redirect, _}} = submit(view, "#category", category: fields)
+    "/categories/" <> category_id(conn, name)
+  end
+
+  @doc "The id of the Category with that name, such as `\"Eating out › Coffee\"`, for a User who hasn't hidden it."
+  def category_id(conn, name) do
+    {:ok, view, _} = live(conn, "/categories")
+
+    view
+    |> Phoenix.LiveViewTest.render()
+    |> LazyHTML.from_document()
+    |> LazyHTML.query(~s([data-category="#{name}"]))
+    |> LazyHTML.attribute("id")
+    |> then(fn ["category-" <> id] -> id end)
+  end
+
+  @doc "The value of the option with that text on the page."
+  def option(view, text) do
+    view
+    |> Phoenix.LiveViewTest.render()
+    |> LazyHTML.from_document()
+    |> LazyHTML.query("option")
+    |> Enum.find(&(String.trim(LazyHTML.text(&1)) == text))
+    |> then(&(&1 || raise("no option #{text}")))
+    |> LazyHTML.attribute("value")
+    |> hd()
   end
 
   # The forms' names for amounts, which are text until they are read.

@@ -79,6 +79,12 @@ defmodule SpendingWeb.BrowserCase do
   def assert_accessible(conn) do
     evaluate(conn, File.read!("test/browser/node_modules/axe-core/axe.min.js") <> "; true")
 
+    # Colors on their way from one to another aren't what is checked.
+    evaluate(
+      conn,
+      "Promise.allSettled(document.getAnimations().map(a => a.finished)).then(() => true)"
+    )
+
     evaluate(
       conn,
       """

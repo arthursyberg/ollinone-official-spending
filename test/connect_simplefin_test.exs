@@ -448,6 +448,6 @@ defmodule Spending.ConnectSimpleFINTest do
     assert {403, _, html} =
              assert_error_sent(403, fn -> get(conn, account <> "/transactions/new") end)
 
-    assert html =~ "This can&#39;t be changed"
+    assert html =~ "but not change or delete it"
   end
 end
