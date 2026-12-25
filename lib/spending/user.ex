@@ -11,6 +11,8 @@ defmodule Spending.User do
     field :username, :string
     # An IANA name. Read it with `Spending.TimeZone.of/1`.
     field :time_zone, :string
+    # Hashes of the setup tokens of Connections that are gone
+    field :used_tokens, {:array, :binary}, default: [], redact: true, load_in_query: false
     field :inserted_at, :utc_datetime_usec
   end
 end

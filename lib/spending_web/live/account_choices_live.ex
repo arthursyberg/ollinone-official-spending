@@ -65,6 +65,9 @@ defmodule SpendingWeb.AccountChoicesLive do
           <div class="actions">
             <.button type="submit">{gettext("Save")}</.button>
             <.button navigate={~p"/accounts/#{@account}"}>{gettext("Cancel")}</.button>
+            <.button class="delete" navigate={~p"/accounts/#{@account}/delete"}>
+              {gettext("Delete")}
+            </.button>
           </div>
         </.form>
       </.panel>

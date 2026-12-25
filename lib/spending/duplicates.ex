@@ -138,7 +138,7 @@ defmodule Spending.Duplicates do
     said = Repo.one!(from t in Transaction, where: t.id == ^came_id, select: map(t, @said))
     # Its id at the bank can be used again only once it is gone.
     Repo.delete_all(from t in Transaction, where: t.id == ^came_id)
-    set(gone_id, Map.to_list(said))
+    set(gone_id, [dropped_at: nil, duplicate_of_id: nil] ++ Map.to_list(said))
     forget(gone_id)
   end
 

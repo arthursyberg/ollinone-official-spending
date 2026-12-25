@@ -20,7 +20,8 @@ defmodule Spending.Sync do
 
   Each Account is saved by itself, by the plan of `Spending.Matching`, which says
   what settled, what is a duplicate and what was dropped. Saving the same answer
-  again changes nothing.
+  again changes nothing. `Spending.SameAccounts` says which Account each is, so that
+  a new Connection carries on in those of an earlier one.
   """
   # When to try again is up to `next_sync_at`, on Spending's own clock.
   use Oban.Worker,
@@ -44,6 +45,7 @@ defmodule Spending.Sync do
     Merchant,
     PossibleDuplicate,
     Repo,
+    SameAccounts,
     SimpleFIN,
     TimeZone,
     Transaction
@@ -101,11 +103,17 @@ defmodule Spending.Sync do
     remember(connection, [syncing: false] ++ outcome(result, connection))
   rescue
     error ->
-      # Its text may hold money data.
-      Logger.error("a sync stopped: #{inspect(error.__struct__)}")
-      Repo.update_all(from(c in Connection, where: c.id == ^connection.id), set: [syncing: false])
-      Connections.changed(connection)
-      reraise error, __STACKTRACE__
+      if match?(%Ecto.StaleEntryError{}, error) and Repo.get(Connection, connection.id) == nil,
+        do: Logger.info("a sync stopped, as its User disconnected"),
+        else: stopped(connection, error, __STACKTRACE__)
+  end
+
+  defp stopped(connection, error, stacktrace) do
+    # Its text may hold money data.
+    Logger.error("a sync stopped: #{inspect(error.__struct__)}")
+    Repo.update_all(from(c in Connection, where: c.id == ^connection.id), set: [syncing: false])
+    Connections.changed(connection)
+    reraise error, stacktrace
   end
 
   defp outcome(:ok, connection),
@@ -152,7 +160,9 @@ defmodule Spending.Sync do
 
         now = Clock.now()
 
-        for {account, complete, _} <- came do
+        for {account, complete, first_posted} <- came do
+          account = narrow_gaps(account, first_posted)
+
           cond do
             not complete -> put(account, complete_until: nil)
             first -> put(account, complete_until: now, synced_at: now)
@@ -164,6 +174,16 @@ defmodule Spending.Sync do
         walk_back(connection, key, if(settled?(answer), do: 0, else: empty + 1))
       end
     end
+  end
+
+  # A new Connection may bring what an earlier one could not.
+  defp narrow_gaps(account, first) do
+    gaps =
+      for gap <- account.gaps,
+          first == nil or DateTime.after?(first, gap.from),
+          do: if(first && DateTime.before?(first, gap.to), do: %{gap | to: first}, else: gap)
+
+    if gaps == account.gaps, do: account, else: put(account, gaps: gaps)
   end
 
   defp settled?(answer),
@@ -311,7 +331,7 @@ defmodule Spending.Sync do
     account
     |> Ecto.Changeset.change(complete_until: to, synced_at: now)
     |> Ecto.Changeset.put_embed(:gaps, gaps)
-    |> Repo.update!()
+    |> Repo.update!(allow_stale: true)
   end
 
   # Whether what came begins later than what is known to be in the days before.
@@ -346,13 +366,18 @@ defmodule Spending.Sync do
   # it, and when the first settled Transaction in it was posted.
   defp take(connection, answer, range, errors) do
     new = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
+    here = MapSet.new(answer.accounts, & &1.id)
 
     saved =
       for source <- answer.accounts, into: %{} do
-        {source.id, {save(connection, source, range, new), first_posted(source.transactions)}}
+        {source.id,
+         {save(connection, source, range, new, here), first_posted(source.transactions)}}
       end
 
+    recognize(connection, here, range, new)
     Categorizing.run(connection.user_id)
+    kept_away = SameAccounts.kept_away(connection, for(%{"account_id" => id} <- new, do: id))
+    new = Enum.reject(new, &(&1["account_id"] in kept_away))
 
     unsaved =
       for source <- answer.accounts, {:error, _} <- [elem(saved[source.id], 0)] do
@@ -388,6 +413,17 @@ defmodule Spending.Sync do
     {remember(connection, errors: Enum.uniq(errors ++ new)), came}
   end
 
+  # The first sync goes back from now, a later one forward to the latest days, which it has.
+  defp recognize(connection, here, {from, to}, errors) do
+    first = connection.first_synced_at == nil
+    covers = if first or DateTime.after?(to, Clock.now()), do: from
+    SameAccounts.recognize(connection, here, errors, covers)
+  rescue
+    # They stay apart, and the next answer is looked at again.
+    error ->
+      Logger.warning("Accounts weren't compared: #{inspect(error.__struct__)}")
+  end
+
   defp first_posted(transactions) do
     transactions
     |> Enum.reject(& &1.pending)
@@ -409,7 +445,9 @@ defmodule Spending.Sync do
           order_by: [a.inserted_at, a.id]
       )
 
-  defp put(account, changes), do: account |> Ecto.Changeset.change(changes) |> Repo.update!()
+  # Its User may have deleted it meanwhile.
+  defp put(account, changes),
+    do: account |> Ecto.Changeset.change(changes) |> Repo.update!(allow_stale: true)
 
   defp remember(connection, changes) do
     connection = connection |> Ecto.Changeset.change(changes) |> Repo.update!()
@@ -422,50 +460,12 @@ defmodule Spending.Sync do
   defp latest(a, b), do: Enum.max([a, b], DateTime)
   defp older?(time, days), do: DateTime.diff(Clock.now(), time) > days * @day_s
 
-  defp save(connection, source, range, errors) do
-    now = Clock.now()
-
+  defp save(connection, source, range, errors, here) do
     Repo.transaction(fn ->
       zone = TimeZone.lock(connection.user_id)
-      before = AccountGuess.before(connection, source)
 
-      account =
-        Repo.insert!(
-          %Account{
-            user_id: connection.user_id,
-            simplefin_connection_id: connection.id,
-            source_id: source.id,
-            source_connection_id: source.connection_id,
-            name: source.name,
-            currency: source.currency,
-            institution: source.institution,
-            reported_balance: source.balance,
-            balance_at: source.balance_at || now,
-            inserted_at: now
-          },
-          on_conflict:
-            from(a in Account,
-              update: [
-                set: [
-                  name: fragment("EXCLUDED.name"),
-                  institution: fragment("COALESCE(EXCLUDED.institution, ?)", a.institution),
-                  source_connection_id:
-                    fragment("COALESCE(EXCLUDED.source_connection_id, ?)", a.source_connection_id),
-                  reported_balance: fragment("EXCLUDED.reported_balance"),
-                  balance_at: fragment("EXCLUDED.balance_at")
-                ]
-              ]
-            ),
-          conflict_target: [:simplefin_connection_id, :source_id],
-          returning: [:id, :source_connection_id, :complete_until]
-        )
-
-      rows = Enum.map(source.transactions, &row(&1, account.id, zone, now))
-      answer = answer(account, range, errors)
-      {stored, pairs} = stored(account, rows, answer.expected)
-      carry_out(Matching.plan(stored, pairs, rows, answer), now)
-
-      AccountGuess.learn(account.id, before, source)
+      if SameAccounts.claim(connection, source.id, here) == :ok,
+        do: save_claimed(connection, source, range, errors, zone)
     end)
   rescue
     # Its own transaction is undone. Without the error's text, which may hold money data.
@@ -474,12 +474,61 @@ defmodule Spending.Sync do
       {:error, :unsaved}
   end
 
+  defp save_claimed(connection, source, range, errors, zone) do
+    now = Clock.now()
+    before = AccountGuess.before(connection, source)
+
+    account =
+      Repo.insert!(
+        %Account{
+          user_id: connection.user_id,
+          simplefin_connection_id: connection.id,
+          source_id: source.id,
+          source_connection_id: source.connection_id,
+          name: source.name,
+          currency: source.currency,
+          institution: source.institution,
+          reported_balance: source.balance,
+          balance_at: source.balance_at || now,
+          inserted_at: now
+        },
+        on_conflict:
+          from(a in Account,
+            update: [
+              set: [
+                name: fragment("EXCLUDED.name"),
+                institution: fragment("COALESCE(EXCLUDED.institution, ?)", a.institution),
+                source_connection_id:
+                  fragment("COALESCE(EXCLUDED.source_connection_id, ?)", a.source_connection_id),
+                reported_balance: fragment("EXCLUDED.reported_balance"),
+                balance_at: fragment("EXCLUDED.balance_at")
+              ]
+            ]
+          ),
+        conflict_target: [:simplefin_connection_id, :source_id],
+        returning: [:id, :source_connection_id, :complete_until]
+      )
+
+    rows = Enum.map(source.transactions, &row(&1, account.id, zone, now))
+    answer = answer(connection, account, range, errors, first_posted(source.transactions))
+    {stored, pairs} = stored(account, rows, answer.expected)
+    carry_out(Matching.plan(stored, pairs, rows, answer), now)
+
+    AccountGuess.learn(account.id, before, source)
+  end
+
   # What an answer about these days, with these errors, can say about the Account.
-  defp answer(account, {from, to}, errors) do
+  defp answer(connection, account, {from, to}, errors, first_posted) do
     now = Clock.now()
     since = account.complete_until
-    # What banks still had at the last sync, they have now.
-    first = since && latest(DateTime.add(since, -@overlap_days, :day), from)
+    # What was there before may come under new ids, as far back as the bank still goes.
+    renewed = connection.first_synced_at == nil or since == nil
+
+    # Else, what banks still had at the last sync, they have now.
+    first =
+      if renewed,
+        do: first_posted && latest(first_posted, from),
+        else: latest(DateTime.add(since, -@overlap_days, :day), from)
 
     %{
       complete: not Enum.any?(errors, &Connection.error_about?(&1, account)),
@@ -514,7 +563,8 @@ defmodule Spending.Sync do
     {Repo.all(from t in Transaction, where: t.account_id == ^account.id, where: ^needed), pairs}
   end
 
-  defp carry_out(plan, now) do
+  @doc "Does what `Spending.Matching.plan/4` decided."
+  def carry_out(plan, now) do
     for {gone, came} <- plan.merge, do: Duplicates.merge(gone, came)
 
     for {id, row} <- plan.replace do

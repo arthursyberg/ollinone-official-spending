@@ -1,15 +1,18 @@
 defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts, Connections}
+  alias Spending.{Account, Accounts, Connections, SameAccounts}
   alias SpendingWeb.SyncStatus
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     account = Accounts.get!(socket.assigns.current_user, id)
     connection = Connections.feeding(socket.assigns.current_user, account)
-    title = Account.name(account)
-    {:ok, assign(socket, page_title: title, account: account, connection: connection)}
+
+    {:ok,
+     socket
+     |> assign(page_title: Account.name(account), account: account, connection: connection)
+     |> ask()}
   end
 
   @impl true
@@ -18,12 +21,29 @@ defmodule SpendingWeb.AccountLive do
     {:noreply, load(socket)}
   end
 
+  def handle_event("same", %{"id" => id}, socket) do
+    case SameAccounts.same(socket.assigns.current_user, socket.assigns.account.id, id) do
+      {:ok, account} -> {:noreply, push_navigate(socket, to: ~p"/accounts/#{account}")}
+      {:error, :answered} -> {:noreply, load(socket)}
+    end
+  end
+
+  def handle_event("apart", _params, socket) do
+    SameAccounts.apart(socket.assigns.current_user, socket.assigns.account.id)
+    {:noreply, load(socket)}
+  end
+
   @impl true
   def handle_info(:transactions_changed, socket), do: {:noreply, load(socket)}
 
   defp load(socket) do
     %{current_user: user, account: account} = socket.assigns
-    assign(socket, :account, Accounts.get!(user, account.id))
+    socket |> assign(:account, Accounts.get!(user, account.id)) |> ask()
+  end
+
+  defp ask(socket) do
+    %{current_user: user, account: account} = socket.assigns
+    assign(socket, :earlier, SameAccounts.questions(user, account))
   end
 
   @impl true
@@ -54,6 +74,7 @@ defmodule SpendingWeb.AccountLive do
         <.balance id="balance" class="balance" account={@account} />
         <SyncStatus.account_status account={@account} connection={@connection} user={@current_user} />
         <.review :if={Account.to_review(@account) != []} account={@account} />
+        <.same :if={@earlier != []} earlier={@earlier} />
         <div
           :if={
             Account.owing?(@account) and not Account.manual?(@account) and
@@ -105,6 +126,9 @@ defmodule SpendingWeb.AccountLive do
     <div class="review">
       <.to_review />
       <ul>
+        <li :if={:same in Account.to_review(@account)}>
+          {gettext("This may be an Account you had here before.")}
+        </li>
         <li :if={:kind in Account.to_review(@account)}>
           {gettext("Spending isn't sure what kind of Account this is. Choose Change to say so.")}
         </li>
@@ -112,6 +136,39 @@ defmodule SpendingWeb.AccountLive do
           {gettext("Your bank doesn't say whether you owe this or it is in credit. Which is it?")}
         </li>
       </ul>
+    </div>
+    """
+  end
+
+  attr :earlier, :list, required: true
+
+  defp same(assigns) do
+    ~H"""
+    <div id="same" class="duplicate">
+      <p>
+        {gettext(
+          "If it is, they become one, with all that is in both and what you changed. That can't be undone."
+        )}
+      </p>
+      <ul class="rows">
+        <li :for={account <- @earlier}>
+          <.link navigate={~p"/accounts/#{account}"}>
+            <span>
+              <b>{Account.name(account)}</b> {account.institution}
+            </span>
+          </.link>
+          <.button
+            phx-click="same"
+            phx-value-id={account.id}
+            aria-label={gettext("It's the same as %{account}", account: Account.name(account))}
+          >
+            {gettext("It's the same")}
+          </.button>
+        </li>
+      </ul>
+      <div class="actions">
+        <.button phx-click="apart">{gettext("It's another Account")}</.button>
+      </div>
     </div>
     """
   end

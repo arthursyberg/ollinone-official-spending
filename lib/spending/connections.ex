@@ -4,7 +4,20 @@ defmodule Spending.Connections do
   (`Spending.Access.connections/1`).
   """
   import Ecto.Query
-  alias Spending.{Access, Account, Clock, Connection, Jobs, Repo, SimpleFIN, Sync, Transaction}
+
+  alias Spending.{
+    Access,
+    Account,
+    Clock,
+    Connection,
+    Jobs,
+    Repo,
+    SameAccounts,
+    SimpleFIN,
+    Sync,
+    Transaction,
+    User
+  }
 
   @doc "The User's Connections, the oldest first, with their Accounts and how many Transactions came in."
   def list(user) do
@@ -86,6 +99,27 @@ defmodule Spending.Connections do
     :ok
   end
 
+  @doc """
+  Ends one, and forgets its access key. Its Accounts stay, with all that is in them,
+  and no longer update; a new Connection carries on in them (`Spending.SameAccounts`).
+  """
+  def disconnect!(user, id) do
+    connection = Access.connection!(user, id)
+
+    {:ok, _} =
+      Repo.transact(fn ->
+        SameAccounts.lock(user.id)
+
+        from(u in User, where: u.id == ^user.id)
+        |> Repo.update_all(push: [used_tokens: connection.token_hash])
+
+        {:ok, Repo.delete!(connection, allow_stale: true)}
+      end)
+
+    changed(connection)
+    :ok
+  end
+
   @doc "When it can be synced again, or nil if it can be now."
   defdelegate possible_at(connection), to: Sync
 
@@ -99,7 +133,10 @@ defmodule Spending.Connections do
     do: with(:error <- SimpleFIN.read_token(text), do: {:error, :not_a_token})
 
   defp unused(user, hash) do
-    if user |> Access.connections() |> where([c], c.token_hash == ^hash) |> Repo.exists?(),
+    connected = user |> Access.connections() |> where([c], c.token_hash == ^hash)
+    before = from u in User, where: u.id == ^user.id and ^hash in u.used_tokens
+
+    if Repo.exists?(connected) or Repo.exists?(before),
       do: {:error, :used},
       else: :ok
   end
