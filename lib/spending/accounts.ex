@@ -124,6 +124,15 @@ defmodule Spending.Accounts do
     {Enum.take(transactions, limit), length(transactions) > limit}
   end
 
+  @doc "How many Transactions are To Review."
+  def count_to_review(user) do
+    user
+    |> Access.transactions()
+    |> exclude(:preload)
+    |> Totals.only(user, %{to_review: true, accounts: :seen})
+    |> Repo.aggregate(:count)
+  end
+
   @doc "Every tag on a Transaction that the User can see."
   def tags(user) do
     each =

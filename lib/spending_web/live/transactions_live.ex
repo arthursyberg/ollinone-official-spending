@@ -9,7 +9,7 @@ defmodule SpendingWeb.TransactionsLive do
   alias SpendingWeb.{Net, Selection}
 
   # What is there only after "More filters"
-  @more ~w(from to account category merchant tag least most way moved currency review)
+  @more ~w(from to account category merchant tag least most way moved everyday currency review)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -323,6 +323,12 @@ defmodule SpendingWeb.TransactionsLive do
         {gettext("Only Transfers"), "yes"},
         {gettext("No Transfers"), "no"}
       ]}
+    />
+    <.input
+      field={@form[:everyday]}
+      type="select"
+      label={gettext("Bills and paychecks")}
+      options={[{gettext("With all others"), ""}, {gettext("Only everyday ones"), "yes"}]}
     />
     <.input
       :if={match?([_, _ | _], currencies(@accounts, @form[:currency].value))}

@@ -2,7 +2,8 @@ defmodule Spending.BrowserAccountKindsTest do
   @moduledoc "Kinds, money owed and groups in a real browser."
   use SpendingWeb.BrowserCase, async: true
 
-  @own ["ana", "Village Bank", "Sapphire", "Mastercard", "Everyday", "Mortgage", "Our house"]
+  @own ["ana", "Village Bank", "Sapphire", "Mastercard", "Everyday", "Mortgage", "Our house"] ++
+         Enum.map(1..12, &Calendar.strftime(Date.new!(2026, &1, 1), "%b"))
 
   defp screen(page, name, mode) do
     page

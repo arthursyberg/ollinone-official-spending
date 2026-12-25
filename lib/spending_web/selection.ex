@@ -29,6 +29,7 @@ defmodule SpendingWeb.Selection do
     most: :string,
     way: :string,
     moved: :string,
+    everyday: :string,
     currency: :string,
     review: :string
   }
@@ -62,6 +63,7 @@ defmodule SpendingWeb.Selection do
       "most" => plain(selection[:most]),
       "way" => text(@ways, selection[:way]),
       "moved" => text(@moved, selection[:moved]),
+      "everyday" => if(selection[:everyday], do: "yes"),
       "currency" => selection[:currency],
       "review" => if(selection[:to_review], do: "yes")
     })
@@ -122,6 +124,7 @@ defmodule SpendingWeb.Selection do
     |> validate_length(:text, max: 200, message: gettext("This is too long"))
     |> validate_inclusion(:way, Map.keys(@ways), message: wrong)
     |> validate_inclusion(:moved, Map.keys(@moved), message: wrong)
+    |> validate_inclusion(:everyday, ["yes"], message: wrong)
     |> validate_inclusion(:review, ["yes"], message: wrong)
     |> validate_change(:from, &check_year/2)
     |> validate_change(:to, &check_year/2)
@@ -167,6 +170,7 @@ defmodule SpendingWeb.Selection do
         most: get.(:high),
         way: @ways[get.(:way)],
         moved: @moved[get.(:moved)],
+        everyday: if(get.(:everyday), do: true),
         currency: get.(:currency),
         to_review: if(get.(:review), do: true)
       ]
