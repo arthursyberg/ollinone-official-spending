@@ -15,6 +15,7 @@ import (
 func TestSpendingInstallsAndPassesItsHealthCheck(t *testing.T) {
 	t.Parallel()
 	hub, admin := spendingHub(t, spendingImages(t).release)
+	wantShopPictures(t, admin)
 
 	started := time.Now()
 	r := installSpending(t, admin)
@@ -34,6 +35,31 @@ func TestSpendingInstallsAndPassesItsHealthCheck(t *testing.T) {
 	wantStatus(t, "Spending's health check", health, http.StatusOK)
 	if string(health.Body) != "ok" {
 		t.Fatalf("health check said %q, want ok", health.Body)
+	}
+}
+
+// wantShopPictures fails unless the Shop shows Spending with its icon and
+// screenshots.
+func wantShopPictures(t *testing.T, admin *harness.Client) {
+	t.Helper()
+	r := admin.Get("/api/v1/shop/" + spendingID)
+	wantStatus(t, "Spending's page in the Shop", r, http.StatusOK)
+	var shop struct {
+		App struct {
+			Icon        string   `json:"icon"`
+			Screenshots []string `json:"screenshots"`
+		} `json:"app"`
+	}
+	r.JSON(t, &shop)
+	if shop.App.Icon == "" || len(shop.App.Screenshots) == 0 {
+		t.Fatalf("the Shop shows %+v, want an icon and screenshots", shop.App)
+	}
+	for _, path := range append(shop.App.Screenshots, shop.App.Icon) {
+		picture := admin.Get(path)
+		wantStatus(t, path, picture, http.StatusOK)
+		if kind := picture.Header.Get("Content-Type"); !strings.HasPrefix(kind, "image/") {
+			t.Fatalf("%s is %q, want a picture", path, kind)
+		}
 	}
 }
 

@@ -55,7 +55,7 @@ defmodule SpendingWeb.BrowserCase do
     context
     |> Map.put(:browser_context_opts,
       ignore_https_errors: true,
-      viewport: %{width: 1440, height: 900},
+      viewport: context[:viewport] || %{width: 1440, height: 900},
       color_scheme: if(context[:dark], do: :dark, else: :light),
       reduced_motion: if(context[:still], do: "reduce", else: "no-preference")
     )

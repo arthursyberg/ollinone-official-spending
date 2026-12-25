@@ -19,5 +19,10 @@ trap 'rm -rf "$rendered"' EXIT
 cp -R "$root/apps/spending/." "$rendered/"
 sed -i.bak "/^ *image: /s|{{IMAGE}}|${IMAGE}|" "$rendered/ollinone.yaml"
 rm "$rendered/ollinone.yaml.bak"
+# The release stops at one left over, and only after it has pushed the image.
+if grep -q "{{IMAGE}}" "$rendered/ollinone.yaml"; then
+  echo "apps/spending/ollinone.yaml has {{IMAGE}} somewhere else than at image:" >&2
+  exit 1
+fi
 
 go run "$CHECKER" "$@" "$rendered"

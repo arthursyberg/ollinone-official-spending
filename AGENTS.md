@@ -22,6 +22,7 @@ Needs Erlang and Elixir as in `.tool-versions`, Docker running, and for browser 
 | After changing text in `gettext` | `mix gettext.extract` |
 | Browser tests only | `mix test test/browser_test.exs` (builds the assets itself) |
 | Pictures of every screen, in `screenshots/` | `SCREENS=1 mix test test/browser_screens_small_test.exs`, or `_empty_` or `_large_` |
+| Pictures for the Shop, of an invented household | `mix test --only shop test/browser_shop_pictures_test.exs`, then look at `screenshots/shop-*.png` and copy them to `apps/spending/screenshots/` |
 | New locale data (`priv/locales.json`) | `node scripts/locales.mjs` |
 | Run it | `mix ecto.create && mix phx.server` (http://localhost:8080; PostgreSQL on localhost, or set the `OLLINONE_*` variables in `config/runtime.exs`). Pages need a Hub to sign in, so to look at a screen take a `screenshot/2` in a browser test |
 
@@ -151,7 +152,12 @@ end
 
 ## Releasing
 
-Publishing a GitHub release `vX.Y.Z` runs `.github/workflows/release.yml`: it pushes the image to `ghcr.io/<owner>/ollinone-spending` and attaches the checked App Package. Set `version` in `apps/spending/ollinone.yaml` first. After the first release, make the `ghcr.io` package public by hand.
+1. In `apps/spending/ollinone.yaml`, raise `version`, say what is new in `changes` (from the second release on), and raise `dataVersion` if the data's shape changed. If a screen in the Shop's pictures changed, take them again.
+2. Publish a GitHub release `vX.Y.Z` from `main`, once CI passed there. That runs `.github/workflows/release.yml`, which pushes the image to `ghcr.io/<owner>/ollinone-spending` and attaches the checked App Package, `ollinone-package.tar.gz`.
+3. After the first release only, the repo owner makes the `ghcr.io` package public by hand (Package settings, Change visibility), or no Hub can download it.
+4. Propose the attached package to `arthursyberg/ollinone-community-source` as `apps/spending/`, in a pull request for the repo owner to merge.
+
+`{{IMAGE}}` may be in the manifest only once, at `image:`, or the release stops after it has pushed the image.
 
 ## Agent skills
 
