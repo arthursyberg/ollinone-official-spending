@@ -9,7 +9,7 @@ defmodule SpendingWeb.TransactionsLive do
   alias SpendingWeb.{Net, Selection}
 
   # What is there only after "More filters"
-  @more ~w(from to account category tag least most way moved currency review)
+  @more ~w(from to account category merchant tag least most way moved currency review)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -117,7 +117,8 @@ defmodule SpendingWeb.TransactionsLive do
     user = socket.assigns.current_user
 
     assign(socket, :choices, %{
-      categories: Categories.choices(user, List.wrap(socket.assigns.address["category"])),
+      categories: Categories.choices(user, Selection.split(socket.assigns.address["category"])),
+      merchants: Accounts.merchants(user),
       tags: Accounts.tags(user)
     })
   end
@@ -160,7 +161,22 @@ defmodule SpendingWeb.TransactionsLive do
   defp one(chosen) when chosen in [nil, ""], do: []
   defp one(chosen), do: [chosen]
 
-  defp tags(tags, chosen), do: Enum.uniq(tags ++ one(chosen))
+  # A report may lead here with several, which stay chosen until another one is.
+  defp options(options, "none"), do: [{gettext("No Category"), "none"} | options]
+
+  defp options(options, chosen) do
+    case Selection.split(chosen) do
+      [_, _ | _] = several ->
+        names = for id <- several, do: Enum.find_value(options, id, fn {n, v} -> v == id && n end)
+        [{Enum.join(names, ", "), chosen} | options]
+
+      _ ->
+        options
+    end
+  end
+
+  defp named(names, chosen), do: names |> Enum.concat(one(chosen)) |> Enum.uniq() |> with_text()
+  defp with_text(names), do: for(name <- names, name =~ "\n" == false, do: {name, name})
 
   @impl true
   def render(assigns) do
@@ -202,8 +218,15 @@ defmodule SpendingWeb.TransactionsLive do
         <.account_cards :if={@accounts != []} accounts={@accounts} />
       </.panel>
       <.panel :if={@accounts != [] || @selection} title={title(@selection)} id="list">
-        <:aside :if={@selection}>
-          <.button patch={~p"/transactions"}>{gettext("Show all Transactions")}</.button>
+        <:aside>
+          <div class="actions">
+            <.button :if={@accounts != []} href={~p"/transactions.csv?#{@address}"}>
+              {gettext("Export as CSV")}
+            </.button>
+            <.button :if={@selection} patch={~p"/transactions"}>
+              {gettext("Show all Transactions")}
+            </.button>
+          </div>
         </:aside>
         <Net.sum :if={@selection} selection={@selection} totals={@totals} />
         <p :if={@selection && !Selection.search?(@selection)}>{about(@accounts, @selection)}</p>
@@ -248,19 +271,25 @@ defmodule SpendingWeb.TransactionsLive do
       field={@form[:account]}
       type="select"
       label={gettext("Account")}
-      options={account_choices(@accounts, @form[:account].value)}
+      options={options(account_choices(@accounts, @form[:account].value), @form[:account].value)}
     />
     <.input
       field={@form[:category]}
       type="select"
       label={gettext("Category")}
-      options={[{gettext("Any"), ""} | @choices.categories]}
+      options={options([{gettext("Any"), ""} | @choices.categories], @form[:category].value)}
     />
     <.input
-      field={@form[:tag]}
+      :for={
+        {field, label, names} <- [
+          {@form[:merchant], gettext("Merchant"), @choices.merchants},
+          {@form[:tag], gettext("Tag"), @choices.tags}
+        ]
+      }
+      field={field}
       type="select"
-      label={gettext("Tag")}
-      options={[{gettext("Any"), ""} | Enum.map(tags(@choices.tags, @form[:tag].value), &{&1, &1})]}
+      label={label}
+      options={options([{gettext("Any"), ""} | named(names, field.value)], field.value)}
     />
     <.input
       field={@form[:least]}

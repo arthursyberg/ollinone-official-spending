@@ -46,9 +46,11 @@ defmodule Spending.Instance do
         # Come back soon after the database does.
         # PostgreSQL would compile the bigger queries first, which takes it seconds, to
         # save some milliseconds.
+        # And it plans each query for what is asked: one plan for any period and any
+        # Accounts took a report minutes instead of half a second.
         name: instance.repo,
         url: instance.config.database_url,
-        parameters: [jit: "off"],
+        parameters: [jit: "off", plan_cache_mode: "force_custom_plan"],
         pool_size: if(@many, do: 3, else: 10),
         backoff_min: 200,
         backoff_max: 3_000

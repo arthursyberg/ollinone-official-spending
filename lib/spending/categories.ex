@@ -10,7 +10,7 @@ defmodule Spending.Categories do
     Repo,
     Rule,
     RuleSplit,
-    SavedFilter,
+    SavedFilters,
     Split,
     SplitByRule,
     Transaction,
@@ -59,6 +59,12 @@ defmodule Spending.Categories do
 
   defp flat(user), do: Enum.flat_map(list(user), &[&1 | &1.subcategories])
   defp choice(category), do: {Category.full_name(category), category.id}
+
+  @doc "The Category that each one is in, by the id of the one that is in it."
+  def parents do
+    categories = Map.new(Repo.all(Category), &{&1.id, &1})
+    for {id, %{parent_id: "" <> parent}} <- categories, into: %{}, do: {id, categories[parent]}
+  end
 
   @doc "The ids of those with that text in their full name."
   def named(text) do
@@ -110,7 +116,7 @@ defmodule Spending.Categories do
       with {:ok, to} <- Ecto.UUID.cast(to),
            true <- to != category.id,
            %Category{} <- Repo.one(from c in Category, where: c.id == ^to, lock: "FOR KEY SHARE") do
-        for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule, SavedFilter] do
+        for table <- [TransactionEdit, Split, Rule, RuleSplit, SplitByRule] do
           Repo.update_all(from(x in table, where: x.category_id == ^category.id),
             set: [category_id: to]
           )
@@ -121,6 +127,7 @@ defmodule Spending.Categories do
           set: [guessed_category_id: to]
         )
 
+        SavedFilters.move(Category, category.id, to)
         Edits.move_category(category.id, to)
         Repo.delete(category, allow_stale: true)
       else

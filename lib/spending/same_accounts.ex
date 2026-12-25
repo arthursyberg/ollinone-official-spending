@@ -31,7 +31,7 @@ defmodule Spending.SameAccounts do
     Recurring,
     Repo,
     Rule,
-    SavedFilter,
+    SavedFilters,
     Sharing,
     Sync,
     Transaction,
@@ -342,10 +342,10 @@ defmodule Spending.SameAccounts do
     from(f in FormerAccountId, where: f.account_id == ^account.id)
     |> Repo.update_all(set: [account_id: earlier.id])
 
-    for table <- [Rule, SavedFilter] do
-      from(x in table, where: x.account_id == ^account.id)
-      |> Repo.update_all(set: [account_id: earlier.id])
-    end
+    from(r in Rule, where: r.account_id == ^account.id)
+    |> Repo.update_all(set: [account_id: earlier.id])
+
+    SavedFilters.move(Account, account.id, earlier.id)
 
     Goals.move_account(account.id, earlier.id)
     Recurring.move_account(account.id, earlier.id)

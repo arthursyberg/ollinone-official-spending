@@ -4,8 +4,9 @@ defmodule SpendingWeb.Selection do
   every total opens the Transactions behind it: link one to `path/1`. It is also
   what the form there searches by, and what `Spending.SavedFilters` keeps.
 
-  An address has one Account at most, or `all` that the User can see, or else those
-  in their own totals (`counted`, or nothing). It has one Category and one tag at most.
+  An address has one or several Accounts, or `all` that the User can see, or else
+  those in their own totals (`counted`, or nothing). It may have several Categories,
+  merchants and tags too, one on each line (`join/1`). No Category is `none`.
   """
   use SpendingWeb, :verified_routes
   use Gettext, backend: SpendingWeb.Gettext
@@ -21,6 +22,7 @@ defmodule SpendingWeb.Selection do
     to: :date,
     account: :string,
     category: :string,
+    merchant: :string,
     tag: :string,
     least: :string,
     most: :string,
@@ -43,7 +45,7 @@ defmodule SpendingWeb.Selection do
       case selection[:accounts] do
         nil -> nil
         :seen -> "all"
-        [id] -> id
+        ids -> join(ids)
       end
 
     address(%{
@@ -51,8 +53,9 @@ defmodule SpendingWeb.Selection do
       "from" => if(period.first != @first, do: Date.to_iso8601(period.first)),
       "to" => if(period.last != @last, do: Date.to_iso8601(period.last)),
       "account" => account,
-      "category" => one(selection[:categories]),
-      "tag" => one(selection[:tags]),
+      "category" => join(selection[:categories]),
+      "merchant" => join(selection[:merchants]),
+      "tag" => join(selection[:tags]),
       "least" => plain(selection[:least]),
       "most" => plain(selection[:most]),
       "way" => text(@ways, selection[:way]),
@@ -63,8 +66,13 @@ defmodule SpendingWeb.Selection do
     |> to_path()
   end
 
-  defp one(nil), do: nil
-  defp one([value]), do: value
+  @doc "Several of a kind as one field of an address, which `split/1` reads."
+  def join(nil), do: nil
+  def join(values), do: Enum.map_join(values, "\n", &(&1 || "none"))
+
+  def split(nil), do: []
+  def split(text), do: text |> String.split("\n", trim: true) |> Enum.uniq()
+
   defp plain(amount), do: amount && Decimal.to_string(amount, :normal)
 
   defp text(names, value),
@@ -150,8 +158,9 @@ defmodule SpendingWeb.Selection do
         text: get.(:text),
         period: period(get.(:from), get.(:to)),
         accounts: accounts(user, get.(:account)),
-        categories: if(id = get.(:category), do: [Access.category!(user, id, :see).id]),
-        tags: if(tag = get.(:tag), do: [tag]),
+        categories: some(for id <- split(get.(:category)), do: category(user, id)),
+        merchants: some(split(get.(:merchant))),
+        tags: some(split(get.(:tag))),
         least: get.(:low),
         most: get.(:high),
         way: @ways[get.(:way)],
@@ -169,7 +178,13 @@ defmodule SpendingWeb.Selection do
 
   defp accounts(_user, "counted"), do: nil
   defp accounts(_user, "all"), do: :seen
-  defp accounts(user, id), do: [Access.account!(user, id, :see).id]
+  defp accounts(user, ids), do: for(id <- split(ids), do: Access.account!(user, id, :see).id)
+
+  defp category(_user, "none"), do: nil
+  defp category(user, id), do: Access.category!(user, id, :see).id
+
+  defp some([]), do: nil
+  defp some(values), do: values
 
   @doc "The first and last day of a selection, each nil if there is none."
   def days(%{period: period}),
@@ -181,7 +196,7 @@ defmodule SpendingWeb.Selection do
   def search?(selection),
     do:
       selection[:accounts] == :seen or
-        Enum.any?(~w(text categories tags least most to_review)a, &selection[&1])
+        Enum.any?(~w(text categories merchants tags least most to_review)a, &selection[&1])
 
   @doc "Reads a date in an address."
   def date(text) when is_binary(text) do

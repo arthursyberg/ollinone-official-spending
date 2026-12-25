@@ -1,0 +1,8 @@
+Archivo at the weights 400 and 700, for PDFs (lib/spending_web/report_pdf.ex), which can
+hold neither the woff2 files of the pages (priv/static/fonts) nor a font of any weight.
+They have the letters of those files, latin and latin-ext, and none of the kerning.
+
+Made from them with fontTools 4: `varLib.instancer` at each weight, without the tables
+GSUB, GPOS, GDEF, STAT, HVAR, MVAR, avar, gasp, prep, fpgm and cvt, then `merge`.
+
+Their license is the SIL Open Font License, in priv/static/fonts/archivo-OFL.txt.

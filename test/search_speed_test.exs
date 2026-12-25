@@ -1,27 +1,14 @@
 defmodule Spending.SearchSpeedTest do
   @moduledoc "Search with ten years of Transactions, some of them split, paid back, tagged or Hidden."
-  use SpendingWeb.AppCase, async: true
+  use SpendingWeb.SpeedCase, async: true
 
-  # Compared with work that is always the same, about 0.05 seconds, so that a busy
-  # machine fails nothing. Each search, with the page loaded twice, takes about ten
-  # times that. One that looks through all Transactions for each of them takes far more.
+  # Each search, with the page loaded twice, takes about ten times the work it is compared
+  # with. One that looks through all Transactions for each of them takes far more.
   @most 40
-  @same "SELECT count(*) FROM generate_series(1, 1000000)"
 
-  test "stays quick, for who the Accounts belong to and for who they are shared with" do
-    app = start_spending()
-    TestClock.set(app.clock, ~U[2026-06-15 12:00:00.000000Z])
-    [ana, ben] = for name <- ["ana", "ben"], do: sign_in(app, name)
-
-    for name <- ["Checking", "Card"] do
-      account = add_account(ana, name: name)
-      add_transaction(ana, account, description: "First", category: "Groceries")
-      share(ana, account, "ben")
-    end
-
-    ten_years(app)
-
-    for conn <- [ana, ben] do
+  test "stays quick, for who the Accounts belong to and for who they are shared with",
+       %{ana: ana} = ctx do
+    for conn <- [ana, ctx.ben] do
       {:ok, view, _} = live(conn, "/transactions")
       view |> element("button", "More filters") |> render_click()
       groceries = option(view, "Groceries")
@@ -40,48 +27,9 @@ defmodule Spending.SearchSpeedTest do
         search = "?" <> URI.encode_query(Map.put(search, :account, "all"))
         {:ok, view, _} = live(conn, "/transactions" <> search)
         assert has_element?(view, "#transactions li") == found, search
-        assert Enum.any?(1..5, fn _ -> quick?(app, conn, search) end), search <> " is slow"
+        page = fn -> {:ok, _, _} = live(conn, "/transactions" <> search) end
+        assert quick?(ctx.app, @most, page), search <> " is slow"
       end
     end
-  end
-
-  defp quick?(app, conn, search) do
-    same = timed(fn -> TestDatabase.query!(app.database, @same) end)
-    timed(fn -> {:ok, _, _} = live(conn, "/transactions" <> search) end) < @most * same
-  end
-
-  defp timed(work), do: work |> :timer.tc() |> elem(0)
-
-  # Straight into the database, as typing them would take hours.
-  defp ten_years(app) do
-    for sql <- [
-          """
-          INSERT INTO transactions (id, account_id, date, amount, description, merchant,
-            guessed_category_id, category_unsure, inserted_at)
-          SELECT gen_random_uuid(), (SELECT id FROM accounts ORDER BY id OFFSET n % 2 LIMIT 1),
-            date '2016-06-15' + n / 14,
-            (CASE WHEN n % 50 = 1 THEN 1 ELSE -1 END) * (1 + (n * 37 % 20000) / 100.0),
-            'POS SHOP ' || n % 400, 'Shop ' || n % 400,
-            (SELECT id FROM categories ORDER BY id OFFSET n % 40 LIMIT 1), n % 50 = 0, now()
-          FROM generate_series(1, 50000) n
-          """,
-          """
-          INSERT INTO transaction_edits (transaction_id, note, tags, splits_chosen, hidden)
-          SELECT id, 'note ' || amount, '{holiday}', true, row_number() OVER () <= 20
-          FROM transactions WHERE description LIKE '%7'
-          """,
-          """
-          INSERT INTO splits (id, transaction_id, position, category_id, amount)
-          SELECT gen_random_uuid(), e.transaction_id, 1, (SELECT id FROM categories LIMIT 1), 0.5
-          FROM transaction_edits e WHERE e.note LIKE '%5%'
-          """,
-          """
-          UPDATE transactions t SET guessed_refund_of_id =
-            (SELECT p.id FROM transactions p WHERE p.amount < -100 LIMIT 1)
-          WHERE t.amount BETWEEN 0 AND 100
-          """,
-          "ANALYZE"
-        ],
-        do: TestDatabase.query!(app.database, sql)
   end
 end

@@ -1,10 +1,12 @@
 defmodule Spending.SavedFilter do
   @moduledoc """
-  A search that a User gave a name, to open again. Only they ever see it.
+  A search that a User gave a name, to open again on its `page`: that of Transactions
+  or that of reports, where it is called a report. Only they ever see it.
 
   `settings` are the fields of the search as `SpendingWeb.Selection` has them in an
   address, but for the Account and the Category, which may become another one or go.
-  `address/1` has them all.
+  `address/1` has them all. Where there are several, they are in `settings` after all,
+  one on each line, and `Spending.SavedFilters` looks after them.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
@@ -16,6 +18,7 @@ defmodule Spending.SavedFilter do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
   schema "saved_filters" do
+    field :page, Ecto.Enum, values: [:transactions, :reports], default: :transactions
     field :name, :string
     field :settings, :map
     belongs_to :user, User

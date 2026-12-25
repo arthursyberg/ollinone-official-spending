@@ -1,6 +1,7 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
+  import Spending.Find, only: [called: 2]
 
   alias Spending.{
     Access,
@@ -11,7 +12,8 @@ defmodule Spending.Accounts do
     Hiding,
     Repo,
     Totals,
-    Transaction
+    Transaction,
+    User
   }
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
@@ -128,6 +130,50 @@ defmodule Spending.Accounts do
         select: %{tag: fragment("unnest(COALESCE(?, ?))", e.tags, t.tags_by_rule)}
 
     from(t in subquery(each), distinct: true, order_by: t.tag, select: t.tag) |> Repo.all()
+  end
+
+  @doc "Every merchant of a Transaction that the User can see, with `selection:` only of those."
+  def merchants(user, opts \\ []) do
+    query = exclude(Access.transactions(user), :preload)
+    query = if selection = opts[:selection], do: Totals.only(query, user, selection), else: query
+
+    each = from [transaction: t, edit: e] in query, select: %{name: called(t, e)}
+
+    from(t in subquery(each),
+      group_by: fragment("lower(?)", t.name),
+      order_by: fragment("lower(?)", t.name),
+      select: min(t.name)
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  The Transactions that `Spending.Totals` adds up for a selection, or all that the User
+  can see without one, the newest first, a few hundred at a time. Which they are is
+  decided at once, but each lot is only read when it is needed.
+  """
+  @spec stream_transactions(User.t(), Totals.selection() | nil) :: Enumerable.t()
+  def stream_transactions(user, selection) do
+    query = exclude(Access.transactions(user), :preload)
+    query = if selection, do: Totals.only(query, user, selection), else: query
+
+    from([transaction: t] in query,
+      order_by: [desc: t.date, desc: t.inserted_at, desc: t.id],
+      select: t.id
+    )
+    |> Repo.all()
+    |> Stream.chunk_every(500)
+    |> Stream.map(fn ids ->
+      found =
+        user
+        |> Access.transactions()
+        |> where([transaction: t], t.id in ^ids)
+        |> Repo.all()
+        |> Map.new(&{&1.id, &1})
+
+      # One may be gone, or Hidden, by now.
+      for id <- ids, transaction = found[id], do: transaction
+    end)
   end
 
   @doc "A Transaction to fill in and give to `save_transaction/3`."
