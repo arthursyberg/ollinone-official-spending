@@ -16,6 +16,7 @@ defmodule Spending.Goals do
     Goal,
     GoalAccount,
     GoalPlan,
+    Money,
     Month,
     Repo,
     TimeZone,
@@ -52,7 +53,7 @@ defmodule Spending.Goals do
   defp less(balance, nil), do: balance
 
   defp less(balance, amount) do
-    Decimal.Context.with(%Decimal.Context{precision: 100}, fn -> Decimal.sub(balance, amount) end)
+    Money.every_digit(fn -> Decimal.sub(balance, amount) end)
   end
 
   # What came and went since that day, by Account

@@ -8,7 +8,7 @@ defmodule Spending.Budget do
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{BudgetAccount, BudgetLimit, BudgetShare, Money, User}
+  alias Spending.{AccountChoice, BudgetAccount, BudgetLimit, BudgetShare, Money, User}
 
   @type t :: %__MODULE__{}
 
@@ -43,33 +43,12 @@ defmodule Spending.Budget do
     |> cast(params, [:name, :kind, :rolls, :account_ids, :amounts],
       message: fn _, _ -> gettext("Choose from the list") end
     )
-    |> cast_currency(params, accounts)
+    |> AccountChoice.cast_currency(params, accounts)
     |> validate_required([:name], message: gettext("Fill this in"))
     |> validate_required([:kind], message: gettext("Choose from the list"))
     |> validate_length(:name, max: 100, message: gettext("This is too long"))
-    |> keep_accounts(accounts)
+    |> AccountChoice.keep(accounts)
     |> read_amounts(parents)
-  end
-
-  defp cast_currency(%{data: %{id: nil}} = changeset, params, accounts) do
-    changeset
-    |> cast(params, [:currency])
-    |> validate_inclusion(:currency, Enum.map(accounts, & &1.currency),
-      message: gettext("Choose one from the list")
-    )
-  end
-
-  defp cast_currency(changeset, _, _), do: changeset
-
-  defp keep_accounts(changeset, accounts) do
-    currency = get_field(changeset, :currency)
-    chosen = get_field(changeset, :account_ids) || []
-    ids = for a <- accounts, a.currency == currency, a.id in chosen, do: a.id
-    changeset = put_change(changeset, :account_ids, ids)
-
-    if ids == [],
-      do: add_error(changeset, :account_ids, gettext("Choose at least one Account")),
-      else: changeset
   end
 
   defp read_amounts(changeset, parents) do
@@ -89,7 +68,7 @@ defmodule Spending.Budget do
     currency = get_field(changeset, :currency)
 
     Enum.reduce(texts, changeset, fn {id, text}, changeset ->
-      case read(text, currency) do
+      case Money.read(text, currency) do
         {:error, message} ->
           wrong(changeset, id, message)
 
@@ -110,20 +89,8 @@ defmodule Spending.Budget do
     currency = get_field(changeset, :currency)
 
     for {id, text} <- get_field(changeset, :amounts), into: %{} do
-      {:ok, amount} = read(text, currency)
+      {:ok, amount} = Money.read(text, currency)
       {id, amount}
-    end
-  end
-
-  defp read(text, currency) do
-    changeset =
-      {%{text: text}, %{text: :string, amount: :decimal}}
-      |> change()
-      |> Money.cast_amount(:text, :amount, currency)
-
-    case changeset.errors do
-      [] -> {:ok, get_field(changeset, :amount)}
-      [{_, {message, _}}] -> {:error, message}
     end
   end
 end

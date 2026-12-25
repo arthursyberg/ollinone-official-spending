@@ -42,17 +42,8 @@ defmodule Spending.OneOff do
             do: [],
             else: [date: gettext("Choose a day in the next 12 months")]
         end)
-        |> Money.cast_amount(:amount_text, :amount, account.currency)
-        |> above_zero()
+        |> Money.cast_amount(:amount_text, :amount, account.currency, zero: false)
     end
-  end
-
-  defp above_zero(changeset) do
-    amount = get_field(changeset, :amount)
-
-    if amount && Decimal.equal?(amount, 0),
-      do: add_error(changeset, :amount_text, Money.above_zero()),
-      else: changeset
   end
 
   @doc "Its amount, below zero for a cost."

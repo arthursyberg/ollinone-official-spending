@@ -13,7 +13,7 @@ defmodule Spending.Receipts do
 
   `clean_up/0` deletes those files. **To erase anyone's receipts, delete the rows, commit,
   and call it: `:ok` means that no file of a deleted receipt is left.** It also runs at the
-  start and every hour (`Spending.Receipts.Schedule`), for what was left by a stop or a
+  start and every hour (`Spending.EveryHour`), for what was left by a stop or a
   failure.
   """
   import Ecto.Query

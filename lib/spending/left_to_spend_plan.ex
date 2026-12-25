@@ -17,6 +17,8 @@ defmodule Spending.LeftToSpendPlan do
     * `everyday` - what was spent on each day, without Recurring Transactions
   """
   @enforce_keys [:currency, :month, :in, :spent, :everyday]
+  alias Spending.Money
+
   defstruct [
     :currency,
     :month,
@@ -54,7 +56,7 @@ defmodule Spending.LeftToSpendPlan do
   def plan(%__MODULE__{month: month} = plan, today) do
     # Every digit is kept, as SQL would.
     {left, all} =
-      Decimal.Context.with(%Decimal.Context{precision: 100}, fn ->
+      Money.every_digit(fn ->
         left =
           plan.in
           |> Decimal.add(plan.paychecks)

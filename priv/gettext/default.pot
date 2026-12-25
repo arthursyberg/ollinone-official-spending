@@ -115,12 +115,12 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/spending/money.ex:165
+#: lib/spending/money.ex:185
 #, elixir-autogen, elixir-format
 msgid "%{currency} has at most %{most} decimals"
 msgstr ""
 
-#: lib/spending/money.ex:162
+#: lib/spending/money.ex:182
 #, elixir-autogen, elixir-format
 msgid "%{currency} has no decimals"
 msgstr ""
@@ -208,12 +208,11 @@ msgstr ""
 msgid "Check the year"
 msgstr ""
 
-#: lib/spending/account.ex:171
-#: lib/spending/account.ex:229
-#: lib/spending/budget.ex:58
+#: lib/spending/account.ex:174
+#: lib/spending/account.ex:227
+#: lib/spending/account_choice.ex:14
 #: lib/spending/categories.ex:153
 #: lib/spending/edits.ex:138
-#: lib/spending/goal.ex:59
 #: lib/spending/one_off.ex:35
 #: lib/spending/possession.ex:29
 #: lib/spending/recurring_choice.ex:42
@@ -258,8 +257,8 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: lib/spending/account.ex:175
-#: lib/spending/account.ex:226
+#: lib/spending/account.ex:178
+#: lib/spending/account.ex:224
 #: lib/spending/budget.ex:47
 #: lib/spending/category.ex:46
 #: lib/spending/category.ex:56
@@ -272,8 +271,7 @@ msgstr ""
 #: lib/spending/saved_filter.ex:33
 #: lib/spending/split.ex:35
 #: lib/spending/transaction.ex:141
-#: lib/spending_web/live/account_share_live.ex:42
-#: lib/spending_web/live/budget_share_live.ex:42
+#: lib/spending_web/live/share_live.ex:74
 #: lib/spending_web/report_address.ex:102
 #, elixir-autogen, elixir-format
 msgid "Fill this in"
@@ -361,9 +359,9 @@ msgstr ""
 msgid "There are none yet. Open an Account to add one."
 msgstr ""
 
-#: lib/spending/account.ex:176
-#: lib/spending/account.ex:177
-#: lib/spending/account.ex:227
+#: lib/spending/account.ex:179
+#: lib/spending/account.ex:180
+#: lib/spending/account.ex:225
 #: lib/spending/budget.ex:49
 #: lib/spending/category.ex:49
 #: lib/spending/goal.ex:43
@@ -403,12 +401,12 @@ msgstr ""
 msgid "Which way the money went"
 msgstr ""
 
-#: lib/spending/money.ex:154
+#: lib/spending/money.ex:174
 #, elixir-autogen, elixir-format
 msgid "Write an amount above zero"
 msgstr ""
 
-#: lib/spending/money.ex:149
+#: lib/spending/money.ex:169
 #, elixir-autogen, elixir-format
 msgid "Write an amount like %{example}"
 msgstr ""
@@ -1061,8 +1059,7 @@ msgstr ""
 msgid "Add your banks there."
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:82
-#: lib/spending_web/live/budget_share_live.ex:87
+#: lib/spending_web/live/share_live.ex:121
 #: lib/spending_web/live/transaction_form_live.ex:334
 #, elixir-autogen, elixir-format
 msgid "Back"
@@ -2228,14 +2225,12 @@ msgstr ""
 msgid "%{account} (%{owner}'s)"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:23
-#: lib/spending_web/live/budget_share_live.ex:23
+#: lib/spending_web/live/share_live.ex:56
 #, elixir-autogen, elixir-format
 msgid "%{name} can see it now."
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:37
-#: lib/spending_web/live/budget_share_live.ex:37
+#: lib/spending_web/live/share_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "%{name} can't see it any more."
 msgstr ""
@@ -2303,8 +2298,7 @@ msgstr ""
 msgid "Only %{owner} can change this."
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:88
-#: lib/spending_web/live/budget_share_live.ex:93
+#: lib/spending_web/live/share_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Only you."
 msgstr ""
@@ -2331,21 +2325,19 @@ msgid "Remove this Account from your Spending? Only %{owner} can share it again.
 msgstr ""
 
 #: lib/spending_web/live/account_live.ex:101
-#: lib/spending_web/live/account_share_live.ex:81
-#: lib/spending_web/live/budget_share_live.ex:86
 #: lib/spending_web/live/budgets_live.ex:62
+#: lib/spending_web/live/share_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Share"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:66
-#: lib/spending_web/live/budget_share_live.ex:66
 #: lib/spending_web/live/budgets_live.ex:60
+#: lib/spending_web/live/share_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Share %{name}"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:12
+#: lib/spending_web/live/share_live.ex:19
 #, elixir-autogen, elixir-format
 msgid "Share an Account"
 msgstr ""
@@ -2360,26 +2352,22 @@ msgstr ""
 msgid "Shared with you"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:47
-#: lib/spending_web/live/budget_share_live.ex:47
+#: lib/spending_web/live/share_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Spending doesn't know anyone of that name. Check the username they have on your Hub. If it is right, they must open Spending once before you can share with them."
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:97
-#: lib/spending_web/live/budget_share_live.ex:102
+#: lib/spending_web/live/share_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Stop sharing"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:95
-#: lib/spending_web/live/budget_share_live.ex:100
+#: lib/spending_web/live/share_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Stop sharing with %{name}"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:43
-#: lib/spending_web/live/budget_share_live.ex:43
+#: lib/spending_web/live/share_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "This is your own username."
 msgstr ""
@@ -2394,21 +2382,18 @@ msgstr ""
 msgid "This pays back:"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:75
-#: lib/spending_web/live/budget_share_live.ex:80
+#: lib/spending_web/live/share_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Username of the one to share it with"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:87
-#: lib/spending_web/live/budget_share_live.ex:92
+#: lib/spending_web/live/share_live.ex:126
 #: lib/spending_web/live/transaction_form_live.ex:248
 #, elixir-autogen, elixir-format
 msgid "Who can see it"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:44
-#: lib/spending_web/live/budget_share_live.ex:44
+#: lib/spending_web/live/share_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "You already share it with them."
 msgstr ""
@@ -2418,7 +2403,7 @@ msgstr ""
 msgid "moved between Accounts"
 msgstr ""
 
-#: lib/spending_web/live/account_share_live.ex:68
+#: lib/spending_web/live/share_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Whoever you share it with sees its balance and every Transaction in it, past ones too, with your names, Categories, tags and notes. They can't change anything, and it shows them none of your other Accounts."
 msgstr ""
@@ -2680,8 +2665,7 @@ msgstr ""
 msgid "Choose a day still to come"
 msgstr ""
 
-#: lib/spending/budget.ex:71
-#: lib/spending/goal.ex:83
+#: lib/spending/account_choice.ex:28
 #, elixir-autogen, elixir-format
 msgid "Choose at least one Account"
 msgstr ""
@@ -3215,7 +3199,7 @@ msgstr ""
 msgid "Others see this Budget too. What you hid from them counts here, but not in what they see."
 msgstr ""
 
-#: lib/spending_web/live/budget_share_live.ex:12
+#: lib/spending_web/live/share_live.ex:30
 #, elixir-autogen, elixir-format
 msgid "Share a Budget"
 msgstr ""
@@ -3225,7 +3209,7 @@ msgstr ""
 msgid "That is the average of up to three past months, without what you hid."
 msgstr ""
 
-#: lib/spending/budget.ex:99
+#: lib/spending/budget.ex:78
 #, elixir-autogen, elixir-format
 msgid "The Category it is in has an amount already"
 msgstr ""
@@ -3250,12 +3234,12 @@ msgstr ""
 msgid "What to call it"
 msgstr ""
 
-#: lib/spending_web/live/budget_share_live.ex:73
+#: lib/spending_web/live/share_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Where only one purchase counts for a limit, that is what it cost. What you hide on a Transaction's page is left out of all they see."
 msgstr ""
 
-#: lib/spending/budget.ex:86
+#: lib/spending/budget.ex:65
 #, elixir-autogen, elixir-format
 msgid "Write an amount for at least one Category"
 msgstr ""
@@ -3297,7 +3281,7 @@ msgstr ""
 msgid "with %{amount} left from before"
 msgstr ""
 
-#: lib/spending_web/live/budget_share_live.ex:68
+#: lib/spending_web/live/share_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They don't see any Transaction or which Accounts it covers, and can't change anything."
 msgstr ""
@@ -4565,7 +4549,7 @@ msgstr ""
 msgid "Adding: %{percent}"
 msgstr ""
 
-#: lib/spending/account.ex:196
+#: lib/spending/account.ex:199
 #, elixir-autogen, elixir-format
 msgid "Write a rate like %{example}"
 msgstr ""

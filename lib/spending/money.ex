@@ -124,19 +124,39 @@ defmodule Spending.Money do
     {whole, String.pad_trailing(decimals, least, "0")}
   end
 
+  @doc "Runs a function that adds up `Decimal`s without rounding any digit away, as SQL does."
+  def every_digit(fun), do: Decimal.Context.with(%Decimal.Context{precision: 100}, fun)
+
   @doc """
   Reads the text a User typed in the field `from` into the amount `to`.
-  `:negative` allows amounts below zero.
+  `:negative` allows amounts below zero, and `zero: false` refuses zero.
   """
   def cast_amount(changeset, from, to, currency, opts \\ []) do
     with text when is_binary(text) <- get_field(changeset, from),
-         {:ok, amount} <- parse(text, currency, opts[:negative] || false) do
+         {:ok, amount} <- parse(text, currency, opts[:negative] || false),
+         {:ok, amount} <- zero(amount, opts[:zero]) do
       put_change(changeset, to, amount)
     else
       nil -> changeset
       {:error, message} -> add_error(changeset, from, message)
     end
   end
+
+  defp zero(amount, allowed) do
+    if allowed == false and Decimal.equal?(amount, 0),
+      do: {:error, above_zero()},
+      else: {:ok, amount}
+  end
+
+  @doc "Reads one amount that a User typed, or nil if there is none."
+  @spec read(term, String.t()) :: {:ok, Decimal.t() | nil} | {:error, String.t()}
+  def read(text, currency) when is_binary(text) do
+    if String.trim(text) == "", do: {:ok, nil}, else: parse(text, currency, false)
+  end
+
+  def read(nil, _), do: {:ok, nil}
+  # No form sends anything else.
+  def read(_, currency), do: parse("", currency, false)
 
   defp parse(text, currency, negative) do
     case Locale.parse(text) do

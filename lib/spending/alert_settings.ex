@@ -81,7 +81,7 @@ defmodule Spending.AlertSettings do
 
     for kind <- [:large, :low], currency <- currencies, reduce: changeset do
       changeset ->
-        case read(texts["#{kind}"][currency], currency) do
+        case Money.read(texts["#{kind}"][currency], currency) do
           {:ok, amount} ->
             limits = changeset |> get_field(:limits) |> Map.put({kind, currency}, amount)
             put_change(changeset, :limits, limits)
@@ -89,18 +89,6 @@ defmodule Spending.AlertSettings do
           {:error, message} ->
             add_error(changeset, :amounts, message, kind: kind, currency: currency)
         end
-    end
-  end
-
-  defp read(text, currency) do
-    changeset =
-      {%{}, %{text: :string, amount: :decimal}}
-      |> cast(%{text: text}, [:text])
-      |> Money.cast_amount(:text, :amount, currency)
-
-    case changeset.errors do
-      [] -> {:ok, get_field(changeset, :amount)}
-      [{_, {message, _}} | _] -> {:error, message}
     end
   end
 end

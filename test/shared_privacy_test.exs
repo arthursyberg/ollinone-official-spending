@@ -166,7 +166,8 @@ defmodule Spending.SharedPrivacyTest do
     view |> element("button", "Select all shown") |> render_click()
     view |> form("#bulk", bulk: %{add_tags: "hers"}) |> render_submit()
     assert has_element?(open(ctx.conn, "/transactions"), "#undo")
-    refute has_element?(open(ctx.ben, "/transactions"), "#undo")
+    his = ctx.ben |> open("/transactions") |> query("#undo") |> text()
+    assert his == "Undo adding Zorblax"
   end
 
   test "an Account that comes again under another id is still shared, with the same ones", ctx do

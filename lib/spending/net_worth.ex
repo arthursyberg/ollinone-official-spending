@@ -21,6 +21,7 @@ defmodule Spending.NetWorth do
     Account,
     Accounts,
     Balance,
+    Money,
     Possessions,
     Repo,
     Sharing,
@@ -120,7 +121,7 @@ defmodule Spending.NetWorth do
 
   # Every digit is kept, as SQL would.
   defp sum(amounts) do
-    Decimal.Context.with(%Decimal.Context{precision: 100}, fn ->
+    Money.every_digit(fn ->
       Enum.reduce(amounts, Decimal.new(0), &Decimal.add/2)
     end)
   end

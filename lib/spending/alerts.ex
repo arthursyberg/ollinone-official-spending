@@ -7,7 +7,7 @@ defmodule Spending.Alerts do
   also if it is dismissed, and that of one that is gone is deleted. So an Alert is there
   once however often this runs, and what comes back later is told again. Pages call it
   when they load, and `Spending.Alerts.Check` does so by itself, after a sync and every
-  hour (`Spending.Alerts.Schedule`), and tells the open ones.
+  hour (`check_everyone/0`), and tells the open ones.
 
   As every problem comes from `Spending.Access`, nothing that is Hidden or Private to
   somebody else causes one. Only Accounts that the User counts as their own do, and a low
@@ -32,6 +32,7 @@ defmodule Spending.Alerts do
     Connection,
     Connections,
     Forecast,
+    Jobs,
     Recurring,
     RecurringPlan,
     Repo,
@@ -198,6 +199,12 @@ defmodule Spending.Alerts do
   defp bill(plan, subject), do: {"#{subject}", Enum.map(plan.rows, & &1.id), %{plan: plan}}
 
   defp about_which(error), do: error["account_id"] || error["connection_id"]
+
+  @doc "Every hour, as a bill comes due or a month ends without anything coming in."
+  def check_everyone do
+    for id <- Repo.all(from u in User, select: u.id),
+        do: Jobs.insert(__MODULE__.Check.new(%{user_id: id}))
+  end
 
   @doc "The User has seen it, and isn't told again until the problem was gone. A broken connection stays."
   @spec dismiss(User.t(), String.t()) :: :ok

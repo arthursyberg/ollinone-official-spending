@@ -75,10 +75,7 @@ defmodule Spending.Budgets do
   end
 
   # Without what only moved between Accounts
-  defp net(totals), do: exact(fn -> Decimal.sub(totals.in.rest, totals.out.rest) end)
-
-  # Every digit is kept, as SQL would.
-  defp exact(fun), do: Decimal.Context.with(%Decimal.Context{precision: 100}, fun)
+  defp net(totals), do: Money.every_digit(fn -> Decimal.sub(totals.in.rest, totals.out.rest) end)
 
   defp this_month(user), do: Month.of(user, TimeZone.today(user))
   defp categories, do: Category |> Repo.all() |> Repo.preload(:parent) |> Map.new(&{&1.id, &1})
@@ -211,7 +208,7 @@ defmodule Spending.Budgets do
     # Before the first one with any, there was nothing here yet.
     months = months |> Enum.reverse() |> Enum.drop_while(&(&1 == %{}))
 
-    exact(fn ->
+    Money.every_digit(fn ->
       parents = parents()
 
       for {id, _} <- parents,
@@ -315,7 +312,7 @@ defmodule Spending.Budgets do
         BudgetLimit,
         for day <- days do
           amount =
-            exact(fn ->
+            Money.every_digit(fn ->
               for {_, rows} <- joined, reduce: Decimal.new(0) do
                 sum -> Decimal.add(sum, BudgetPlan.amount_on(rows, day) || 0)
               end

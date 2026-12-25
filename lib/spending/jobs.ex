@@ -10,7 +10,7 @@ defmodule Spending.Jobs do
   use Task, restart: :transient
   import Ecto.Query
   require Logger
-  alias Spending.{Alerts, Instance, Receipts, Repo, Sync}
+  alias Spending.{Alerts, EveryHour, Instance, Receipts, Repo, Sync}
 
   @doc "Takes the instance and the supervisor to start Oban under."
   def start_link({instance, supervisor}),
@@ -31,8 +31,8 @@ defmodule Spending.Jobs do
 
     {:ok, _} = Supervisor.start_child(supervisor, {Oban, options(instance)})
     {:ok, _} = Supervisor.start_child(supervisor, Sync.Schedule)
-    {:ok, _} = Supervisor.start_child(supervisor, Alerts.Schedule)
-    {:ok, _} = Supervisor.start_child(supervisor, Receipts.Schedule)
+    {:ok, _} = Supervisor.start_child(supervisor, {EveryHour, {Alerts, :check_everyone}})
+    {:ok, _} = Supervisor.start_child(supervisor, {EveryHour, {Receipts, :clean_up}})
   rescue
     error ->
       Logger.warning(

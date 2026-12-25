@@ -47,8 +47,7 @@ defmodule Spending.GoalPlan do
           (Date.t() -> pos_integer | nil)
         ) :: %{goals: [t], this_month: this_month}
   def plan(goals, now, before, months) do
-    # Every digit is kept, as SQL would.
-    Decimal.Context.with(%Decimal.Context{precision: 100}, fn ->
+    Money.every_digit(fn ->
       given = fill(goals, now, & &1.amount)
       began = fill(goals, before, & &1.amount)
 

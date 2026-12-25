@@ -110,6 +110,9 @@ defmodule Spending.Account do
   @spec kind(t) :: kind
   def kind(%__MODULE__{} = account), do: account.chosen_kind || account.guessed_kind || :other
 
+  @doc "Whether money is spent from it from day to day, unlike a loan or an investment."
+  def everyday?(account), do: kind(account) in [:checking, :savings, :card, :other]
+
   @doc "Whether it is a kind that money is owed on."
   def owing?(account), do: kind(account) in [:card, :loan]
 
@@ -202,12 +205,7 @@ defmodule Spending.Account do
   defp cast_payment(changeset) do
     if get_field(changeset, :monthly_payment_text) do
       currency = get_field(changeset, :currency)
-      changeset = Money.cast_amount(changeset, :monthly_payment_text, :monthly_payment, currency)
-      amount = get_field(changeset, :monthly_payment)
-
-      if amount && Decimal.equal?(amount, 0) && !changeset.errors[:monthly_payment_text],
-        do: add_error(changeset, :monthly_payment_text, Money.above_zero()),
-        else: changeset
+      Money.cast_amount(changeset, :monthly_payment_text, :monthly_payment, currency, zero: false)
     else
       put_change(changeset, :monthly_payment, nil)
     end

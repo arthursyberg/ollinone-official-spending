@@ -7,7 +7,7 @@ defmodule Spending.Goal do
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{GoalAccount, Money, User}
+  alias Spending.{AccountChoice, GoalAccount, Money, User}
 
   @type t :: %__MODULE__{}
 
@@ -38,7 +38,7 @@ defmodule Spending.Goal do
         if field == :date, do: gettext("Check the date"), else: gettext("Choose from the list")
       end
     )
-    |> cast_currency(params, accounts)
+    |> AccountChoice.cast_currency(params, accounts)
     |> validate_required([:name, :amount_text], message: gettext("Fill this in"))
     |> validate_length(:name, max: 100, message: gettext("This is too long"))
     |> validate_change(:date, fn :date, date ->
@@ -48,39 +48,7 @@ defmodule Spending.Goal do
         true -> []
       end
     end)
-    |> cast_amount()
-    |> keep_accounts(accounts)
-  end
-
-  defp cast_currency(%{data: %{id: nil}} = changeset, params, accounts) do
-    changeset
-    |> cast(params, [:currency])
-    |> validate_inclusion(:currency, Enum.map(accounts, & &1.currency),
-      message: gettext("Choose one from the list")
-    )
-  end
-
-  defp cast_currency(changeset, _, _), do: changeset
-
-  defp cast_amount(changeset) do
-    changeset =
-      Money.cast_amount(changeset, :amount_text, :amount, get_field(changeset, :currency))
-
-    amount = get_field(changeset, :amount)
-
-    if amount && Decimal.equal?(amount, 0) && !changeset.errors[:amount_text],
-      do: add_error(changeset, :amount_text, Money.above_zero()),
-      else: changeset
-  end
-
-  defp keep_accounts(changeset, accounts) do
-    currency = get_field(changeset, :currency)
-    chosen = get_field(changeset, :account_ids) || []
-    ids = for a <- accounts, a.currency == currency, a.id in chosen, do: a.id
-    changeset = put_change(changeset, :account_ids, ids)
-
-    if ids == [],
-      do: add_error(changeset, :account_ids, gettext("Choose at least one Account")),
-      else: changeset
+    |> then(&Money.cast_amount(&1, :amount_text, :amount, get_field(&1, :currency), zero: false))
+    |> AccountChoice.keep(accounts)
   end
 end

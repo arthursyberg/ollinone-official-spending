@@ -10,7 +10,6 @@ defmodule Spending.Repo do
     end
   end
 
-  # Every query goes to the database of the instance this process belongs to.
   defoverridable get_dynamic_repo: 0
 
   @doc """
@@ -38,6 +37,7 @@ defmodule Spending.Repo do
     end)
   end
 
+  # Every query goes to the database of the instance this process belongs to.
   @impl true
   def get_dynamic_repo do
     Process.get({__MODULE__, :dynamic_repo}) || Spending.Instance.current().repo

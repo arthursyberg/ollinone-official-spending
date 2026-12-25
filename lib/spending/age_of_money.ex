@@ -5,9 +5,9 @@ defmodule Spending.AgeOfMoney do
   as old as the days since. The age of money on a day is the average of what was spent in
   the 30 days up to it, each amount counting by its size.
 
-  It is about the Accounts that money is spent from, `kinds/0`, among those the User
-  counts, without those of a Deleted User, which no longer change. What moved between two of them neither came nor went; what moved to another
-  one, such as a loan, went. What was in them before their first Transaction came on that
+  It is about the Accounts that money is spent from (`Spending.Account.everyday?/1`), among
+  those the User counts, without those of a Deleted User, which no longer change. What moved
+  between two of them neither came nor went; what moved to another one, such as a loan, went. What was in them before their first Transaction came on that
   day, as nobody knows when it really did, so what is spent of it is at least that old
   (`least`). What is spent before any money came is 0 days old, and the next money pays
   for it.
@@ -18,7 +18,6 @@ defmodule Spending.AgeOfMoney do
   import Ecto.Query, only: [from: 2]
   alias Spending.{Access, Account, Accounts, Repo, Totals, User}
 
-  @kinds [:checking, :savings, :card, :other]
   @days 30
 
   defstruct [:currency, :accounts, :since, :spent]
@@ -31,9 +30,6 @@ defmodule Spending.AgeOfMoney do
           spent: [spent]
         }
 
-  @doc "The kinds of Account that it is about."
-  def kinds, do: @kinds
-
   @doc "How many days of spending an age is the average of."
   def days, do: @days
 
@@ -43,7 +39,7 @@ defmodule Spending.AgeOfMoney do
     accounts =
       user
       |> Accounts.list()
-      |> Enum.filter(&(&1.counted and Account.kind(&1) in @kinds and not Account.frozen?(&1)))
+      |> Enum.filter(&(&1.counted and Account.everyday?(&1) and not Account.frozen?(&1)))
       |> Enum.group_by(& &1.currency)
 
     for {currency, accounts} <- Enum.sort(accounts),

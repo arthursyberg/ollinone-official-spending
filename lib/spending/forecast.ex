@@ -24,7 +24,6 @@ defmodule Spending.Forecast do
     User
   }
 
-  @kinds [:checking, :savings, :card, :other]
   @warned_days 30
 
   @doc "The forecast of each Account, the oldest Account first."
@@ -39,7 +38,7 @@ defmodule Spending.Forecast do
     accounts =
       Enum.filter(
         accounts,
-        &(&1.counted and Account.kind(&1) in @kinds and not &1.closed and not Account.frozen?(&1))
+        &(&1.counted and Account.everyday?(&1) and not &1.closed and not Account.frozen?(&1))
       )
 
     ids = Enum.map(accounts, & &1.id)

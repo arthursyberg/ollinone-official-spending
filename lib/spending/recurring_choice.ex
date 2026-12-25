@@ -51,15 +51,6 @@ defmodule Spending.RecurringChoice do
         true -> []
       end
     end)
-    |> Money.cast_amount(:amount_text, :amount, currency)
-    |> check_amount()
-  end
-
-  defp check_amount(changeset) do
-    amount = get_field(changeset, :amount)
-
-    if amount && Decimal.equal?(amount, 0) && !changeset.errors[:amount_text],
-      do: add_error(changeset, :amount_text, Money.above_zero()),
-      else: changeset
+    |> Money.cast_amount(:amount_text, :amount, currency, zero: false)
   end
 end

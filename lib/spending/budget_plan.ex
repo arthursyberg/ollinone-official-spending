@@ -13,7 +13,7 @@ defmodule Spending.BudgetPlan do
   spent on something without an amount comes out of it, and nothing counts twice. It rolls
   over as the rest does, and is below zero when more is assigned than came in.
   """
-  alias Spending.{Budget, BudgetLimit, Category}
+  alias Spending.{Budget, BudgetLimit, Category, Money}
 
   defstruct [:budget, :month, :lines, :to_assign]
 
@@ -52,8 +52,7 @@ defmodule Spending.BudgetPlan do
           (Date.Range.t() -> nets)
         ) :: t
   def plan(budget, month, month_of, categories, net) do
-    # Every digit is kept, as SQL would.
-    Decimal.Context.with(%Decimal.Context{precision: 100}, fn ->
+    Money.every_digit(fn ->
       # Since when the money counts that is there for one since that day
       start = fn day ->
         if budget.rolls_since,
