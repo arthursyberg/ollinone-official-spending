@@ -1,7 +1,7 @@
 defmodule SpendingWeb.Screens do
   @moduledoc """
   Every screen there is, for the tests that look at all of them (`test/browser_screens_*`
-  and `test/polish_test.exs`). The list comes from the router, so a new page is on it by
+  and `test/polish_*`). The list comes from the router, so a new page is on it by
   itself. `fill/2` makes a User with a `size` of data, and `addresses/2` finds their pages:
   those without an id, and for those with one, whatever a link leads to.
 
@@ -13,6 +13,8 @@ defmodule SpendingWeb.Screens do
   import Phoenix.LiveViewTest
   import SpendingWeb.AppCase
   import SpendingWeb.BudgetCase, only: [add_budget: 4]
+  import SpendingWeb.ReconnectCase, only: [accounts: 1, open: 2]
+  import SpendingWeb.SyncCase, only: [sync_after: 2]
   alias Spending.{StandInHub, StandInSimpleFIN, TestClock}
   alias SpendingWeb.{FullLifeCase, SpeedCase}
 
@@ -101,6 +103,18 @@ defmodule SpendingWeb.Screens do
     dora = ctx.conn
     FullLifeCase.live_fully(ctx)
 
+    # Two that SimpleFIN no longer lists, and one of them is said to be closed.
+    add = &StandInSimpleFIN.add_account(app.simplefin, bank, name: &1, balance: "5")
+    unlisted = Enum.map(["Zqxclosed", "Zqxmissing"], add)
+    sync_after(ctx, hour: 6)
+    for id <- unlisted, do: StandInSimpleFIN.list_account(app.simplefin, id, false)
+    sync_after(ctx, hour: 6)
+
+    [closed, missing] =
+      for {"Zqx" <> n, path} <- accounts(dora), n in ~w(closed missing), do: path
+
+    dora |> open(closed) |> element("button", "It is closed") |> render_click()
+
     # An Account of each kind that has something of its own, and one of a Deleted User
     loan = add_account(dora, name: "Car Loan", starting_balance: "-8000")
     # What a loan has of its own is asked once it is one.
@@ -125,7 +139,7 @@ defmodule SpendingWeb.Screens do
 
     {:ok, view, _} = live(dora, "/accounts/" <> Path.basename(ctx.bens))
     assert render(view) =~ "Bens"
-    %{name: "dora", conn: dora, also: [frozen, gone, loan, ctx.bens]}
+    %{name: "dora", conn: dora, also: [frozen, gone, loan, closed, missing, ctx.bens]}
   end
 
   def fill(app, :large) do
@@ -134,11 +148,14 @@ defmodule SpendingWeb.Screens do
     most = "999999999999.99"
 
     # One that breaks between words, and one that has none
-    names = &["#{&1}#{String.duplicate(" Longname", 9)}", String.duplicate("#{&1}Unbroken", 7)]
+    names = fn start ->
+      ["#{start}#{String.duplicate(" Longzqx.", 9)}", String.duplicate("#{start}Unbrzqxn", 7)]
+      |> Enum.map(&String.slice(&1, 0, 100))
+    end
 
     accounts =
-      for name <- Enum.flat_map(1..6, &names.("A#{&1}")),
-          do: add_account(ana, name: String.slice(name, 0, 100), starting_balance: most)
+      for name <- Enum.flat_map(1..6, &names.("A#{&1}zqx")),
+          do: add_account(ana, name: name, starting_balance: most)
 
     [long | _] = accounts
     # After the others, as a new Budget has the currency of the first Account.
@@ -146,27 +163,32 @@ defmodule SpendingWeb.Screens do
     add_account(ana, name: "Euros", currency: "EUR", starting_balance: most)
 
     {:ok, view, _} = live(ana, long <> "/edit")
-    group = String.duplicate("Group", 10)
+    group = String.duplicate("Gzqxp", 10)
     view |> form("#account", account: %{group: group}) |> render_submit()
 
-    for {name, n} <- Enum.with_index(names.("Shop")) do
-      fields = [description: String.duplicate(name, 2), amount: most, category: "Travel"]
+    for {name, n} <- Enum.with_index(names.("Shopzqx")) do
+      fields = [
+        description: String.duplicate(name, 2),
+        amount: most,
+        category: "Travel"
+      ]
+
       path = add_transaction(ana, long, fields)
       {:ok, view, _} = live(ana, path)
-      tags = Enum.map_join(1..12, ", ", &"tag number #{&1}#{n}")
-      note = String.duplicate("A long note. ", 150)
+      tags = Enum.map_join(1..12, ", ", &"zqxtag zqx#{&1}#{n}")
+      note = String.duplicate("Zqx longzqx notezqx. ", 95)
 
       view
       |> form("#transaction", transaction: %{edit: %{note: note, tags_text: tags}})
       |> render_submit()
     end
 
-    for {name, n} <- Enum.with_index(Enum.flat_map(1..8, &names.("C#{&1}"))) do
+    for {name, n} <- Enum.with_index(Enum.flat_map(1..8, &names.("C#{&1}zqx"))) do
       name = String.slice(name, 0, 50)
       add_category(ana, name: name, color: to_string(rem(n, 7) + 1))
       # Many bills, and more spent this month in each
       for day <- ~w(2026-04 2026-05 2026-06), n < 14 do
-        fields = [description: "Bill #{name}", amount: "#{n + 1}0000", date: "#{day}-#{n + 1}"]
+        fields = [description: "Billzqx #{name}", amount: "#{n + 1}0000", date: "#{day}-#{n + 1}"]
         add_transaction(ana, long, dated(fields, category: name))
       end
     end
@@ -177,9 +199,9 @@ defmodule SpendingWeb.Screens do
     view |> form("#account", account: %{group: group}) |> render_submit()
 
     limits = Map.new(~w(Groceries Housing Car Gifts Travel Fun Health), &{&1, most})
-    for name <- names.("Budget"), do: add_budget(ana, [checking, card], limits, name: name)
+    for name <- names.("Budgetzqx"), do: add_budget(ana, [checking, card], limits, name: name)
 
-    for name <- Enum.flat_map(1..4, &names.("Goal#{&1}")) do
+    for name <- Enum.flat_map(1..4, &names.("Goalzqx#{&1}")) do
       goal = %{name: name, amount_text: most, account_ids: [Path.basename(long)]}
       {:ok, view, _} = live(ana, "/goals/new")
       view |> form("#goal", goal: goal) |> render_submit()

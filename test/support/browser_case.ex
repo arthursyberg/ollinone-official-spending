@@ -138,7 +138,7 @@ defmodule SpendingWeb.BrowserCase do
     """
   end
 
-  # Written by `Spending.Locale`. That dates come from there is for test/polish_test.exs.
+  # Written by `Spending.Locale`. That dates come from there is for test/polish_*.
   defp dates do
     for day <- Date.range(~D[2026-01-01], ~D[2026-12-31]),
         text <- [Calendar.strftime(day, "%b"), Calendar.strftime(day, "%a")],

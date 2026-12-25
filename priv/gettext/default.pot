@@ -341,7 +341,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:331
+#: lib/spending_web/components.ex:338
 #: lib/spending_web/live/refund_component.ex:128
 #: lib/spending_web/live/reports_live.ex:330
 #: lib/spending_web/live/transfer_component.ex:123
@@ -1186,12 +1186,12 @@ msgstr ""
 msgid "SimpleFIN reports a problem."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:72
+#: lib/spending_web/components/sync_status.ex:75
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN says about %{bank}: %{message}"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:73
+#: lib/spending_web/components/sync_status.ex:76
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN says: %{message}"
 msgstr ""
@@ -1236,7 +1236,7 @@ msgstr ""
 msgid "and sign in, or make an account there."
 msgstr ""
 
-#: lib/spending_web/components.ex:191
+#: lib/spending_web/components.ex:198
 #, elixir-autogen, elixir-format
 msgid "Cash or something else"
 msgstr ""
@@ -1246,12 +1246,12 @@ msgstr ""
 msgid "Change an Account"
 msgstr ""
 
-#: lib/spending_web/components.ex:186
+#: lib/spending_web/components.ex:193
 #, elixir-autogen, elixir-format
 msgid "Checking"
 msgstr ""
 
-#: lib/spending_web/components.ex:188
+#: lib/spending_web/components.ex:195
 #, elixir-autogen, elixir-format
 msgid "Credit card"
 msgstr ""
@@ -1271,12 +1271,12 @@ msgstr ""
 msgid "I owe it"
 msgstr ""
 
-#: lib/spending_web/components.ex:231
+#: lib/spending_web/components.ex:238
 #, elixir-autogen, elixir-format
 msgid "In no group"
 msgstr ""
 
-#: lib/spending_web/components.ex:190
+#: lib/spending_web/components.ex:197
 #, elixir-autogen, elixir-format
 msgid "Investment"
 msgstr ""
@@ -1287,12 +1287,12 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: lib/spending_web/components.ex:189
+#: lib/spending_web/components.ex:196
 #, elixir-autogen, elixir-format
 msgid "Loan"
 msgstr ""
 
-#: lib/spending_web/components.ex:187
+#: lib/spending_web/components.ex:194
 #, elixir-autogen, elixir-format
 msgid "Savings"
 msgstr ""
@@ -1302,7 +1302,7 @@ msgstr ""
 msgid "Spending isn't sure what kind of Account this is. Choose Change to say so."
 msgstr ""
 
-#: lib/spending_web/components.ex:199
+#: lib/spending_web/components.ex:206
 #: lib/spending_web/components/layouts.ex:113
 #: lib/spending_web/components/layouts.ex:155
 #: lib/spending_web/live/overview_live.ex:628
@@ -1323,12 +1323,12 @@ msgstr ""
 msgid "Your bank doesn't say whether you owe this or it is in credit. Which is it?"
 msgstr ""
 
-#: lib/spending_web/components.ex:179
+#: lib/spending_web/components.ex:186
 #, elixir-autogen, elixir-format
 msgid "in credit"
 msgstr ""
 
-#: lib/spending_web/components.ex:179
+#: lib/spending_web/components.ex:186
 #, elixir-autogen, elixir-format
 msgid "owed"
 msgstr ""
@@ -1391,7 +1391,7 @@ msgstr ""
 msgid "Only this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:303
+#: lib/spending_web/components.ex:310
 #, elixir-autogen, elixir-format
 msgid "Select %{name}"
 msgstr ""
@@ -1487,12 +1487,12 @@ msgstr ""
 msgid "There is nothing to review."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:103
+#: lib/spending_web/components/sync_status.ex:106
 #, elixir-autogen, elixir-format
 msgid "%{account} may lack Transactions from %{from} to %{to}: SimpleFIN no longer had them. Totals for those days may be wrong."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:162
+#: lib/spending_web/components/sync_status.ex:165
 #, elixir-autogen, elixir-format
 msgid "%{date} at %{time}"
 msgstr ""
@@ -1525,7 +1525,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:154
+#: lib/spending_web/components/sync_status.ex:157
 #, elixir-autogen, elixir-format
 msgid "See its SimpleFIN Connection"
 msgstr ""
@@ -1541,22 +1541,22 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:80
+#: lib/spending_web/components/sync_status.ex:83
 #, elixir-autogen, elixir-format
 msgid "Sign in to this bank again at SimpleFIN. What is missing then comes in by itself."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:84
+#: lib/spending_web/components/sync_status.ex:87
 #, elixir-autogen, elixir-format
 msgid "Spending asks again at the next sync. If this stays, look at this Account at SimpleFIN."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:90
+#: lib/spending_web/components/sync_status.ex:93
 #, elixir-autogen, elixir-format
 msgid "Spending asks again at the next sync. If this stays, look at your account there."
 msgstr ""
 
-#: lib/spending/sync.ex:399
+#: lib/spending/connection.ex:46
 #, elixir-autogen, elixir-format
 msgid "Spending couldn't save what came for %{account}. It tries again."
 msgstr ""
@@ -1576,7 +1576,7 @@ msgstr ""
 msgid "The last answer about %{account} left out Transactions that were there before. Spending asks for them again."
 msgstr ""
 
-#: lib/spending/sync.ex:414
+#: lib/spending/connection.ex:49
 #, elixir-autogen, elixir-format
 msgid "The last answer had nothing about %{account}."
 msgstr ""
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "It became this one"
 msgstr ""
 
-#: lib/spending_web/components.ex:313
+#: lib/spending_web/components.ex:320
 #: lib/spending_web/export_controller.ex:35
 #: lib/spending_web/live/duplicates_component.ex:88
 #: lib/spending_web/live/overview_live.ex:627
@@ -2019,7 +2019,7 @@ msgstr ""
 msgid "the text has “%{text}”"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:150
+#: lib/spending_web/components/sync_status.ex:153
 #, elixir-autogen, elixir-format
 msgid "Connect again"
 msgstr ""
@@ -2060,7 +2060,7 @@ msgstr ""
 msgid "Later syncs won't bring it back. But if you connect SimpleFIN again, it may come as a new Account."
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:148
+#: lib/spending_web/components/sync_status.ex:151
 #, elixir-autogen, elixir-format
 msgid "SimpleFIN is disconnected, so this no longer updates."
 msgstr ""
@@ -2144,7 +2144,7 @@ msgstr ""
 msgid "Months"
 msgstr ""
 
-#: lib/spending_web/components.ex:320
+#: lib/spending_web/components.ex:327
 #: lib/spending_web/live/overview_live.ex:623
 #, elixir-autogen, elixir-format
 msgid "Moved"
@@ -2240,7 +2240,7 @@ msgstr ""
 msgid "%{owner} shares this with you. You can look, but not change anything."
 msgstr ""
 
-#: lib/spending_web/components.ex:250
+#: lib/spending_web/components.ex:257
 #: lib/spending_web/live/budgets_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "%{owner}'s"
@@ -2347,7 +2347,7 @@ msgstr ""
 msgid "Shared with %{names}"
 msgstr ""
 
-#: lib/spending_web/components.ex:235
+#: lib/spending_web/components.ex:242
 #, elixir-autogen, elixir-format
 msgid "Shared with you"
 msgstr ""
@@ -2775,7 +2775,7 @@ msgstr ""
 msgid "still to set aside"
 msgstr ""
 
-#: lib/spending_web/components.ex:206
+#: lib/spending_web/components.ex:213
 #: lib/spending_web/live/overview_live.ex:629
 #, elixir-autogen, elixir-format
 msgid "Hidden"
@@ -4681,17 +4681,17 @@ msgstr ""
 msgid "If you closed it at your bank, say so on its page:"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:130
+#: lib/spending_web/components/sync_status.ex:133
 #, elixir-autogen, elixir-format
 msgid "It is closed"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:140
+#: lib/spending_web/components/sync_status.ex:143
 #, elixir-autogen, elixir-format
 msgid "It isn't closed"
 msgstr ""
 
-#: lib/spending_web/components/sync_status.ex:135
+#: lib/spending_web/components/sync_status.ex:138
 #, elixir-autogen, elixir-format
 msgid "You said that this Account is closed. It stays as it is, and goes on by itself if SimpleFIN has it again."
 msgstr ""

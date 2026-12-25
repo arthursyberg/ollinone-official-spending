@@ -4,7 +4,7 @@ import Config
 config :spending, many_instances: true
 
 # A locale that marks what is written as `Spending.Locale` says, and texts from `gettext`:
-# what has no marks went past them (test/polish_test.exs).
+# what has no marks went past them (test/support/polish_case.ex).
 config :spending,
   mark_texts: true,
   more_locales: %{

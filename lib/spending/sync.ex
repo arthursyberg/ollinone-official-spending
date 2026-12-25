@@ -395,12 +395,8 @@ defmodule Spending.Sync do
 
     unsaved =
       for source <- answer.accounts, {:error, _} <- [elem(saved[source.id], 0)] do
-        message =
-          gettext("Spending couldn't save what came for %{account}. It tries again.",
-            account: source.name
-          )
-
-        own_error("own.unsaved", source.id, message)
+        code = "own.unsaved"
+        own_error(code, source.id, Connection.own_message(code, source.name))
       end
 
     new = new ++ unsaved
@@ -410,10 +406,8 @@ defmodule Spending.Sync do
       for account <- accounts,
           not is_map_key(saved, account.source_id),
           not Enum.any?(new, &Connection.error_about?(&1, account)) do
-        message =
-          gettext("The last answer had nothing about %{account}.", account: Account.name(account))
-
-        own_error("own.missing", account.source_id, message)
+        code = "own.missing"
+        own_error(code, account.source_id, Connection.own_message(code, Account.name(account)))
       end
 
     new = new ++ left_out

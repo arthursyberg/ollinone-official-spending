@@ -179,6 +179,19 @@ defmodule SpendingWeb.ScreensCase do
         }
       }
 
+      // The longest amounts take two lines, but never within three digits.
+      for (const amount of shown.filter(element => element.matches(".amount"))) {
+        for (const node of amount.childNodes) {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          const lines = new Set([...range.getClientRects()].map(line => Math.round(line.top)))
+          if (lines.size > 1) {
+            wrong.push(`${name(amount)} breaks within its digits`)
+            break
+          }
+        }
+      }
+
       // A picture says what it is, and has what is in it as a table, or as links with a title.
       for (const picture of document.querySelectorAll("main svg:not([aria-hidden=true])")) {
         if (!picture.checkVisibility()) continue

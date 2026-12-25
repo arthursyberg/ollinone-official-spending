@@ -28,7 +28,7 @@ defmodule SpendingWeb.SpeedCase do
     accounts =
       for name <- ["Checking", "Card"] do
         account = add_account(ana, name: name)
-        add_transaction(ana, account, description: "First", category: "Groceries")
+        add_transaction(ana, account, description: "Firstzqx", category: "Groceries")
         share(ana, account, "ben")
         account
       end
@@ -56,13 +56,13 @@ defmodule SpendingWeb.SpeedCase do
           SELECT gen_random_uuid(), ('{#{ids}}'::uuid[])[n % 2 + 1],
             date '2016-06-15' + n / 14,
             (CASE WHEN n % 50 = 1 THEN 1 ELSE -1 END) * (1 + (n * 37 % 20000) / 100.0),
-            'POS SHOP ' || n % 400, 'Shop ' || n % 400,
+            'POSZQX ZQXSHOP ' || n % 400, 'Zqxshop ' || n % 400,
             (SELECT id FROM categories ORDER BY id OFFSET n % 40 LIMIT 1), n % 50 = 0, now()
           FROM generate_series(1, 50000) n
           """,
           """
           INSERT INTO transaction_edits (transaction_id, note, tags, splits_chosen, hidden)
-          SELECT id, 'note ' || amount, '{holiday}', true, row_number() OVER () <= 20
+          SELECT id, 'zqxnote' || amount, '{zqxholiday}', true, row_number() OVER () <= 20
           FROM transactions WHERE description LIKE '%7'
           """,
           """

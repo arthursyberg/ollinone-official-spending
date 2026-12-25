@@ -27,7 +27,7 @@ defmodule Spending.SearchSpeedTest do
             {%{text: "o"}, true},
             {%{text: "no such thing"}, false},
             {%{category: groceries}, true},
-            {%{tag: "holiday", least: "100"}, true},
+            {%{tag: "zqxholiday", least: "100"}, true},
             {%{from: "2020-01-01", to: "2020-02-01"}, true},
             # Only Ana can answer it.
             {%{review: "yes"}, conn == ana}

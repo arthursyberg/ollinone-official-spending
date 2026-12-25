@@ -4,6 +4,7 @@ defmodule Spending.Connection do
   `Spending.Connections`. Only `Spending.Sync` reads its access key.
   """
   use Ecto.Schema
+  use Gettext, backend: SpendingWeb.Gettext
   alias Spending.{Account, Encryption, SimpleFIN, User}
 
   @type t :: %__MODULE__{}
@@ -36,6 +37,18 @@ defmodule Spending.Connection do
     has_many :accounts, Account, foreign_key: :simplefin_connection_id
     field :transaction_count, :integer, virtual: true
   end
+
+  @doc """
+  What Spending itself found wrong with an Account, or nil for another code. A sync stores
+  it, for when the Account is gone; pages write it again, for whoever reads it.
+  """
+  def own_message("own.unsaved", name),
+    do: gettext("Spending couldn't save what came for %{account}. It tries again.", account: name)
+
+  def own_message("own.missing", name),
+    do: gettext("The last answer had nothing about %{account}.", account: name)
+
+  def own_message(_, _), do: nil
 
   @doc """
   Whether an error, with text keys, means that what came for the Account isn't

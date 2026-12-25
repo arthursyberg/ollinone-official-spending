@@ -139,6 +139,9 @@ defmodule SpendingWeb.Components do
     """
   end
 
+  # Before the digits that belong together, but not before the decimals
+  @between_digits ~r/(?<=\D)(?=\d{2,3}\D\d|\d{3}$)/u
+
   @doc "An amount of money, written out in full. `signed` marks a Credit with a plus."
   attr :value, Decimal, required: true
   attr :currency, :string, required: true
@@ -150,12 +153,16 @@ defmodule SpendingWeb.Components do
     credit = assigns.signed and Decimal.positive?(assigns.value)
     text = Money.format(assigns.value, assigns.currency)
     text = if credit, do: "+" <> text, else: text
-    # If one is too long for its line, its sign doesn't stay behind.
+    # One too long for its line goes on after a separator, and its sign doesn't stay behind.
     {sign, digits} = if String.length(text) > 14, do: String.split_at(text, 3), else: {"", text}
-    assigns = assign(assigns, credit: credit, sign: sign, digits: digits)
+    [digits | more] = if sign == "", do: [digits], else: String.split(digits, @between_digits)
+    assigns = assign(assigns, credit: credit, sign: sign, digits: digits, more: more)
 
     ~H"""
-    <b class={["amount", @credit && "credit", @class]} {@rest}><span :if={@sign != ""} class="sign">{@sign}</span>{@digits}</b>
+    <b class={["amount", @credit && "credit", @class]} {@rest}><span :if={@sign != ""} class="sign">{@sign}</span>{@digits}
+    <%= for digits <- @more do %>
+      <wbr />{digits}
+    <% end %></b>
     """
   end
 
