@@ -19,13 +19,15 @@ defmodule Spending.Edits do
     Category,
     Duplicates,
     LastChange,
+    Refunds,
     Repo,
+    Split,
     Transaction,
     TransactionEdit,
     User
   }
 
-  @edited [:category_id, :category_at, :merchant, :note, :tags]
+  @edited [:category_id, :category_at, :merchant, :note, :tags, :refund_chosen, :refund_of_id]
   # What a User types for one in a Manual Account
   @typed [:date, :amount, :description]
   # PostgreSQL takes 65,535 values at a time.
@@ -36,7 +38,7 @@ defmodule Spending.Edits do
   @doc "A changeset for what a User can change about one from a bank."
   def change(transaction, params \\ %{}) do
     (transaction.edit || %TransactionEdit{transaction_id: transaction.id})
-    |> TransactionEdit.bank_changeset(Transaction.name(transaction), params)
+    |> TransactionEdit.bank_changeset(transaction, params)
   end
 
   @doc "How many of the User's Transactions are called that."
@@ -237,6 +239,11 @@ defmodule Spending.Edits do
     %{
       answers: answers,
       edit: Map.take(transaction.edit || %TransactionEdit{}, @edited),
+      splits:
+        for(
+          s <- if(transaction.edit, do: transaction.edit.splits, else: []),
+          do: %{category_id: s.category_id, amount: Decimal.normalize(s.amount)}
+        ),
       typed: if(Account.manual?(transaction.account), do: Map.take(transaction, @typed))
     }
   end
@@ -290,26 +297,62 @@ defmodule Spending.Edits do
     |> Map.new()
   end
 
-  defp categories(before),
-    do: for({_, %{"edit" => %{"category_id" => id}}} when id != nil <- before, uniq: true, do: id)
+  defp categories(before) do
+    for {_, before} <- before,
+        %{"category_id" => id} when id != nil <- [before["edit"] | before["splits"] || []],
+        uniq: true,
+        do: id
+  end
 
   defp restore(before) do
     there = before |> categories() |> keep_categories()
+    purchases = Refunds.keep(for {_, %{"edit" => edit}} <- before, do: edit["refund_of_id"])
 
     before
     |> Enum.map(fn {id, %{"edit" => edit}} ->
       edit = %TransactionEdit{} |> cast(edit, @edited) |> apply_changes() |> Map.take(@edited)
       category_id = if edit.category_id in there, do: edit.category_id
-      Map.merge(edit, %{transaction_id: id, category_id: category_id})
+      # If what it paid back is no more, that is Spending's to guess again.
+      gone = edit.refund_of_id != nil and edit.refund_of_id not in purchases
+
+      Map.merge(edit, %{
+        transaction_id: id,
+        category_id: category_id,
+        refund_chosen: edit.refund_chosen and not gone,
+        refund_of_id: if(gone, do: nil, else: edit.refund_of_id)
+      })
     end)
     |> write_edits(@edited)
 
+    restore_splits(before, there)
     for {id, before} <- before, do: Duplicates.restore(id, before["answers"])
 
     for {id, %{"typed" => %{} = typed}} <- before do
       typed = %Transaction{} |> cast(typed, @typed) |> apply_changes() |> Map.take(@typed)
       Repo.update_all(from(t in Transaction, where: t.id == ^id), set: Map.to_list(typed))
     end
+  end
+
+  # One kept by a version that had none stays as it is.
+  defp restore_splits(before, categories) do
+    before = for {id, %{"splits" => splits}} <- before, do: {id, splits}
+    ids = for {id, _} <- before, do: id
+    Repo.delete_all(from s in Split, where: s.transaction_id in ^ids)
+
+    rows =
+      for {id, splits} <- before,
+          {%{"category_id" => category_id} = split, n} <- Enum.with_index(splits, 1),
+          category_id in categories do
+        %{
+          id: Ecto.UUID.generate(),
+          transaction_id: id,
+          position: n,
+          category_id: category_id,
+          amount: Decimal.new(split["amount"])
+        }
+      end
+
+    for rows <- Enum.chunk_every(rows, @chunk), do: Repo.insert_all(Split, rows)
   end
 
   defp forget(user), do: Repo.delete_all(from l in LastChange, where: l.user_id == ^user.id)
@@ -332,6 +375,33 @@ defmodule Spending.Edits do
           set: [
             before:
               fragment("jsonb_set(?, '{edit,category_id}', to_jsonb(?::text))", l.before, ^to)
+          ]
+        ]
+      ),
+      []
+    )
+
+    Repo.update_all(
+      from(l in LastChange,
+        where: fragment("? -> 'splits' @> ?", l.before, ^[%{category_id: from}]),
+        update: [
+          set: [
+            before:
+              fragment(
+                """
+                jsonb_set(?, '{splits}', (
+                  SELECT jsonb_agg(
+                    CASE WHEN s ->> 'category_id' = ? THEN s || jsonb_build_object('category_id', ?::text) ELSE s END
+                    ORDER BY n
+                  )
+                  FROM jsonb_array_elements(? -> 'splits') WITH ORDINALITY AS x(s, n)
+                ))
+                """,
+                l.before,
+                ^from,
+                ^to,
+                l.before
+              )
           ]
         ]
       ),

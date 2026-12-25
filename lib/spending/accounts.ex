@@ -1,7 +1,18 @@
 defmodule Spending.Accounts do
   @moduledoc "A User's Accounts and the Transactions in them. Who may do what is up to `Spending.Access`."
   import Ecto.Query
-  alias Spending.{Access, Account, Categorizing, Clock, Duplicates, Edits, Repo, Transaction}
+
+  alias Spending.{
+    Access,
+    Account,
+    Categorizing,
+    Clock,
+    Duplicates,
+    Edits,
+    Refund,
+    Repo,
+    Transaction
+  }
 
   @doc "Every Account the User can see, the oldest first, so that each keeps its place."
   def list(user) do
@@ -106,7 +117,8 @@ defmodule Spending.Accounts do
           where(
             query,
             [transaction: t, edit: e],
-            (t.category_unsure and is_nil(e.category_id)) or
+            (t.category_unsure and is_nil(e.category_id) and
+               not exists(from r in Refund, where: r.refund_id == parent_as(:transaction).id)) or
               exists(
                 from d in Duplicates.open(),
                   where: parent_as(:transaction).id in [d.gone_id, d.came_id]
@@ -126,6 +138,9 @@ defmodule Spending.Accounts do
       account_id: account.id,
       account: account,
       edit: nil,
+      guessed_category: nil,
+      parts: [],
+      refund: nil,
       may_have_become: [],
       may_have_been: [],
       date: date

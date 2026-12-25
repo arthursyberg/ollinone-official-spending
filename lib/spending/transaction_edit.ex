@@ -10,11 +10,14 @@ defmodule Spending.TransactionEdit do
 
   `merchant` is what they renamed it to. One in a Manual Account never has it:
   its `description` is theirs already.
+
+  `splits` (`Spending.Split`) are parts for other Categories. `refund_chosen` is
+  whether they said what it pays back: `refund_of`, or nothing.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Category, Clock, Transaction}
+  alias Spending.{Category, Clock, Money, Split, Transaction}
 
   @type t :: %__MODULE__{}
 
@@ -28,17 +31,29 @@ defmodule Spending.TransactionEdit do
     field :merchant, :string
     field :note, :string
     field :tags, {:array, :string}
+    field :refund_chosen, :boolean, default: false
+    belongs_to :refund_of, Transaction
+
+    has_many :splits, Split,
+      foreign_key: :transaction_id,
+      references: :transaction_id,
+      preload_order: [asc: :position, asc: :id],
+      on_replace: :delete
+
     # As a form has them. `all` is whether the name is for all with the same one.
     field :tags_text, :string, virtual: true
     field :name, :string, virtual: true
     field :all, :boolean, virtual: true, default: false
   end
 
-  @doc "What a User fills in for any Transaction."
-  def changeset(edit, params) do
+  @doc """
+  What a User fills in for any Transaction, which has its `account`. Whether the
+  splits fit is up to `check_splits/2`, once the amount is known.
+  """
+  def changeset(edit, params, transaction) do
     wrong = gettext("Choose one from the list")
 
-    %{edit | tags_text: Enum.join(edit.tags || [], ", ")}
+    %{edit | tags_text: Enum.join(edit.tags || [], ", "), splits: shown_splits(edit, transaction)}
     |> cast(params, [:category_id, :note, :tags_text], message: fn _, _ -> wrong end)
     # The cast takes any text for an id.
     |> validate_change(:category_id, fn field, id ->
@@ -48,13 +63,45 @@ defmodule Spending.TransactionEdit do
     |> validate_length(:note, max: 2000, message: too_long())
     |> validate_tags(:tags_text)
     |> put_tags()
+    |> cast_assoc(:splits,
+      with: &Split.changeset(&1, &2, &3, transaction.account.currency),
+      sort_param: :splits_sort,
+      drop_param: :splits_drop
+    )
     |> foreign_key_constraint(:category_id, message: wrong)
   end
 
-  @doc "`changeset/2` for one from a bank, called `name` now, with its new name too."
-  def bank_changeset(edit, name, params) do
-    %{edit | name: name}
-    |> changeset(params)
+  # With as much as there is for each, which is less if the bank lowered the amount.
+  defp shown_splits(%{splits: splits}, transaction) when is_list(splits) do
+    {splits, _} =
+      Enum.map_reduce(splits, Decimal.abs(transaction.amount), fn split, left ->
+        amount = Decimal.min(split.amount, left)
+        text = Money.plain(amount, transaction.account.currency)
+        {%{split | amount: amount, amount_text: text}, Decimal.sub(left, amount)}
+      end)
+
+    splits
+  end
+
+  defp shown_splits(_edit, _transaction), do: []
+
+  @doc "Refuses splits that come to more than the Transaction's `amount`."
+  def check_splits(changeset, amount) do
+    splits = get_assoc(changeset, :splits, :struct)
+    sum = for %{amount: %Decimal{} = a} <- splits, reduce: 0, do: (sum -> Decimal.add(sum, a))
+
+    if Decimal.gt?(sum, Decimal.abs(amount)),
+      do: add_error(changeset, :splits, too_much()),
+      else: changeset
+  end
+
+  def too_much, do: gettext("The parts come to more than the whole amount")
+
+  @doc "`changeset/3` for one from a bank, with its new name too."
+  def bank_changeset(edit, transaction, params) do
+    %{edit | name: Transaction.name(transaction)}
+    |> changeset(params, transaction)
+    |> check_splits(transaction.amount)
     |> cast(params, [:name, :all])
     |> validate_name(:name)
   end

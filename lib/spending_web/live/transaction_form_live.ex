@@ -4,7 +4,19 @@ defmodule SpendingWeb.TransactionFormLive do
   from a bank, whose amount and date are locked, to rename and sort it.
   """
   use SpendingWeb, :live_view
-  alias Spending.{Access, Account, Accounts, Categories, Category, Edits, Transaction}
+
+  alias Spending.{
+    Access,
+    Account,
+    Accounts,
+    Categories,
+    Category,
+    Edits,
+    Money,
+    Refunds,
+    Transaction,
+    TransactionEdit
+  }
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -76,8 +88,19 @@ defmodule SpendingWeb.TransactionFormLive do
     do: {:noreply, push_navigate(socket, to: ~p"/transactions/#{id}")}
 
   defp load_categories(socket) do
-    %{current_user: user, transaction: %{edit: edit}} = socket.assigns
-    assign(socket, :categories, Categories.choices(user, edit && edit.category_id))
+    %{current_user: user, transaction: %{edit: edit} = transaction} = socket.assigns
+    keep = if edit, do: [edit.category_id | Enum.map(edit.splits, & &1.category_id)], else: []
+
+    assign(socket,
+      categories: Categories.choices(user, keep),
+      # What it has when its User chooses none
+      automatic: automatic(user, transaction)
+    )
+  end
+
+  defp automatic(user, transaction) do
+    purchase = transaction.refund && Refunds.purchase(user, transaction)
+    if purchase, do: Transaction.category(purchase), else: transaction.guessed_category
   end
 
   defp put_form(socket, changeset),
@@ -89,11 +112,11 @@ defmodule SpendingWeb.TransactionFormLive do
   defp back(socket),
     do: push_navigate(socket, to: ~p"/accounts/#{socket.assigns.transaction.account}")
 
-  # The choice to leave the Category to Spending, with what it guessed.
-  defp automatic(%{guessed_category: %Category{} = category}),
+  # The choice to leave the Category to Spending, with the one it would have.
+  defp leave_it(%Category{} = category),
     do: gettext("Let Spending choose: %{category}", category: Category.name(category))
 
-  defp automatic(_), do: gettext("Let Spending choose")
+  defp leave_it(nil), do: gettext("Let Spending choose")
 
   attr :transaction, Transaction, required: true
 
@@ -105,6 +128,68 @@ defmodule SpendingWeb.TransactionFormLive do
     </div>
     """
   end
+
+  # Parts for other Categories, under the one that has what is left. What is wrong
+  # is only `said` once the form was sent, though a row that is new has it already.
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :categories, :list, required: true
+  attr :amount, :any, required: true, doc: "nil while it can't be read"
+  attr :currency, :string, required: true
+  attr :said, :boolean, required: true
+
+  defp splits(assigns) do
+    parts = Ecto.Changeset.get_assoc(assigns.form.source, :splits, :struct)
+    sum = Enum.reduce(parts, Decimal.new(0), &Decimal.add(&1.amount || 0, &2))
+    left = assigns.amount && Decimal.sub(Decimal.abs(assigns.amount), sum)
+    assigns = assign(assigns, some: parts != [], left: left)
+
+    ~H"""
+    <fieldset class="field splits">
+      <legend>{gettext("Parts for other Categories")}</legend>
+      <.inputs_for :let={split} field={@form[:splits]}>
+        <div class="split">
+          <input type="hidden" name={@form.name <> "[splits_sort][]"} value={split.index} />
+          <.input
+            field={said(split[:category_id], @said)}
+            type="select"
+            label={gettext("Category of part %{number}", number: split.index + 1)}
+            options={[{gettext("Choose a Category"), ""} | @categories]}
+          />
+          <.input
+            field={said(split[:amount_text], @said)}
+            label={gettext("Amount of part %{number}", number: split.index + 1)}
+            inputmode="decimal"
+            autocomplete="off"
+          />
+          <.button
+            name={@form.name <> "[splits_drop][]"}
+            value={split.index}
+            phx-click={JS.dispatch("change")}
+            aria-label={gettext("Take away part %{number}", number: split.index + 1)}
+          >
+            {gettext("Take away")}
+          </.button>
+        </div>
+      </.inputs_for>
+      <input type="hidden" name={@form.name <> "[splits_drop][]"} />
+      <p :if={@some && @left && !Decimal.negative?(@left)} class="left">
+        {gettext("Left for the Category above: %{amount}", amount: Money.format(@left, @currency))}
+      </p>
+      <p :if={@left && Decimal.negative?(@left)} class="error" role="alert">
+        {TransactionEdit.too_much()}
+      </p>
+      <.button
+        name={@form.name <> "[splits_sort][]"}
+        value="new"
+        phx-click={JS.dispatch("change")}
+      >
+        {if @some, do: gettext("Split off another part"), else: gettext("Split it")}
+      </.button>
+    </fieldset>
+    """
+  end
+
+  defp said(field, said), do: if(said, do: field, else: %{field | errors: []})
 
   # Together under the Category, in both forms.
   attr :form, Phoenix.HTML.Form, required: true
@@ -148,7 +233,14 @@ defmodule SpendingWeb.TransactionFormLive do
             field={@form[:category_id]}
             type="select"
             label={gettext("Category")}
-            options={[{automatic(@transaction), ""} | @categories]}
+            options={[{leave_it(@automatic), ""} | @categories]}
+          />
+          <.splits
+            form={@form}
+            categories={@categories}
+            amount={@transaction.amount}
+            currency={@transaction.account.currency}
+            said={@form.source.action != nil}
           />
           <.tags_and_note form={@form} />
           <div class="actions">
@@ -169,6 +261,12 @@ defmodule SpendingWeb.TransactionFormLive do
         <p :if={@transaction.pending}>{gettext("Pending: your bank hasn't settled it yet.")}</p>
         <p>{gettext("This can't be changed.")}</p>
       </.panel>
+      <.live_component
+        module={SpendingWeb.RefundComponent}
+        id="refunded"
+        current_user={@current_user}
+        transaction={@transaction}
+      />
     </Layouts.app>
     """
   end
@@ -203,7 +301,14 @@ defmodule SpendingWeb.TransactionFormLive do
               field={edit[:category_id]}
               type="select"
               label={gettext("Category")}
-              options={[{automatic(@transaction), ""} | @categories]}
+              options={[{leave_it(@automatic), ""} | @categories]}
+            />
+            <.splits
+              form={edit}
+              categories={@categories}
+              amount={Ecto.Changeset.get_field(@form.source, :amount)}
+              currency={@transaction.account.currency}
+              said={@form.source.action != nil}
             />
             <.tags_and_note form={edit} />
           </.inputs_for>
@@ -221,6 +326,13 @@ defmodule SpendingWeb.TransactionFormLive do
           </div>
         </.form>
       </.panel>
+      <.live_component
+        :if={@transaction.id}
+        module={SpendingWeb.RefundComponent}
+        id="refunded"
+        current_user={@current_user}
+        transaction={@transaction}
+      />
     </Layouts.app>
     """
   end

@@ -273,15 +273,33 @@ defmodule SpendingWeb.Components do
             <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
           </span>
           <.to_review :if={Transaction.to_review(transaction) != []} />
-          <.category
-            :if={Transaction.category(transaction)}
-            category={Transaction.category(transaction)}
-          />
+          <.parts parts={Transaction.parts(transaction)} currency={transaction.account.currency} />
           <.amount value={transaction.amount} currency={transaction.account.currency} signed />
         </.link>
       </li>
     </ul>
     <.button :if={@more} phx-click="more" phx-target={@target}>{gettext("Show more")}</.button>
+    """
+  end
+
+  # The Category of it all, or each one with its part.
+  attr :parts, :list, required: true
+  attr :currency, :string, required: true
+
+  defp parts(%{parts: [_, _ | _]} = assigns) do
+    ~H"""
+    <span class="parts">
+      <span :for={part <- @parts} class="part">
+        <.category category={part.category} />
+        <small>{Money.format(Decimal.abs(part.amount), @currency)}</small>
+      </span>
+    </span>
+    """
+  end
+
+  defp parts(assigns) do
+    ~H"""
+    <.category :for={%{category: %Category{} = category} <- @parts} category={category} />
     """
   end
 
