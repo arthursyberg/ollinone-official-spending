@@ -28,6 +28,7 @@ defmodule Spending.Rules do
     Refunds,
     Repo,
     Rule,
+    RuleSplit,
     SplitByRule,
     Transaction,
     Transfers,
@@ -44,8 +45,16 @@ defmodule Spending.Rules do
     user
     |> Access.rules()
     |> order_by([r], [r.position, r.id])
-    |> preload([:account, category: :parent, splits: [category: :parent]])
+    |> preload([:account, category: :parent, splits: ^with_category()])
     |> Repo.all()
+  end
+
+  # Joined, as a Category may be deleted between two queries
+  defp with_category do
+    from s in RuleSplit,
+      join: c in assoc(s, :category),
+      left_join: p in assoc(c, :parent),
+      preload: [category: {c, parent: p}]
   end
 
   def get!(user, id), do: user |> Access.rule!(id) |> Repo.preload(:splits)
