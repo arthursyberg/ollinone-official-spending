@@ -19,7 +19,8 @@ defmodule Spending.Duplicates do
     Repo,
     Split,
     Transaction,
-    TransactionEdit
+    TransactionEdit,
+    Transfers
   }
 
   # What the bank says about one
@@ -138,6 +139,7 @@ defmodule Spending.Duplicates do
   def merge(gone_id, came_id) do
     add_work(gone_id, came_id)
     Refunds.move(came_id, gone_id)
+    Transfers.move(came_id, gone_id)
     said = Repo.one!(from t in Transaction, where: t.id == ^came_id, select: map(t, @said))
     # Its id at the bank can be used again only once it is gone.
     Repo.delete_all(from t in Transaction, where: t.id == ^came_id)
@@ -176,6 +178,7 @@ defmodule Spending.Duplicates do
       own = Enum.find(edits, %TransactionEdit{}, &(&1.transaction_id == to))
       chosen = Enum.max_by([own, other], &chosen_at/1)
       refund = if own.refund_chosen, do: own, else: other
+      transfer = if own.no_transfer or own.transfer_to_id, do: own, else: other
 
       work = %{
         transaction_id: to,
@@ -185,7 +188,9 @@ defmodule Spending.Duplicates do
         note: notes(own.note, other.note),
         tags: own.tags && other.tags && TransactionEdit.add_tags(other.tags, own.tags),
         refund_chosen: refund.refund_chosen,
-        refund_of_id: refund.refund_of_id
+        refund_of_id: refund.refund_of_id,
+        no_transfer: transfer.no_transfer,
+        transfer_to_id: transfer.transfer_to_id
       }
 
       work = %{work | tags: work.tags || own.tags || other.tags}

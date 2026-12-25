@@ -18,7 +18,7 @@ defmodule Spending.Access do
   one by nobody.
   """
   import Ecto.Query
-  alias Spending.{Account, Category, Connection, Duplicates, Repo, Transaction, User}
+  alias Spending.{Account, Category, Connection, Duplicates, Repo, Transaction, Transfer, User}
 
   defmodule NotFound do
     @moduledoc "It isn't there, or this User can't see it. Which one is never said."
@@ -36,23 +36,39 @@ defmodule Spending.Access do
   @spec accounts(User.t()) :: Ecto.Query.t()
   def accounts(%User{id: id}), do: from(a in Account, as: :account, where: a.user_id == ^id)
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:refund`, and the unanswered `:may_have_become` and `:may_have_been`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:refund`, `:transfer` if the User sees both sides, and the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
-    from t in Transaction,
-      as: :transaction,
-      join: a in subquery(accounts(user)),
-      as: :account,
-      on: a.id == t.account_id,
+    from [transaction: t, account: a] in seen(user),
       left_join: e in assoc(t, :edit),
       as: :edit,
       left_join: c in assoc(e, :category),
       as: :category,
       left_join: g in assoc(t, :guessed_category),
-      where: is_nil(t.dropped_at),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
       preload: [:refund, parts: :category, edit: :splits],
+      preload: [transfer: ^transfers(user)],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
+  end
+
+  # Those a User can see, with nothing else about them.
+  defp seen(user) do
+    from t in Transaction,
+      as: :transaction,
+      join: a in subquery(accounts(user)),
+      as: :account,
+      on: a.id == t.account_id,
+      where: is_nil(t.dropped_at)
+  end
+
+  @doc """
+  The Transfers whose `other` side the User can see. That one was moved says that
+  there is another Account, so join this to Transactions they can see.
+  """
+  @spec transfers(User.t()) :: Ecto.Query.t()
+  def transfers(user) do
+    others = from [transaction: t] in seen(user), select: t.id
+    from x in Transfer, where: x.other_id in subquery(others)
   end
 
   @doc "The User's own SimpleFIN Connections. Nobody else ever sees one, whatever is Shared."

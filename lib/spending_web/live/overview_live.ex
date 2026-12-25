@@ -1,6 +1,7 @@
 defmodule SpendingWeb.OverviewLive do
   use SpendingWeb, :live_view
   alias Spending.Accounts
+  alias SpendingWeb.Net
 
   @impl true
   def mount(_params, _session, socket) do
@@ -10,6 +11,9 @@ defmodule SpendingWeb.OverviewLive do
        accounts: Accounts.list(socket.assigns.current_user)
      )}
   end
+
+  @impl true
+  def handle_params(params, _uri, socket), do: {:noreply, Net.load(socket, params)}
 
   @impl true
   def render(assigns) do
@@ -25,6 +29,7 @@ defmodule SpendingWeb.OverviewLive do
         <p :if={@accounts == []}>{gettext("There is no money to show yet.")}</p>
         <.account_cards :if={@accounts != []} accounts={@accounts} />
       </.panel>
+      <Net.net :if={@accounts != []} net={@net} path={~p"/"} />
     </Layouts.app>
     """
   end

@@ -11,7 +11,7 @@ defmodule Spending.Categorizing do
   counts. So undoing one, or deleting its Category, needs nothing done here.
 
   A refund takes the Category of what it pays back over the guessed one, so
-  `Spending.Refunds` guesses after this.
+  `Spending.Refunds` guesses after this, and `Spending.Transfers` after that.
   """
   import Ecto.Query
 
@@ -23,6 +23,7 @@ defmodule Spending.Categorizing do
     Repo,
     Transaction,
     TransactionEdit,
+    Transfers,
     User
   }
 
@@ -55,6 +56,8 @@ defmodule Spending.Categorizing do
       end)
 
     Refunds.run(user_id)
+    # A refund is no Transfer, so these come after.
+    Transfers.run(user_id)
   end
 
   # One being changed right now is left to whoever changes it, who calls this next.

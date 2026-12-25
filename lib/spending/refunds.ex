@@ -4,10 +4,11 @@ defmodule Spending.Refunds do
 
   A guess is stored with the Transaction, apart from what its User says in
   `Spending.TransactionEdit`. All are made again each time (`run/1`), as a first
-  sync brings in the oldest last. `Spending.Refund` is what counts.
+  sync brings in the oldest last. `Spending.Refund` is what counts. A Credit that is
+  a Transfer (`Spending.Transfers`) pays back nothing until its User says it is none.
   """
   import Ecto.Query
-  alias Spending.{Access, Edits, Refund, Repo, Transaction, TransactionEdit, User}
+  alias Spending.{Access, Edits, Find, Refund, Repo, Transaction, TransactionEdit, Transfer, User}
 
   # How long after the purchase one is still guessed
   @most_days 180
@@ -33,7 +34,8 @@ defmodule Spending.Refunds do
         had = had(user_id)
 
         for id <- Enum.uniq(Map.keys(links) ++ Map.keys(had)),
-            link = if(links[id] in there, do: links[id]),
+            # In a list, as `for` would leave out one that is nil.
+            link <- [if(links[id] in there, do: links[id])],
             link != had[id] do
           Repo.update_all(from(t in Transaction, where: t.id == ^id),
             set: [guessed_refund_of_id: link]
@@ -68,6 +70,7 @@ defmodule Spending.Refunds do
             fragment("lower(?)", coalesce(t.merchant, t.description)),
       where: a.user_id == ^user_id and t.amount > 0 and is_nil(t.dropped_at),
       where: is_nil(e.refund_chosen) or not e.refund_chosen,
+      where: t.id not in subquery(from x in Transfer, where: x.chosen, select: x.transaction_id),
       where: is_nil(g.key) or g.key != "income",
       where: is_nil(gp.key) or gp.key != "income",
       where: p.date <= t.date and p.date >= date_add(t.date, ^(-@most_days), "day"),
@@ -143,13 +146,6 @@ defmodule Spending.Refunds do
 
   # What a page shows
 
-  # What its User sees it called
-  defmacrop called(t, e),
-    do:
-      quote(
-        do: coalesce(unquote(e).merchant, coalesce(unquote(t).merchant, unquote(t).description))
-      )
-
   @doc "The purchase that this pays back, or nil."
   @spec purchase(User.t(), Transaction.t()) :: Transaction.t() | nil
   def purchase(user, %Transaction{id: id}) do
@@ -169,7 +165,7 @@ defmodule Spending.Refunds do
     |> join(:inner, [transaction: t], r in Refund,
       on: r.refund_id == t.id and r.purchase_id == ^id
     )
-    |> newest_first()
+    |> Find.newest_first()
     |> Repo.all()
   end
 
@@ -181,34 +177,23 @@ defmodule Spending.Refunds do
   @spec purchases(User.t(), Transaction.t(), String.t(), pos_integer) ::
           {[Transaction.t()], boolean}
   def purchases(user, refund, search, limit) do
-    search = String.trim(search)
+    query = may_pay_back(user, refund)
 
-    query =
-      user |> may_pay_back(refund) |> limit(^(limit + 1))
+    case String.trim(search) do
+      "" ->
+        name = Transaction.name(refund)
 
-    query =
-      case {search, Decimal.parse(search)} do
-        {"", _} ->
-          name = Transaction.name(refund)
-          where(query, [transaction: t, edit: e], called(t, e) == ^name)
+        where(
+          query,
+          [transaction: t, edit: e],
+          coalesce(e.merchant, coalesce(t.merchant, t.description)) == ^name
+        )
 
-        {_, {amount, ""}} when is_integer(amount.coef) ->
-          where(query, [transaction: t], t.amount == ^Decimal.negate(Decimal.abs(amount)))
-
-        _ ->
-          where(
-            query,
-            [transaction: t, edit: e],
-            fragment("strpos(lower(?), lower(?)) > 0", called(t, e), ^search)
-          )
-      end
-
-    found = query |> newest_first() |> Repo.all()
-    {Enum.take(found, limit), length(found) > limit}
+      search ->
+        Find.by_text(query, search)
+    end
+    |> Find.page(limit)
   end
-
-  defp newest_first(query),
-    do: order_by(query, [transaction: t], desc: t.date, desc: t.inserted_at, desc: t.id)
 
   defp may_pay_back(user, %Transaction{account: %{currency: currency}} = refund) do
     user
@@ -228,10 +213,11 @@ defmodule Spending.Refunds do
     say(user, id, fn refund ->
       fits =
         purchase_id == nil or
-          user
-          |> may_pay_back(refund)
-          |> where([transaction: t], t.id == ^purchase_id)
-          |> Repo.exists?()
+          (refund.transfer == nil and
+             user
+             |> may_pay_back(refund)
+             |> where([transaction: t], t.id == ^purchase_id)
+             |> Repo.exists?())
 
       # A purchase that was deleted just now doesn't fit either.
       if fits and keep([purchase_id]) == List.wrap(purchase_id),

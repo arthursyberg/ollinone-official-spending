@@ -6,7 +6,7 @@ defmodule Spending.TimeZoneTest do
     {:ok, view, _} = live(conn, "/settings")
 
     view
-    |> element("#settings option[selected]")
+    |> element("#settings_time_zone option[selected]")
     |> render()
     |> LazyHTML.from_fragment()
     |> LazyHTML.text()
@@ -41,7 +41,12 @@ defmodule Spending.TimeZoneTest do
   test "one that isn't there is refused" do
     conn = sign_in(start_spending(), "ana")
     {:ok, view, _} = live(conn, "/settings")
-    html = render_submit(view, "save", %{"settings" => %{"time_zone" => "Mars/Olympus"}})
+
+    html =
+      render_submit(view, "save", %{
+        "settings" => %{"time_zone" => "Mars/Olympus", "month_start" => "1"}
+      })
+
     assert html =~ "Choose one from the list"
     assert zone(conn) == "UTC"
   end

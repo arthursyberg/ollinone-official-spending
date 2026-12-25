@@ -20,7 +20,8 @@ defmodule Spending.Transaction do
     PossibleDuplicate,
     Refund,
     TransactionEdit,
-    TransactionPart
+    TransactionPart,
+    Transfer
   }
 
   @type t :: %__MODULE__{}
@@ -52,6 +53,10 @@ defmodule Spending.Transaction do
     # What `Spending.Refunds` guessed it pays back, and what counts. Only the latter is loaded.
     belongs_to :guessed_refund_of, __MODULE__
     has_one :refund, Refund, foreign_key: :refund_id
+    # What `Spending.Transfers` guessed a Debit became, and either side of what counts.
+    # Only the latter is loaded.
+    belongs_to :guessed_transfer_to, __MODULE__
+    has_one :transfer, Transfer, foreign_key: :transaction_id
     has_many :parts, TransactionPart, preload_order: [asc: :position]
     # The amount as a form has it
     field :direction, Ecto.Enum, values: [:debit, :credit], virtual: true, default: :debit
@@ -88,13 +93,13 @@ defmodule Spending.Transaction do
 
   @doc """
   What the App isn't sure of, which marks it To Review: its `:category`, which is
-  guessed, or whether it is a `:duplicate`.
+  guessed, or whether it is a `:duplicate`. It hardly matters what a Transfer was for.
   """
   @spec to_review(t) :: [:category | :duplicate]
   def to_review(%__MODULE__{edit: edit} = transaction) do
     category =
       transaction.category_unsure and transaction.refund == nil and
-        (edit == nil or edit.category_id == nil)
+        transaction.transfer == nil and (edit == nil or edit.category_id == nil)
 
     duplicate = transaction.may_have_become != [] or transaction.may_have_been != []
     for {what, true} <- [category: category, duplicate: duplicate], do: what

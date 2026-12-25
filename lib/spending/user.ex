@@ -11,6 +11,8 @@ defmodule Spending.User do
     field :username, :string
     # An IANA name. Read it with `Spending.TimeZone.of/1`.
     field :time_zone, :string
+    # The day their month starts on. `Spending.Month` works with it.
+    field :month_start, :integer, default: 1
     field :inserted_at, :utc_datetime_usec
   end
 end

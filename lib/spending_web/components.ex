@@ -273,12 +273,34 @@ defmodule SpendingWeb.Components do
             <span :for={tag <- transaction.edit.tags} class="tag">{tag}</span>
           </span>
           <.to_review :if={Transaction.to_review(transaction) != []} />
-          <.parts parts={Transaction.parts(transaction)} currency={transaction.account.currency} />
+          <span :if={transaction.transfer} class="category moved">
+            <.icon name="moved" />{gettext("Moved")}
+          </span>
+          <.parts
+            :if={transaction.transfer == nil or sorted?(transaction)}
+            parts={Transaction.parts(transaction)}
+            currency={transaction.account.currency}
+          />
           <.amount value={transaction.amount} currency={transaction.account.currency} signed />
         </.link>
       </li>
     </ul>
     <.button :if={@more} phx-click="more" phx-target={@target}>{gettext("Show more")}</.button>
+    """
+  end
+
+  # What a Transfer was guessed to be for says nothing.
+  defp sorted?(%{edit: edit}), do: edit != nil and (edit.category_id != nil or edit.splits != [])
+
+  @doc "One Transaction in a line, which leads to its page."
+  attr :transaction, Transaction, required: true
+
+  def transaction_line(assigns) do
+    ~H"""
+    <.link navigate={~p"/transactions/#{@transaction}"}>{Transaction.name(@transaction)}</.link>, {day(
+      @transaction.date
+    )}, {Account.name(@transaction.account)}
+    <.amount value={@transaction.amount} currency={@transaction.account.currency} signed />
     """
   end
 
@@ -363,6 +385,8 @@ defmodule SpendingWeb.Components do
     <circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
     """
   end
+
+  defp paths(%{name: "moved"} = assigns), do: ~H|<path d="M4 8h15l-4-4M20 16H5l4 4" />|
 
   defp paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
 

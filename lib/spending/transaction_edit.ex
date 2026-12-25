@@ -12,7 +12,9 @@ defmodule Spending.TransactionEdit do
   its `description` is theirs already.
 
   `splits` (`Spending.Split`) are parts for other Categories. `refund_chosen` is
-  whether they said what it pays back: `refund_of`, or nothing.
+  whether they said what it pays back: `refund_of`, or nothing. `no_transfer` is
+  that they said it is no Transfer, and `transfer_to`, on a Debit, the Credit that
+  they said it became.
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
@@ -33,6 +35,8 @@ defmodule Spending.TransactionEdit do
     field :tags, {:array, :string}
     field :refund_chosen, :boolean, default: false
     belongs_to :refund_of, Transaction
+    field :no_transfer, :boolean, default: false
+    belongs_to :transfer_to, Transaction
 
     has_many :splits, Split,
       foreign_key: :transaction_id,

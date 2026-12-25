@@ -1,7 +1,7 @@
 defmodule SpendingWeb.SettingsLive do
-  @moduledoc "What a User sets for themselves: their time zone."
+  @moduledoc "What a User sets for themselves: their time zone and the day their month starts."
   use SpendingWeb, :live_view
-  alias Spending.TimeZone
+  alias Spending.{Month, TimeZone}
 
   @impl true
   def mount(_params, _session, socket),
@@ -9,19 +9,24 @@ defmodule SpendingWeb.SettingsLive do
 
   @impl true
   def handle_event("save", %{"settings" => params}, socket) do
-    case TimeZone.change(socket.assigns.current_user, params["time_zone"]) do
-      {:ok, user} ->
-        {:noreply, socket |> assign(current_user: user, saved: true) |> put_form([])}
+    wrong = {gettext("Choose one from the list"), []}
 
-      :error ->
-        errors = [time_zone: {gettext("Choose one from the list"), []}]
-        {:noreply, socket |> assign(:saved, false) |> put_form(errors)}
+    with {_, {:ok, day}} <- {:month_start, Month.read_day(params["month_start"])},
+         {_, {:ok, user}} <-
+           {:time_zone, TimeZone.change(socket.assigns.current_user, params["time_zone"])} do
+      user = Month.change!(user, day)
+      {:noreply, socket |> assign(current_user: user, saved: true) |> put_form([])}
+    else
+      {field, :error} ->
+        {:noreply, socket |> assign(:saved, false) |> put_form([{field, wrong}])}
     end
   end
 
   defp put_form(socket, errors) do
-    zone = TimeZone.of(socket.assigns.current_user)
-    form = to_form(%{"time_zone" => zone}, as: :settings, errors: errors)
+    user = socket.assigns.current_user
+    zone = TimeZone.of(user)
+    values = %{"time_zone" => zone, "month_start" => user.month_start}
+    form = to_form(values, as: :settings, errors: errors)
     # The Admin's default may be a name that isn't offered.
     assign(socket, form: form, zones: Enum.uniq([zone | TimeZone.choices()]))
   end
@@ -41,6 +46,17 @@ defmodule SpendingWeb.SettingsLive do
           <p>
             {gettext(
               "It decides which day it is, and which day a Transaction from your bank belongs to."
+            )}
+          </p>
+          <.input
+            field={@form[:month_start]}
+            type="select"
+            label={gettext("Day your month starts")}
+            options={Month.days()}
+          />
+          <p>
+            {gettext(
+              "Choose your payday, for one. In a month that is too short to have that day, it is the last day."
             )}
           </p>
           <div class="actions"><.button type="submit">{gettext("Save")}</.button></div>

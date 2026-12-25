@@ -109,6 +109,16 @@ defmodule Spending.RefundsTest do
         do: assert(pays_back(ctx.conn, credit) == nil, credit)
   end
 
+  test "a guess that a later purchase makes unsure is taken back", ctx do
+    buy(ctx, "Zorblax Store", amount: "-50", on: day(ctx, 9))
+    buy(ctx, "Zorblax Store", amount: "10", on: day(ctx, 2))
+    connect(ctx)
+    assert pays_back(ctx.conn, "+$10.00") == "−$50.00"
+    buy(ctx, "Zorblax Store", amount: "-40", on: day(ctx, 4))
+    sync_now(ctx)
+    assert pays_back(ctx.conn, "+$10.00") == nil
+  end
+
   test "no purchase is paid back twice by a guess", ctx do
     buy(ctx, "Zorblax Store", amount: "-30", on: day(ctx, 9))
     buy(ctx, "Zorblax Store", amount: "30", on: day(ctx, 3))

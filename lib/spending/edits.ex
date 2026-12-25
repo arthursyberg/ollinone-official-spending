@@ -27,7 +27,8 @@ defmodule Spending.Edits do
     User
   }
 
-  @edited [:category_id, :category_at, :merchant, :note, :tags, :refund_chosen, :refund_of_id]
+  @edited [:category_id, :category_at, :merchant, :note, :tags, :refund_chosen, :refund_of_id] ++
+            [:no_transfer, :transfer_to_id]
   # What a User types for one in a Manual Account
   @typed [:date, :amount, :description]
   # PostgreSQL takes 65,535 values at a time.
@@ -306,20 +307,27 @@ defmodule Spending.Edits do
 
   defp restore(before) do
     there = before |> categories() |> keep_categories()
-    purchases = Refunds.keep(for {_, %{"edit" => edit}} <- before, do: edit["refund_of_id"])
+
+    linked =
+      for {_, %{"edit" => edit}} <- before,
+          field <- ["refund_of_id", "transfer_to_id"],
+          do: edit[field]
+
+    linked = Refunds.keep(linked)
 
     before
     |> Enum.map(fn {id, %{"edit" => edit}} ->
       edit = %TransactionEdit{} |> cast(edit, @edited) |> apply_changes() |> Map.take(@edited)
       category_id = if edit.category_id in there, do: edit.category_id
       # If what it paid back is no more, that is Spending's to guess again.
-      gone = edit.refund_of_id != nil and edit.refund_of_id not in purchases
+      gone = edit.refund_of_id != nil and edit.refund_of_id not in linked
 
       Map.merge(edit, %{
         transaction_id: id,
         category_id: category_id,
         refund_chosen: edit.refund_chosen and not gone,
-        refund_of_id: if(gone, do: nil, else: edit.refund_of_id)
+        refund_of_id: if(gone, do: nil, else: edit.refund_of_id),
+        transfer_to_id: if(edit.transfer_to_id in linked, do: edit.transfer_to_id)
       })
     end)
     |> write_edits(@edited)

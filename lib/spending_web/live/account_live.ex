@@ -2,7 +2,7 @@ defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
   alias Spending.{Account, Accounts, Connections}
-  alias SpendingWeb.SyncStatus
+  alias SpendingWeb.{Net, SyncStatus}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -11,6 +11,10 @@ defmodule SpendingWeb.AccountLive do
     title = Account.name(account)
     {:ok, assign(socket, page_title: title, account: account, connection: connection)}
   end
+
+  @impl true
+  def handle_params(params, _uri, socket),
+    do: {:noreply, socket |> assign(:month, Map.take(params, ["month"])) |> load_net()}
 
   @impl true
   def handle_event("owed", %{"owed" => owed}, socket) do
@@ -23,8 +27,10 @@ defmodule SpendingWeb.AccountLive do
 
   defp load(socket) do
     %{current_user: user, account: account} = socket.assigns
-    assign(socket, :account, Accounts.get!(user, account.id))
+    socket |> assign(:account, Accounts.get!(user, account.id)) |> load_net()
   end
+
+  defp load_net(socket), do: Net.load(socket, socket.assigns.month, [socket.assigns.account.id])
 
   @impl true
   def render(assigns) do
@@ -77,6 +83,7 @@ defmodule SpendingWeb.AccountLive do
           </.button>
         </div>
       </.panel>
+      <Net.net net={@net} path={~p"/accounts/#{@account}"} />
       <.panel title={gettext("Transactions")}>
         <:aside>
           <.button

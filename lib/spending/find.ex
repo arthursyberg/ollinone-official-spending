@@ -1,0 +1,33 @@
+defmodule Spending.Find do
+  @moduledoc "Finding one Transaction to link to another, in a query of `Spending.Access.transactions/2`."
+  import Ecto.Query
+  alias Spending.Repo
+
+  @doc "Those with that in the name their User sees, or of that amount, whichever way it went."
+  def by_text(query, search) do
+    case Decimal.parse(search) do
+      {amount, ""} when is_integer(amount.coef) ->
+        where(query, [transaction: t], fragment("abs(?)", t.amount) == ^Decimal.abs(amount))
+
+      _ ->
+        where(
+          query,
+          [transaction: t, edit: e],
+          fragment(
+            "strpos(lower(?), lower(?)) > 0",
+            coalesce(e.merchant, coalesce(t.merchant, t.description)),
+            ^search
+          )
+        )
+    end
+  end
+
+  def newest_first(query),
+    do: order_by(query, [transaction: t], desc: t.date, desc: t.inserted_at, desc: t.id)
+
+  @doc "The newest `limit`, and whether there are more."
+  def page(query, limit) do
+    found = query |> newest_first() |> limit(^(limit + 1)) |> Repo.all()
+    {Enum.take(found, limit), length(found) > limit}
+  end
+end

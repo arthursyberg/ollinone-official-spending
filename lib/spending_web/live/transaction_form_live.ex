@@ -205,6 +205,28 @@ defmodule SpendingWeb.TransactionFormLive do
     """
   end
 
+  # What it belongs with. A Credit is a refund or a Transfer, never both.
+  attr :transaction, Transaction, required: true
+  attr :current_user, Spending.User, required: true
+
+  defp links(assigns) do
+    ~H"""
+    <.live_component
+      module={SpendingWeb.TransferComponent}
+      id="transferred"
+      current_user={@current_user}
+      transaction={@transaction}
+    />
+    <.live_component
+      :if={@transaction.transfer == nil or Decimal.negative?(@transaction.amount)}
+      module={SpendingWeb.RefundComponent}
+      id="refunded"
+      current_user={@current_user}
+      transaction={@transaction}
+    />
+    """
+  end
+
   @impl true
   def render(%{transaction: %{source_id: "" <> _}} = assigns) do
     ~H"""
@@ -261,12 +283,7 @@ defmodule SpendingWeb.TransactionFormLive do
         <p :if={@transaction.pending}>{gettext("Pending: your bank hasn't settled it yet.")}</p>
         <p>{gettext("This can't be changed.")}</p>
       </.panel>
-      <.live_component
-        module={SpendingWeb.RefundComponent}
-        id="refunded"
-        current_user={@current_user}
-        transaction={@transaction}
-      />
+      <.links transaction={@transaction} current_user={@current_user} />
     </Layouts.app>
     """
   end
@@ -326,13 +343,7 @@ defmodule SpendingWeb.TransactionFormLive do
           </div>
         </.form>
       </.panel>
-      <.live_component
-        :if={@transaction.id}
-        module={SpendingWeb.RefundComponent}
-        id="refunded"
-        current_user={@current_user}
-        transaction={@transaction}
-      />
+      <.links :if={@transaction.id} transaction={@transaction} current_user={@current_user} />
     </Layouts.app>
     """
   end

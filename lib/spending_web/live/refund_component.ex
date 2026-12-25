@@ -5,7 +5,7 @@ defmodule SpendingWeb.RefundComponent do
   The page is sent `{:answered, id}` after a change.
   """
   use SpendingWeb, :live_component
-  alias Spending.{Account, Money, Refunds, Transaction}
+  alias Spending.{Money, Refunds}
 
   @step 10
 
@@ -81,7 +81,7 @@ defmodule SpendingWeb.RefundComponent do
             <p>
               {gettext("This pays back a purchase, and has its Category unless you choose another:")}
             </p>
-            <p id="purchase"><.purchase transaction={@purchase} /></p>
+            <p id="purchase"><.transaction_line transaction={@purchase} /></p>
           <% chosen?(@transaction) -> %>
             <p>{gettext("You said that this pays back no purchase.")}</p>
           <% true -> %>
@@ -114,7 +114,7 @@ defmodule SpendingWeb.RefundComponent do
         </p>
         <ul :if={@found != []} class="rows" id="purchases">
           <li :for={purchase <- @found}>
-            <span id={"purchase-#{purchase.id}"}><.purchase transaction={purchase} /></span>
+            <span id={"purchase-#{purchase.id}"}><.transaction_line transaction={purchase} /></span>
             <.button
               phx-click="choose"
               phx-value-purchase={purchase.id}
@@ -129,7 +129,7 @@ defmodule SpendingWeb.RefundComponent do
       </.panel>
       <.panel :if={@refunds != []} title={gettext("Refunds")} class="form">
         <ul class="rows" id="refunds">
-          <li :for={refund <- @refunds}><span><.purchase transaction={refund} /></span></li>
+          <li :for={refund <- @refunds}><span><.transaction_line transaction={refund} /></span></li>
         </ul>
         <p id="cost">
           {gettext("What it really cost: %{amount}",
@@ -138,17 +138,6 @@ defmodule SpendingWeb.RefundComponent do
         </p>
       </.panel>
     </div>
-    """
-  end
-
-  attr :transaction, Transaction, required: true
-
-  defp purchase(assigns) do
-    ~H"""
-    <.link navigate={~p"/transactions/#{@transaction}"}>{Transaction.name(@transaction)}</.link>, {day(
-      @transaction.date
-    )}, {Account.name(@transaction.account)}
-    <.amount value={@transaction.amount} currency={@transaction.account.currency} signed />
     """
   end
 end

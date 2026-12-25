@@ -1,6 +1,6 @@
 defmodule SpendingWeb.TransactionsComponent do
   @moduledoc """
-  A User's Transactions, those in one `account` or those `to_review`, to open, to change many at
+  A User's Transactions, those in one `account`, those `to_review` or those of a `selection` of `Spending.Totals`, to open, to change many at
   once, and to undo the last change. `none` says that there are none. The page is sent `:transactions_changed`
   after either, for what else it shows. It loads again whenever the page draws it anew.
   """
@@ -13,7 +13,14 @@ defmodule SpendingWeb.TransactionsComponent do
   def mount(socket) do
     {:ok,
      socket
-     |> assign(account: nil, to_review: false, limit: @step, selected: MapSet.new(), said: nil)
+     |> assign(
+       account: nil,
+       to_review: false,
+       selection: nil,
+       limit: @step,
+       selected: MapSet.new(),
+       said: nil
+     )
      |> put_form(Edits.change_many())}
   end
 
@@ -89,7 +96,11 @@ defmodule SpendingWeb.TransactionsComponent do
     %{current_user: user, account: account, to_review: to_review, limit: limit} = socket.assigns
 
     {transactions, more} =
-      Accounts.list_transactions(user, limit, account: account, to_review: to_review)
+      Accounts.list_transactions(user, limit,
+        account: account,
+        to_review: to_review,
+        selection: socket.assigns.selection
+      )
 
     assign(socket, transactions: transactions, more: more, last: Edits.last(user))
   end

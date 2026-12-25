@@ -11,6 +11,7 @@ defmodule Spending.Accounts do
     Edits,
     Refund,
     Repo,
+    Totals,
     Transaction
   }
 
@@ -97,7 +98,8 @@ defmodule Spending.Accounts do
   @doc """
   The newest `limit` Transactions the User can see, and whether there are more.
   `account:` takes only those in one Account, and `to_review: true` those To
-  Review, which only who may change them has.
+  Review, which only who may change them has. `selection:` takes those that
+  `Spending.Totals` adds up for it.
   """
   def list_transactions(user, limit, opts \\ []) do
     query =
@@ -112,13 +114,17 @@ defmodule Spending.Accounts do
         else: query
 
     query =
+      if selection = opts[:selection], do: Totals.only(query, user, selection), else: query
+
+    query =
       if opts[:to_review],
         do:
           where(
             query,
             [transaction: t, edit: e],
             (t.category_unsure and is_nil(e.category_id) and
-               not exists(from r in Refund, where: r.refund_id == parent_as(:transaction).id)) or
+               not exists(from r in Refund, where: r.refund_id == parent_as(:transaction).id) and
+               t.id not in subquery(from x in Access.transfers(user), select: x.transaction_id)) or
               exists(
                 from d in Duplicates.open(),
                   where: parent_as(:transaction).id in [d.gone_id, d.came_id]
@@ -141,6 +147,7 @@ defmodule Spending.Accounts do
       guessed_category: nil,
       parts: [],
       refund: nil,
+      transfer: nil,
       may_have_become: [],
       may_have_been: [],
       date: date
@@ -168,7 +175,12 @@ defmodule Spending.Accounts do
   end
 
   def delete_transaction!(user, id),
-    do: user |> transaction_by_hand!(id) |> Repo.delete!(allow_stale: true)
+    do:
+      user
+      |> transaction_by_hand!(id)
+      |> Repo.delete!(allow_stale: true)
+      # Without it, another may be the only one that fits.
+      |> tap(fn _ -> Categorizing.run(user.id) end)
 
   # What a bank sent stays as it is.
   defp by_hand!(account),
