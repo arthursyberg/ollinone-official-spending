@@ -6,8 +6,13 @@ defmodule SpendingWeb.Notices do
   Anyone can send to this address, so in this order: size (413), signature over
   the exact body (401), JSON and `app` (400). A type Spending doesn't know is
   confirmed, so the Hub stops sending it.
+
+  A `user.deleted` is confirmed once `Spending.UserDeletion` has erased them, files
+  included, and answered with a 503 until then.
   """
   import Plug.Conn
+  require Logger
+  alias Spending.{Instance, UserDeletion}
 
   @max_bytes 64 * 1024
 
@@ -21,19 +26,12 @@ defmodule SpendingWeb.Notices do
   def call(conn, _), do: conn
 
   defp receive_notice(conn) do
-    config = Spending.Instance.current().config
+    config = Instance.current().config
 
     with {:ok, body, conn} <- read_body(conn, length: @max_bytes) do
-      cond do
-        not signed_by_hub?(body, get_req_header(conn, "ollinone-signature"), config.notice_key) ->
-          {conn, 401}
-
-        not for_this_app?(body, config.client_id) ->
-          {conn, 400}
-
-        true ->
-          {conn, 204}
-      end
+      if signed_by_hub?(body, get_req_header(conn, "ollinone-signature"), config.notice_key),
+        do: {conn, act(Jason.decode(body), config.client_id)},
+        else: {conn, 401}
     else
       {:more, _, conn} -> {conn, 413}
       {:error, _} -> {conn, 400}
@@ -51,5 +49,27 @@ defmodule SpendingWeb.Notices do
 
   defp signed_by_hub?(_, _, _), do: false
 
-  defp for_this_app?(body, app), do: match?({:ok, %{"app" => ^app}}, Jason.decode(body))
+  defp act({:ok, %{"app" => app, "type" => "user.deleted"} = notice}, app) do
+    case notice do
+      %{"subject" => "" <> _ = sub} when sub != "" -> erase(sub)
+      _ -> 400
+    end
+  end
+
+  defp act({:ok, %{"app" => app}}, app), do: 204
+  defp act(_, _), do: 400
+
+  defp erase(sub) do
+    instance = Instance.current()
+
+    if Instance.await_ready(instance, instance.config.starting_wait_ms) and
+         UserDeletion.erase(sub) == :ok,
+       do: 204,
+       else: 503
+  rescue
+    # The database is away, or something had to wait too long. Its text may hold their data.
+    error ->
+      Logger.error("a deleted User isn't erased yet: #{inspect(error.__struct__)}")
+      503
+  end
 end

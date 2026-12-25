@@ -6,7 +6,8 @@ defmodule Spending.Forecast do
   Nothing is stored, so the same data always gives the same forecast.
 
   It is about the Accounts that the User counts as their own, without loans and
-  investments: what comes and goes there doesn't say what they are worth.
+  investments: what comes and goes there doesn't say what they are worth. Nor is it about
+  one of a Deleted User, where nothing changes any more.
   """
   import Ecto.Query
 
@@ -34,7 +35,13 @@ defmodule Spending.Forecast do
   @spec list(User.t(), [Account.t()], [Spending.RecurringPlan.t()]) :: [ForecastPlan.t()]
   def list(user, accounts, plans) do
     today = TimeZone.today(user)
-    accounts = Enum.filter(accounts, &(&1.counted and Account.kind(&1) in @kinds))
+
+    accounts =
+      Enum.filter(
+        accounts,
+        &(&1.counted and Account.kind(&1) in @kinds and not Account.frozen?(&1))
+      )
+
     ids = Enum.map(accounts, & &1.id)
     began = began(user, ids)
 

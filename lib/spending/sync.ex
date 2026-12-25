@@ -81,10 +81,17 @@ defmodule Spending.Sync do
   end
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"connection_id" => id}}) do
+  def perform(%Oban.Job{args: %{"connection_id" => id}} = job) do
     connection = Repo.get(Connection, id)
-    # Unless another did it since this job was added. One cut short is still `syncing`.
-    if connection && (connection.syncing || due?(connection)), do: run(connection)
+
+    cond do
+      # Its User was deleted, or disconnected.
+      connection == nil -> Jobs.forget(job)
+      # Unless another did it since this job was added. One cut short is still `syncing`.
+      connection.syncing || due?(connection) -> run(connection)
+      true -> :ok
+    end
+
     :ok
   end
 
@@ -109,8 +116,9 @@ defmodule Spending.Sync do
     Jobs.insert(Alerts.Check.new(%{user_id: connection.user_id}))
   rescue
     error ->
-      if match?(%Ecto.StaleEntryError{}, error) and Repo.get(Connection, connection.id) == nil,
-        do: Logger.info("a sync stopped, as its User disconnected"),
+      # Whatever it was that it could no longer save
+      if Repo.get(Connection, connection.id) == nil,
+        do: Logger.info("a sync stopped, as its User disconnected or was deleted"),
         else: stopped(connection, error, __STACKTRACE__)
   end
 
@@ -337,7 +345,7 @@ defmodule Spending.Sync do
     account
     |> Ecto.Changeset.change(complete_until: to, synced_at: now)
     |> Ecto.Changeset.put_embed(:gaps, gaps)
-    |> Repo.update!(allow_stale: true)
+    |> while_fed(account)
   end
 
   # Whether what came begins later than what is known to be in the days before.
@@ -456,9 +464,15 @@ defmodule Spending.Sync do
           order_by: [a.inserted_at, a.id]
       )
 
-  # Its User may have deleted it meanwhile.
   defp put(account, changes),
-    do: account |> Ecto.Changeset.change(changes) |> Repo.update!(allow_stale: true)
+    do: account |> Ecto.Changeset.change(changes) |> while_fed(account)
+
+  # Meanwhile its User may have deleted or disconnected it, or have been deleted: then it
+  # stays as it is.
+  defp while_fed(changeset, %{simplefin_connection_id: "" <> id}) do
+    %{changeset | filters: Map.put(changeset.filters, :simplefin_connection_id, id)}
+    |> Repo.update!(allow_stale: true)
+  end
 
   defp remember(connection, changes) do
     connection = connection |> Ecto.Changeset.change(changes) |> Repo.update!()

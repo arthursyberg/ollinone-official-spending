@@ -63,5 +63,11 @@ defmodule Spending.Jobs do
     :ok
   end
 
+  @doc "For a job about what is gone: nothing says that there ever was one."
+  def forget(job) do
+    Repo.delete_all(from j in Oban.Job, where: j.id == ^job.id)
+    :ok
+  end
+
   defp name(instance), do: {Oban, instance.repo}
 end

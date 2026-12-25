@@ -7,6 +7,9 @@ defmodule Spending.Account do
   What the bank says and what is guessed from it (`Spending.AccountGuess`) are kept
   apart from what the User chose, so that a sync can't undo that. Show `name/1` and
   `kind/1`, never the fields. A nil choice means that they decided nothing.
+
+  Without a `user` it is `frozen?/1`: its User was deleted, and it stays as it was then
+  for those it was shared with (`Spending.UserDeletion`).
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
@@ -81,6 +84,12 @@ defmodule Spending.Account do
   @doc "Whether its User keeps it by hand."
   def manual?(%__MODULE__{source_id: id}), do: id == nil
 
+  @doc "Whether it stays of a Deleted User. It never updates, and nobody can change it."
+  def frozen?(%__MODULE__{user_id: id}), do: id == nil
+
+  @doc "What stands for the name of its User then."
+  def deleted_user, do: gettext("Deleted user")
+
   def kinds, do: @kinds
 
   @doc "What to call it."
@@ -88,6 +97,9 @@ defmodule Spending.Account do
 
   @doc "What to call it where others are too: with its owner's name, if that is someone else."
   def label(%__MODULE__{shared_by: nil} = account), do: name(account)
+
+  def label(%__MODULE__{user_id: nil} = account),
+    do: gettext("%{account} (%{owner})", account: name(account), owner: account.shared_by)
 
   def label(%__MODULE__{shared_by: owner} = account),
     do: gettext("%{account} (%{owner}'s)", account: name(account), owner: owner)

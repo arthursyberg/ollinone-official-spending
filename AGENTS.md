@@ -35,6 +35,7 @@ Each module's `@moduledoc` has the detail.
 - `lib/spending_web/auth.ex`: every page load asks the Hub who is signed in; open pages renew their session. Pages and routes get `@current_user` (`Spending.User`).
 - `lib/spending/access.ex`: the only place that decides what a User sees and may change. Start every query from `Access.accounts/2` or `transactions/2`, and fetch with `account!/3`, `transaction!/3`, `transactions!/3` or `category!/3`, saying `:see` or `:change`. What the User can't see raises `NotFound` (404); what they can see but not change, `Forbidden` (403). `seen/1` there is where a Transaction is kept from somebody; totals, refunds, Transfers and Categories follow it.
 - `lib/spending/sharing.ex`: sharing an Account with a named User, who can look but not change. For them it has `shared_by`, its owner's name: show `Account.label/1` where Accounts of several Users can be, and offer changes only without `shared_by`. `account.counted` is whether it is in the User's own totals. When somebody can see less than before, `Sharing.tell/1` makes their open pages load again. When two Accounts become one, only the earlier one's sharing stays.
+- `lib/spending/user_deletion.ex`: erases a deleted User when the Hub's Notice says so. **Whatever new is stored for a User needs a foreign key that leads to `users` with `on_delete: :delete_all`.** An Account they shared stays without a `user_id`, frozen (`Account.frozen?/1`): what is new on an Account or a Transaction, and not for those it is shared with to see, must be emptied in `freeze/1` there. Tests find what was forgotten; `SpendingWeb.FullLifeCase` says what to do then. Nothing is expected in a frozen Account, so bills and the forecast leave it out.
 - `lib/spending/hiding.ex`: Hidden Transactions, marked `hidden` in the `edit`. Others don't see those, nor what would give one away, linked or maybe linked: the view `hidden_transactions` (from the function `find_hidden_transactions()`) has them all, and `Access.seen/1` leaves them out. Whatever new links one Transaction to another needs its place in that function. Show `Transaction.hidden/1`. Wrap a change after which more may be Hidden in `Hiding.telling/3`, so that open pages lose it. Learn and guess nothing from a Hidden one that others could see.
 - `lib/spending/accounts.ex`: Accounts with their balances, and their Transactions. `money.ex`: currencies, and reading and writing amounts.
 - `lib/spending/account.ex`: what the bank says, what is guessed and what the User chose are separate fields. Show `Account.name/1`, `kind/1` and the `balance` component, never `account.name`. `balance` is below zero when money is owed, whichever sign the bank uses. `account_guess.ex` guesses the kind and that sign during a sync; `Account.to_review/1` says what is unsure.
@@ -89,7 +90,7 @@ Read `docs/look.md` first. A page is:
 
 ## Tests
 
-Test what a browser, the Hub or SimpleFIN can see, never tables or internal modules. Every file starts like this:
+Test what a browser, the Hub or SimpleFIN can see, never tables or internal modules (only the tests of User Deletion look there). Every file starts like this:
 
 ```elixir
 use SpendingWeb.AppCase, async: true
@@ -108,6 +109,7 @@ end
 - `StandInHub` does the whole sign-in: Users, Restriction, deletion, failed renewals, and `requests/2` for what reached it. Its `sub`s are unique across tests. Extend it rather than mocking Spending's code.
 - `StandInSimpleFIN` is what banks hold, and enforces SimpleFIN's limits: script it with `add_bank`, `add_account`, `add_transaction`, `change_transaction`, `settle_transaction`, `update_account`, `renew_ids`, `break_bank`, `answer_next` (its `@moduledoc` has an example), then `connect_simplefin(conn, StandInSimpleFIN.setup_token(app.simplefin))`. End with `misuse/1 == []`. For later syncs, `use SpendingWeb.SyncCase` (`buy`, `sync_after`, `sync_now`, `restart`): advancing the clock six hours always makes one due. `SpendingWeb.PendingCase` adds helpers for Pending purchases and duplicates, `SpendingWeb.ReconnectCase` for disconnecting and Accounts that come back.
 - `use SpendingWeb.ReportsCase` has two months of money and reads `/reports`. `use SpendingWeb.SpeedCase` has ten years of it, and `quick?/3`.
+- `use SpendingWeb.FullLifeCase`: a User who has something in every table (`live_fully/1`). A new table fails its tests until she has something there too.
 - `import SpendingWeb.ReceiptCase`: `attach/4` adds a receipt, `contents/2` opens all of a Transaction, and `files/1` is what the App's storage holds (`app.receipts`, the same after a restart).
 - `use SpendingWeb.RecurringCase`: `repeat/5` adds what repeats, and `bill/2`, `coming_up/1` and others read `/bills`.
 - `use SpendingWeb.BudgetCase`, or import it: `add_budget/4`, `share_budget/3` and `limits/2`, which reads `/budgets`.
