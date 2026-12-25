@@ -235,7 +235,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/spending_web/components.ex:187
+#: lib/spending_web/components.ex:189
 #, elixir-autogen, elixir-format
 msgid "Show more"
 msgstr ""
