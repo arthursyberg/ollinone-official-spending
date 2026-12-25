@@ -76,8 +76,12 @@ _Avoid_: Envelope, allowance, target
 An amount a **User** wants to save, by a date if they set one, and the **Accounts** that count toward it. No dollar counts toward two **Goals**.
 _Avoid_: Target, piggy bank, pot
 
+**Possession**:
+Something a **User** owns that isn't an **Account**, such as a home or a car. It is worth what they last typed, and nobody else sees it.
+_Avoid_: Asset, property, thing
+
 **Net Worth**:
-Everything a **User** owns minus everything they owe, across their **Accounts** and the things they gave a value, such as a home. Not **Net**, which is about a period.
+Everything a **User** owns minus everything they owe, across their **Accounts** and **Possessions**. Not **Net**, which is about a period.
 _Avoid_: Balance, total, wealth
 
 **Pending**:

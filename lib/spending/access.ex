@@ -24,6 +24,7 @@ defmodule Spending.Access do
     Category,
     Connection,
     Duplicates,
+    Possession,
     Repo,
     Rule,
     Transaction,
@@ -95,6 +96,13 @@ defmodule Spending.Access do
 
   @spec rule!(User.t(), String.t()) :: Rule.t()
   def rule!(user, id), do: user |> rules() |> where([r], r.id == ^uuid!(id)) |> one!()
+
+  @doc "The User's own Possessions. Nobody else ever sees one."
+  @spec possessions(User.t()) :: Ecto.Query.t()
+  def possessions(%User{id: id}), do: from(p in Possession, where: p.user_id == ^id)
+
+  @spec possession!(User.t(), String.t()) :: %Possession{}
+  def possession!(user, id), do: user |> possessions() |> where([p], p.id == ^uuid!(id)) |> one!()
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],

@@ -656,6 +656,157 @@ main {
   margin-top: 12px;
 }
 
+/* Net Worth */
+
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+
+.values li {
+  align-items: center;
+  min-height: 56px;
+}
+
+.values li > span {
+  flex: 1;
+}
+
+.numbers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.numbers th,
+.numbers td {
+  padding: 8px 0 8px 16px;
+  text-align: right;
+}
+
+.numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.numbers thead {
+  color: var(--ink2);
+}
+
+.numbers small {
+  color: var(--ink2);
+  font-weight: 400;
+}
+
+/* Charts, drawn by SpendingWeb.Chart */
+
+.chart {
+  margin: 12px 0 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink2);
+  font-size: 14px;
+}
+
+.chart .grid {
+  stroke: var(--track);
+}
+
+.chart .zero {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.chart .outline {
+  stroke: var(--ink);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.chart .line {
+  stroke: var(--ok);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.chart .end {
+  fill: var(--ok);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.chart .target {
+  fill: transparent;
+}
+
+.chart .tip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.chart .place:hover .tip {
+  visibility: visible;
+}
+
+.chart .tip line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.chart .tip rect {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.chart .tip .value {
+  fill: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chart details {
+  margin-top: 8px;
+}
+
+.chart summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chart table {
+  border-collapse: collapse;
+}
+
+.chart th,
+.chart td {
+  padding: 4px 28px 4px 0;
+  text-align: left;
+}
+
+.chart td {
+  padding-right: 0;
+  text-align: right;
+}
+
 /* Categories */
 
 .category {

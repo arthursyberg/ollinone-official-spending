@@ -1,7 +1,7 @@
 defmodule SpendingWeb.AccountLive do
   @moduledoc "One Account: its balance and its Transactions."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts, Connections, SameAccounts}
+  alias Spending.{Account, Accounts, Connections, Holding, Loan, Money, SameAccounts}
   alias SpendingWeb.{Net, SyncStatus}
 
   @impl true
@@ -11,7 +11,13 @@ defmodule SpendingWeb.AccountLive do
 
     {:ok,
      socket
-     |> assign(page_title: Account.name(account), account: account, connection: connection)
+     |> assign(
+       page_title: Account.name(account),
+       account: account,
+       connection: connection,
+       holdings: Holding.list(account),
+       payoff: Loan.payoff(socket.assigns.current_user, account)
+     )
      |> ask()}
   end
 
@@ -42,7 +48,12 @@ defmodule SpendingWeb.AccountLive do
 
   defp load(socket) do
     %{current_user: user, account: account} = socket.assigns
-    socket |> assign(:account, Accounts.get!(user, account.id)) |> ask() |> load_net()
+    account = Accounts.get!(user, account.id)
+
+    socket
+    |> assign(account: account, payoff: Loan.payoff(user, account))
+    |> ask()
+    |> load_net()
   end
 
   defp ask(socket) do
@@ -104,6 +115,8 @@ defmodule SpendingWeb.AccountLive do
           </.button>
         </div>
       </.panel>
+      <.loan :if={Account.kind(@account) == :loan} account={@account} payoff={@payoff} />
+      <.holdings :if={@holdings != []} holdings={@holdings} />
       <Net.net net={@net} path={~p"/accounts/#{@account}"} />
       <.panel title={gettext("Transactions")}>
         <:aside>
@@ -123,6 +136,75 @@ defmodule SpendingWeb.AccountLive do
         />
       </.panel>
     </Layouts.app>
+    """
+  end
+
+  attr :account, Account, required: true
+  attr :payoff, :map, required: true
+
+  defp loan(assigns) do
+    ~H"""
+    <.panel title={gettext("Paying it off")} id="payoff">
+      <p :if={@payoff == nil}>
+        {gettext("Choose Change to add its interest rate, and see when it is paid off.")}
+      </p>
+      <p :if={@payoff}>{paid_off(@payoff.paid_off)}</p>
+      <p :if={@payoff}>
+        {gettext("%{rate}% interest a year.", rate: Money.quantity(@account.interest_rate))}
+        <span :if={@payoff.payment && @payoff.guessed}>
+          {gettext("Going by your last payments, you pay %{amount} a month.",
+            amount: Money.format(@payoff.payment, @account.currency)
+          )}
+        </span>
+        <span :if={@payoff.payment && !@payoff.guessed}>
+          {gettext("You pay %{amount} a month.",
+            amount: Money.format(@payoff.payment, @account.currency)
+          )}
+        </span>
+      </p>
+    </.panel>
+    """
+  end
+
+  defp paid_off(:nothing_owed), do: gettext("You owe nothing on it.")
+  defp paid_off(:never), do: gettext("What you pay doesn't cover the interest, so it never ends.")
+
+  defp paid_off(:unknown),
+    do: gettext("Choose Change to add what you pay each month, and see when it is paid off.")
+
+  defp paid_off(date),
+    do: gettext("Paid off around %{day}, if you go on like this.", day: day(date))
+
+  attr :holdings, :list, required: true
+
+  defp holdings(assigns) do
+    ~H"""
+    <.panel title={gettext("Holdings")}>
+      <table id="holdings" class="numbers">
+        <thead>
+          <tr>
+            <th scope="col">{gettext("Name")}</th>
+            <th scope="col">{gettext("Shares")}</th>
+            <th scope="col">{gettext("Value")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={holding <- @holdings}>
+            <th scope="row">
+              {holding.name}
+              <small :if={holding.symbol && holding.symbol != holding.name}>{holding.symbol}</small>
+            </th>
+            <td>
+              {if holding.shares, do: Money.quantity(holding.shares), else: gettext("Not given")}
+            </td>
+            <td>
+              <.amount :if={holding.value} value={holding.value} currency={holding.currency} />
+              <span :if={!holding.value}>{gettext("Not given")}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </.panel>
     """
   end
 

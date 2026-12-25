@@ -53,6 +53,12 @@ defmodule Spending.Account do
     field :chosen_kind, Ecto.Enum, values: @kinds
     field :chosen_owed_as, Ecto.Enum, values: [:negative, :positive]
     field :group, :string
+    # For a loan (`Spending.Loan`): percent a year, and what they pay each month
+    field :interest_rate, :decimal
+    field :monthly_payment, :decimal
+    # As a form has them
+    field :interest_rate_text, :string, virtual: true
+    field :monthly_payment_text, :string, virtual: true
     # Ids of earlier Accounts that this one may be, coming under a new id, unless its
     # User said that it is none (`Spending.SameAccounts`)
     field :may_be, {:array, :binary_id}, default: []
@@ -125,8 +131,16 @@ defmodule Spending.Account do
   @doc "What a User chooses for any Account."
   def choices_changeset(account, params) do
     account
-    |> Map.merge(%{chosen_name: name(account), chosen_kind: kind(account)})
-    |> cast(params, [:chosen_name, :chosen_kind, :group],
+    |> Map.merge(%{
+      chosen_name: name(account),
+      chosen_kind: kind(account),
+      interest_rate_text: account.interest_rate && Money.quantity(account.interest_rate),
+      monthly_payment_text:
+        account.monthly_payment && Money.plain(account.monthly_payment, account.currency)
+    })
+    |> cast(
+      params,
+      [:chosen_name, :chosen_kind, :group, :interest_rate_text, :monthly_payment_text],
       message: fn _, _ -> gettext("Choose one from the list") end
     )
     |> update_change(:group, &trim/1)
@@ -136,6 +150,37 @@ defmodule Spending.Account do
     |> validate_length(:group, max: 50, message: gettext("This is too long"))
     # The guess they saw and left is their choice too.
     |> force_change_kind()
+    |> cast_rate()
+    |> cast_payment()
+  end
+
+  defp cast_rate(changeset) do
+    case get_field(changeset, :interest_rate_text) do
+      nil ->
+        put_change(changeset, :interest_rate, nil)
+
+      text ->
+        if text =~ ~r/\A\s*\d{1,2}(\.\d{1,4})?\s*%?\s*\z/ do
+          rate = text |> String.replace(~r/[\s%]/, "") |> Decimal.new()
+          put_change(changeset, :interest_rate, rate)
+        else
+          add_error(changeset, :interest_rate_text, gettext("Write a rate like 6.25"))
+        end
+    end
+  end
+
+  defp cast_payment(changeset) do
+    if get_field(changeset, :monthly_payment_text) do
+      currency = get_field(changeset, :currency)
+      changeset = Money.cast_amount(changeset, :monthly_payment_text, :monthly_payment, currency)
+      amount = get_field(changeset, :monthly_payment)
+
+      if amount && Decimal.equal?(amount, 0) && !changeset.errors[:monthly_payment_text],
+        do: add_error(changeset, :monthly_payment_text, Money.above_zero()),
+        else: changeset
+    else
+      put_change(changeset, :monthly_payment, nil)
+    end
   end
 
   defp trim(text), do: text && String.trim(text)

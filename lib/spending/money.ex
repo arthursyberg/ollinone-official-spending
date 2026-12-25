@@ -61,8 +61,7 @@ defmodule Spending.Money do
   def format(amount, currency) do
     sign = if Decimal.negative?(amount), do: "−", else: ""
     {whole, decimals} = split(amount, currency)
-    whole = Regex.replace(~r/\B(?=(\d{3})+$)/, whole, ",")
-    sign <> Map.get(@symbols, currency, name(currency) <> " ") <> join(whole, decimals)
+    sign <> symbol(currency) <> join(thousands(whole), decimals)
   end
 
   @doc "An amount without its sign, as a form shows it and `cast_amount/4` reads it."
@@ -71,12 +70,44 @@ defmodule Spending.Money do
     join(whole, decimals)
   end
 
-  defp split(amount, currency) do
+  @doc "A number that is no amount of money, such as of shares. Never leaves out a digit."
+  def quantity(number) do
+    {whole, decimals} = split_at(number, 0)
+    if(Decimal.negative?(number), do: "−", else: "") <> join(thousands(whole), decimals)
+  end
+
+  @doc """
+  A round amount for an axis whose furthest one from zero is `most`: `$2,000`, or
+  `$20K` on one that reaches 10,000.
+  """
+  def short(amount, currency, most) do
+    size = Decimal.abs(amount)
+
+    {unit, letter} =
+      if Decimal.lt?(Decimal.abs(most), 10_000),
+        do: {1, ""},
+        else:
+          Enum.find(
+            [{1_000_000_000_000, "T"}, {1_000_000_000, "B"}, {1_000_000, "M"}, {1000, "K"}],
+            {1, ""},
+            fn {unit, _} -> not Decimal.lt?(size, unit) end
+          )
+
+    if(Decimal.negative?(amount), do: "−", else: "") <>
+      symbol(currency) <> quantity(Decimal.div(size, unit)) <> letter
+  end
+
+  defp symbol(currency), do: Map.get(@symbols, currency, name(currency) <> " ")
+  defp thousands(whole), do: Regex.replace(~r/\B(?=(\d{3})+$)/, whole, ",")
+
+  defp split(amount, currency), do: split_at(amount, decimals(currency))
+
+  defp split_at(amount, least) do
     [whole | decimals] =
       amount |> Decimal.abs() |> Decimal.to_string(:normal) |> String.split(".")
 
     decimals = decimals |> Enum.join() |> String.trim_trailing("0")
-    {whole, String.pad_trailing(decimals, decimals(currency), "0")}
+    {whole, String.pad_trailing(decimals, least, "0")}
   end
 
   defp join(whole, ""), do: whole

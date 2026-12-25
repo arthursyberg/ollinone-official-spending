@@ -34,7 +34,7 @@ defmodule Spending.AccountGuess do
     name = String.downcase(source.name)
     bank = String.downcase(source.institution || "")
 
-    case {said(name, @says), source.holdings} do
+    case {said(name, @says), source.holdings not in [nil, []]} do
       {[:investment], _} -> {:investment, :sure}
       {[], true} -> {:investment, :sure}
       {_, true} -> {:investment, :unsure}

@@ -36,11 +36,13 @@ defmodule Spending.Sync do
   alias Spending.{
     Account,
     AccountGuess,
+    Balance,
     Categorizing,
     Clock,
     Connection,
     Connections,
     Duplicates,
+    Holding,
     Matching,
     Merchant,
     PossibleDuplicate,
@@ -509,8 +511,12 @@ defmodule Spending.Sync do
         returning: [:id, :source_connection_id, :complete_until]
       )
 
+    Balance.record(account.id, source.balance, now)
+
     rows = Enum.map(source.transactions, &row(&1, account.id, zone, now))
     answer = answer(connection, account, range, errors, first_posted(source.transactions))
+    # What an answer with errors lacks may still be there.
+    if source.holdings && answer.complete, do: Holding.replace(account.id, source.holdings)
     {stored, pairs} = stored(account, rows, answer.expected)
     carry_out(Matching.plan(stored, pairs, rows, answer), now)
 

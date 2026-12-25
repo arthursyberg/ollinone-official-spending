@@ -59,6 +59,20 @@ defmodule SpendingWeb.AccountChoicesLive do
             autocomplete="off"
             list="groups"
           />
+          <.input
+            :if={to_string(@form[:chosen_kind].value) == "loan"}
+            field={@form[:interest_rate_text]}
+            label={gettext("Interest rate, in percent a year")}
+            inputmode="decimal"
+            autocomplete="off"
+          />
+          <.input
+            :if={to_string(@form[:chosen_kind].value) == "loan"}
+            field={@form[:monthly_payment_text]}
+            label={gettext("What you pay each month, or empty to go by your last payments")}
+            inputmode="decimal"
+            autocomplete="off"
+          />
           <datalist id="groups">
             <option :for={group <- @groups} value={group}></option>
           </datalist>

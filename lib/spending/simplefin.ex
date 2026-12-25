@@ -270,7 +270,7 @@ defmodule Spending.SimpleFIN do
         currency: currency,
         balance: balance,
         balance_at: time(account["balance-date"]),
-        holdings: list(account["holdings"]) != [],
+        holdings: read_holdings(account["holdings"], currency),
         transactions: Enum.uniq_by(transactions, & &1.id)
       }
     else
@@ -279,6 +279,36 @@ defmodule Spending.SimpleFIN do
   end
 
   defp read_account(_, _), do: unreadable(nil, %{})
+
+  # nil if it says nothing about them. Not every bank sends each one's value.
+  defp read_holdings(holdings, currency) when is_list(holdings) do
+    for(%{} = holding <- holdings, do: holding)
+    # Two lots without an id are still two.
+    |> Enum.uniq_by(&(string(&1["id"]) || make_ref()))
+    |> Enum.flat_map(fn holding ->
+      symbol = text(holding["symbol"], 50)
+
+      if name = text(holding["description"], 200) || symbol do
+        [
+          %{
+            symbol: symbol && String.upcase(symbol),
+            name: name,
+            currency: text(holding["currency"], 200) || currency,
+            shares: known(amount(holding["shares"])),
+            value: known(amount(holding["market_value"]))
+          }
+        ]
+      else
+        Logger.warning("SimpleFIN sent a holding that can't be read")
+        []
+      end
+    end)
+  end
+
+  defp read_holdings(_, _), do: nil
+
+  defp known({:ok, amount}), do: amount
+  defp known(:error), do: nil
 
   defp unreadable(name, account) do
     %{

@@ -90,6 +90,20 @@ defmodule Spending.StandInSimpleFIN do
     account.fields.id
   end
 
+  @doc "Replaces fields of a protocol Account, such as its `:holdings`."
+  def update_account(sf, id, fields) do
+    update(sf, fn state ->
+      accounts =
+        for {account_id, account} <- state.accounts do
+          if account_id == id,
+            do: {id, %{account | fields: Map.merge(account.fields, Map.new(fields))}},
+            else: {account_id, account}
+        end
+
+      %{state | accounts: accounts}
+    end)
+  end
+
   @doc """
   Adds a Transaction and returns its id. `:on` is the day it was made and
   settled, as banks that send no time do; else it settles now. `pending: true`

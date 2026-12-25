@@ -15,6 +15,7 @@ defmodule Spending.SameAccounts do
   alias Spending.{
     Access,
     Account,
+    Balance,
     Categories,
     Categorizing,
     Clock,
@@ -22,6 +23,7 @@ defmodule Spending.SameAccounts do
     Connections,
     Duplicates,
     FormerAccountId,
+    Holding,
     Matching,
     Recognizing,
     Repo,
@@ -318,6 +320,11 @@ defmodule Spending.SameAccounts do
     from(r in Rule, where: r.account_id == ^account.id)
     |> Repo.update_all(set: [account_id: earlier.id])
 
+    if feeds do
+      Balance.move(account.id, earlier.id)
+      Holding.move(account.id, earlier.id)
+    end
+
     forget_question(account.id, account.user_id)
     Repo.delete!(account)
 
@@ -339,7 +346,14 @@ defmodule Spending.SameAccounts do
         else: []
 
     chosen =
-      for field <- [:chosen_name, :chosen_kind, :chosen_owed_as, :group],
+      for field <- [
+            :chosen_name,
+            :chosen_kind,
+            :chosen_owed_as,
+            :group,
+            :interest_rate,
+            :monthly_payment
+          ],
           do: {field, Map.get(earlier, field) || Map.get(account, field)}
 
     gaps = if feeds, do: since(earlier, first || Clock.now()), else: []
