@@ -254,15 +254,18 @@ defmodule SpendingWeb.Traces do
 
   @doc """
   Opens every page the User can reach, to see what happens there while it is open. From
-  then on, this process gets what each is told.
+  then on, this process gets what each is told. With `paths`, only those: all pages of a
+  User are told alike, so one is enough where only that matters.
   """
-  def watch(conn) do
+  def watch(conn, paths \\ nil) do
     # It ends when nothing holds it any more.
     session = :trace.session_create(:watch, self(), [])
     # What a page is told is an atom. The rest is its own clock, and LiveView's.
     :trace.recv(session, [{[:_, :_, :"$1"], [{:is_atom, :"$1"}], []}], [])
 
-    for {path, _} <- everything(conn), live?(path), {:ok, view, _} <- [try_live(conn, path)] do
+    paths = paths || conn |> everything() |> Map.keys()
+
+    for path <- paths, live?(path), {:ok, view, _} <- [try_live(conn, path)] do
       # A page that loads again ends the view, and what stands in for its browser.
       Process.unlink(view.proxy |> elem(2))
       was = plain(render(view))

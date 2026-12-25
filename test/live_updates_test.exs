@@ -134,7 +134,7 @@ defmodule Spending.LiveUpdatesTest do
     for change <- changes do
       change.()
       settle_updates()
-      open = watch(ctx.ben)
+      open = watch(ctx.ben, ["/transactions"])
 
       ctx.conn
       |> open(ring)
@@ -186,7 +186,7 @@ defmodule Spending.LiveUpdatesTest do
     cash = add_account(ctx.conn, name: "Cash")
     share(ctx.conn, cash, "ben")
     settle_updates()
-    open = watch(ctx.ben)
+    open = watch(ctx.ben, ["/transactions"])
     from = System.monotonic_time(:millisecond)
     for n <- 1..10, do: add_transaction(ctx.conn, cash, description: "Kiosk #{n}")
     windows = div(System.monotonic_time(:millisecond) - from, @wait) + 1

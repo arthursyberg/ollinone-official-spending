@@ -72,7 +72,9 @@ defmodule Spending.Duplicates do
     by_id = user |> Access.transactions(:change) |> where([t], t.id in ^ids) |> Repo.all()
     by_id = Map.new(by_id, &{&1.id, &1})
 
+    # A sync may take one away between the two.
     pairs
+    |> Enum.filter(fn {gone, came} -> by_id[gone] && by_id[came] end)
     |> Enum.group_by(fn {gone, _} -> by_id[gone] end, fn {_, came} -> by_id[came] end)
     |> Enum.map(fn {gone, came} -> {gone, Enum.sort_by(came, &order/1, :desc)} end)
     |> Enum.sort_by(fn {gone, _} -> order(gone) end, :desc)
