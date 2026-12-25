@@ -29,7 +29,7 @@ defmodule Spending.RecurringSharedTest do
     view |> element("button", "Not recurring") |> render_click()
 
     assert [%{name: "Climbing", amount: "−$33.00"}] = bills(ctx.ben)
-    refute shown(ctx.ben, "/recurring") =~ "Water"
+    refute shown(ctx.ben, "/bills") =~ "Water"
 
     {:ok, view, html} = live(ctx.ben, path)
     refute html =~ "Correct it"
@@ -39,11 +39,11 @@ defmodule Spending.RecurringSharedTest do
   end
 
   test "they count only once the Account does", ctx do
-    refute shown(ctx.ben, "/recurring") =~ "$960.00 a year"
+    refute shown(ctx.ben, "/bills") =~ "$960.00 a year"
     assert expected(ctx.ben) == ""
     {:ok, view, _} = live(ctx.ben, ctx.account)
     view |> element("button", "Count it in my totals") |> render_click()
-    assert shown(ctx.ben, "/recurring") =~ "$960.00 a year"
+    assert shown(ctx.ben, "/bills") =~ "$960.00 a year"
 
     stop_sharing(ctx.conn, ctx.account)
     assert bills(ctx.ben) == []

@@ -34,7 +34,7 @@ defmodule SpendingWeb.Traces do
   @with_id %{
     "/accounts/" => :account,
     "/transactions/" => :transaction,
-    "/recurring/" => :transaction
+    "/bills/" => :transaction
   }
 
   # These have only what the User added themself, and raise NotFound for all else.

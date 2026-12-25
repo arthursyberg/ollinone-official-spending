@@ -21,24 +21,24 @@ defmodule SpendingWeb.RecurringOneLive do
 
   def handle_event("save", %{"recurring" => params}, socket) do
     case Spending.Recurring.correct(socket.assigns.current_user, socket.assigns.plan, params) do
-      {:ok, _} -> {:noreply, push_navigate(socket, to: ~p"/recurring")}
+      {:ok, _} -> {:noreply, push_navigate(socket, to: ~p"/bills")}
       {:error, changeset} -> {:noreply, put_form(socket, changeset)}
     end
   end
 
   def handle_event("dismiss", _params, socket) do
     :ok = Spending.Recurring.dismiss(socket.assigns.current_user, socket.assigns.plan)
-    {:noreply, push_navigate(socket, to: ~p"/recurring")}
+    {:noreply, push_navigate(socket, to: ~p"/bills")}
   end
 
   def handle_event("bring_back", _params, socket) do
     :ok = Spending.Recurring.dismiss(socket.assigns.current_user, socket.assigns.plan, false)
-    {:noreply, push_navigate(socket, to: ~p"/recurring")}
+    {:noreply, push_navigate(socket, to: ~p"/bills")}
   end
 
   def handle_event("forget", _params, socket) do
     :ok = Spending.Recurring.forget(socket.assigns.current_user, socket.assigns.plan)
-    {:noreply, push_navigate(socket, to: ~p"/recurring")}
+    {:noreply, push_navigate(socket, to: ~p"/bills")}
   end
 
   defp show(socket, plan) do
@@ -109,7 +109,7 @@ defmodule SpendingWeb.RecurringOneLive do
           <.input field={@form[:date]} type="date" label={gettext("When it comes next")} />
           <div class="actions">
             <.button type="submit">{gettext("Save")}</.button>
-            <.button navigate={~p"/recurring"}>{gettext("Cancel")}</.button>
+            <.button navigate={~p"/bills"}>{gettext("Cancel")}</.button>
             <.button :if={@plan.corrected} phx-click="forget">
               {gettext("Undo my corrections")}
             </.button>

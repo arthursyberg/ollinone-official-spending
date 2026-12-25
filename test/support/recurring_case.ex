@@ -2,7 +2,7 @@ defmodule SpendingWeb.RecurringCase do
   @moduledoc """
   For tests of Recurring Transactions: `use SpendingWeb.RecurringCase, async: true`.
   `ctx` needs a `conn` and the `account`'s path. `repeat/5` adds what repeats, and the
-  others read `/recurring`.
+  others read `/bills`.
   """
   use ExUnit.CaseTemplate
   import Phoenix.ConnTest
@@ -65,7 +65,7 @@ defmodule SpendingWeb.RecurringCase do
 
   @doc "What the calendar has, by day."
   def calendar(conn) do
-    {:ok, view, _} = live(conn, "/recurring")
+    {:ok, view, _} = live(conn, "/bills")
     calendar_of(view)
   end
 
@@ -77,7 +77,7 @@ defmodule SpendingWeb.RecurringCase do
         do: {day |> LazyHTML.attribute("data-day") |> hd(), items}
   end
 
-  defp page(conn), do: conn |> get("/recurring") |> html_response(200) |> LazyHTML.from_document()
+  defp page(conn), do: conn |> get("/bills") |> html_response(200) |> LazyHTML.from_document()
   defp part(html, selector), do: html |> LazyHTML.query(selector) |> text()
 
   def text(html) do

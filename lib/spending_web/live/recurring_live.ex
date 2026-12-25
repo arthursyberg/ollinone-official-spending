@@ -105,9 +105,9 @@ defmodule SpendingWeb.RecurringLive do
       <.panel :if={@plans != []} title={gettext("Calendar")} id="calendar">
         <:aside>
           <nav class="months" aria-label={gettext("Months")}>
-            <.button patch={~p"/recurring?month=#{to_string(@before)}"}>{gettext("Month before")}</.button>
+            <.button patch={~p"/bills?month=#{to_string(@before)}"}>{gettext("Month before")}</.button>
             <b aria-live="polite">{Net.period(@month)}</b>
-            <.button patch={~p"/recurring?month=#{to_string(@next)}"}>{gettext("Month after")}</.button>
+            <.button patch={~p"/bills?month=#{to_string(@next)}"}>{gettext("Month after")}</.button>
           </nav>
         </:aside>
         <Recurring.calendar plans={@plans} period={@month} today={@today} />

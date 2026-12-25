@@ -50,7 +50,7 @@ defmodule Spending.RecurringBanksTest do
     connect(ctx)
     assert [_] = accounts(ctx.conn)
     assert bills(ctx.conn) == []
-    assert shown(ctx.conn, "/recurring") =~ "City Gym"
+    assert shown(ctx.conn, "/bills") =~ "City Gym"
   end
 
   test "and when its User says that its Account is an earlier one", ctx do
@@ -71,6 +71,6 @@ defmodule Spending.RecurringBanksTest do
     ctx.conn |> open(new) |> element("button", "It's the same") |> render_click()
     until(fn -> match?([{_, ^earlier}], accounts(ctx.conn)) end)
     assert bills(ctx.conn) == []
-    assert shown(ctx.conn, "/recurring") =~ "City Gym"
+    assert shown(ctx.conn, "/bills") =~ "City Gym"
   end
 end

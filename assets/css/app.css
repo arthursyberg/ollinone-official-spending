@@ -1269,11 +1269,11 @@ form + [role="status"]:not(:empty) {
   order: 2;
 }
 
-.recurring .name {
+.costs .name {
   font-size: 16px;
 }
 
-.recurring .cost {
+.costs .cost {
   min-width: 130px;
   text-align: right;
 }

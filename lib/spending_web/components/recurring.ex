@@ -16,7 +16,7 @@ defmodule SpendingWeb.Recurring do
   def cadence(:yearly), do: gettext("Every year")
 
   @doc "Where one is shown, by its newest Transaction."
-  def path(plan), do: ~p"/recurring/#{plan.transaction}"
+  def path(plan), do: ~p"/bills/#{plan.transaction}"
 
   @doc "The next bills and paychecks along a dotted path, each leading to its page."
   attr :plans, :list, required: true
@@ -183,7 +183,7 @@ defmodule SpendingWeb.Recurring do
 
   def rows(assigns) do
     ~H"""
-    <ul class="rows recurring" id={@id}>
+    <ul class="rows costs" id={@id}>
       <li :for={plan <- @plans}>
         <.link navigate={path(plan)}>
           <span>

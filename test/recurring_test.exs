@@ -38,7 +38,7 @@ defmodule Spending.RecurringTest do
            } = paycheck(ctx.conn, "Acme Payroll")
 
     # What bills come to in a year
-    assert shown(ctx.conn, "/recurring") =~ "$2,637.88 a year"
+    assert shown(ctx.conn, "/bills") =~ "$2,637.88 a year"
   end
 
   test "amounts and days may vary a little", ctx do
@@ -135,7 +135,7 @@ defmodule Spending.RecurringTest do
              "2026-06-27" => ["Internet −$65.00"]
            }
 
-    {:ok, view, _} = live(ctx.conn, "/recurring")
+    {:ok, view, _} = live(ctx.conn, "/bills")
     view |> element("#calendar a", "Month after") |> render_click()
 
     assert calendar_of(view) == %{

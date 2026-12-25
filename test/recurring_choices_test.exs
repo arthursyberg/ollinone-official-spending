@@ -62,7 +62,7 @@ defmodule Spending.RecurringChoicesTest do
        ctx do
     click(ctx.conn, bill(ctx.conn, "Gym").path, "Not recurring")
     assert bills(ctx.conn) == []
-    assert shown(ctx.conn, "/recurring") =~ "Not recurring, as you said"
+    assert shown(ctx.conn, "/bills") =~ "Not recurring, as you said"
 
     TestClock.advance(ctx.app.clock, day: 30)
     repeat(ctx, "Gym", ["30"], ["2026-07-10"])
@@ -73,7 +73,7 @@ defmodule Spending.RecurringChoicesTest do
     [path | _] = repeat(ctx, "Gym", ["30"], days)
     assert bills(ctx.conn) == []
 
-    click(ctx.conn, String.replace(path, "transactions", "recurring"), "Bring it back")
+    click(ctx.conn, String.replace(path, "transactions", "bills"), "Bring it back")
     assert %{next: "Feb 20, 2027"} = bill(ctx.conn, "Gym")
   end
 
@@ -81,7 +81,7 @@ defmodule Spending.RecurringChoicesTest do
     page = shown(ctx.conn, bill(ctx.conn, "Gym").path)
     for day <- ["Apr 10, 2026", "May 10, 2026", "Jun 10, 2026"], do: assert(page =~ day)
     other = add_transaction(ctx.conn, ctx.account, description: "Shoes", amount: "80")
-    path = String.replace(other, "transactions", "recurring")
+    path = String.replace(other, "transactions", "bills")
     assert_raise Spending.Access.NotFound, fn -> live(ctx.conn, path) end
   end
 end

@@ -28,7 +28,7 @@ defmodule Spending.HiddenRecurringTest do
     assert %{every: "Every week"} = bill(ctx.conn, "ZQX Ring Shop")
 
     assert_same(before, everything(ctx.ben))
-    one = "/recurring/" <> id(path)
+    one = "/bills/" <> id(path)
     assert_no_trace(ctx.ben, ["Ring Shop", "ZQX", "90.00", id(path)], [])
     assert_raise Spending.Access.NotFound, fn -> live(ctx.ben, one) end
   end
