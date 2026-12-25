@@ -3,7 +3,7 @@ defmodule Spending.BrowserTotalsTest do
   use SpendingWeb.BrowserCase, async: true
 
   @own ["ana", "Village Bank", "Checking", "Card", "Paycheck", "Autopay", "Thanks", "Bakery"] ++
-         ["Euros", "Violin", "Jun", "May", "Jul"] ++ Spending.TimeZone.choices()
+         ["Euros", "EUR", "USD", "Violin", "Jun", "May", "Jul"] ++ Spending.TimeZone.choices()
 
   setup %{conn: conn} = ctx do
     app = start_spending(serve: true)

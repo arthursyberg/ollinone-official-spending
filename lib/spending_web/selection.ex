@@ -101,7 +101,9 @@ defmodule SpendingWeb.Selection do
     account = if address(params) == %{}, do: "all", else: "counted"
 
     {%{account: account}, Map.merge(@fields, %{low: :decimal, high: :decimal})}
-    |> cast(Map.take(params, @names), Map.keys(@fields),
+    |> cast(
+      for({name, "" <> _ = value} <- params, name in @names, into: %{}, do: {name, value}),
+      Map.keys(@fields),
       message: fn field, _ ->
         if field in [:from, :to], do: gettext("Check the date"), else: wrong
       end

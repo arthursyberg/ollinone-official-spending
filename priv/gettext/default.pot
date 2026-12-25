@@ -189,7 +189,7 @@ msgstr ""
 #: lib/spending/possession_value.ex:24
 #: lib/spending/recurring_choice.ex:50
 #: lib/spending/transaction.ex:144
-#: lib/spending_web/selection.ex:124
+#: lib/spending_web/selection.ex:126
 #, elixir-autogen, elixir-format
 msgid "Check the year"
 msgstr ""
@@ -331,7 +331,7 @@ msgstr ""
 #: lib/spending/saved_filter.ex:31
 #: lib/spending/transaction.ex:142
 #: lib/spending/transaction_edit.ex:215
-#: lib/spending_web/selection.ex:110
+#: lib/spending_web/selection.ex:112
 #, elixir-autogen, elixir-format
 msgid "This is too long"
 msgstr ""
@@ -1891,7 +1891,7 @@ msgid "Write a whole number from 1 to 100"
 msgstr ""
 
 #: lib/spending/rule.ex:111
-#: lib/spending_web/selection.ex:138
+#: lib/spending_web/selection.ex:140
 #, elixir-autogen, elixir-format
 msgid "Write at least as much as the lowest amount"
 msgstr ""
@@ -2366,7 +2366,7 @@ msgstr ""
 #: lib/spending/goal.ex:38
 #: lib/spending/possession_value.ex:20
 #: lib/spending/recurring_choice.ex:41
-#: lib/spending_web/selection.ex:106
+#: lib/spending_web/selection.ex:108
 #, elixir-autogen, elixir-format
 msgid "Check the date"
 msgstr ""
@@ -3009,7 +3009,7 @@ msgstr ""
 msgid "Tag"
 msgstr ""
 
-#: lib/spending_web/selection.ex:130
+#: lib/spending_web/selection.ex:132
 #, elixir-autogen, elixir-format
 msgid "This is before the first day"
 msgstr ""

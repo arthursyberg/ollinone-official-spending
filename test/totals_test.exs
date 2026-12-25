@@ -217,7 +217,8 @@ defmodule Spending.TotalsTest do
 
     for path <- [
           "/transactions?from=x&to=2026-06-01",
-          "/transactions?from[]=1&way=x&currency[]=y"
+          "/transactions?from[]=1&way=x&currency[]=y",
+          "/transactions?text[a]=b&tag[]=c&account[]=d&least[x]=1"
         ],
         do: assert(texts(open(ctx.conn, path), "#transactions a > .amount") == ["−$3.00"])
   end
