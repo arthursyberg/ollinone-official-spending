@@ -59,7 +59,15 @@ defmodule SpendingWeb.SyncCase do
 
   def sync_now(ctx) do
     {:ok, view, _} = live(ctx.conn, "/connections")
-    view |> element("button", "Sync now") |> render_click()
+    # The event itself, as one that fell due by itself may be on its way.
+    [id] =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("[phx-click=sync]")
+      |> LazyHTML.attribute("phx-value-id")
+
+    render_click(view, "sync", %{"id" => id})
     settle(ctx)
   end
 
