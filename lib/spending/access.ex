@@ -34,6 +34,7 @@ defmodule Spending.Access do
     Goal,
     HiddenTransaction,
     Possession,
+    RecurringChoice,
     Refund,
     Repo,
     Rule,
@@ -173,6 +174,25 @@ defmodule Spending.Access do
 
   @spec goal!(User.t(), String.t()) :: Goal.t()
   def goal!(user, id), do: user |> goals() |> where([g], g.id == ^uuid!(id)) |> one!()
+
+  @doc """
+  What was said about Recurring Transactions in the Accounts the User can see. What the
+  owner of a Shared one corrected is left out if it was about a Transaction that the User
+  can't see now, as it may say something of that one. That one is dismissed says nothing.
+  """
+  @spec recurring_choices(User.t()) :: Ecto.Query.t()
+  def recurring_choices(user) do
+    about_hidden =
+      from x in "recurring_choice_transactions",
+        join: h in HiddenTransaction,
+        on: h.transaction_id == x.transaction_id,
+        select: x.choice_id
+
+    from c in RecurringChoice,
+      join: a in subquery(accounts(user)),
+      on: a.id == c.account_id,
+      where: a.user_id == ^user.id or c.dismissed or c.id not in subquery(about_hidden)
+  end
 
   @spec account!(User.t(), String.t(), purpose) :: Account.t()
   def account!(user, id, purpose) when purpose in [:see, :change],

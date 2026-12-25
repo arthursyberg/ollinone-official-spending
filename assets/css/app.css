@@ -1179,3 +1179,178 @@ form + [role="status"]:not(:empty) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Bills, subscriptions and paychecks */
+
+.coming-up {
+  position: relative;
+}
+
+.coming-up svg:not(.icon) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100px;
+}
+
+.coming-up path {
+  vector-effect: non-scaling-stroke;
+}
+
+.coming-up svg:not(.icon) path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 11;
+}
+
+.coming-up ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coming-up li {
+  flex: 1;
+  min-width: 0;
+}
+
+.coming-up a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+.coming-up a:hover .what {
+  text-decoration: underline;
+}
+
+.coming-up .spot {
+  display: flex;
+  align-items: center;
+  height: 100px;
+}
+
+.coming-up .circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.coming-up .circle.in {
+  background: var(--in);
+  color: var(--cink);
+}
+
+.coming-up .what {
+  max-width: 100%;
+  padding: 0 6px;
+  overflow-wrap: anywhere;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.coming-up .amount {
+  order: 1;
+  font-size: 16px;
+}
+
+.coming-up .what {
+  order: 2;
+}
+
+.recurring .name {
+  font-size: 16px;
+}
+
+.recurring .cost {
+  min-width: 130px;
+  text-align: right;
+}
+
+.rows .missed,
+.missed {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.notes small {
+  display: block;
+  font-size: 14px;
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar th {
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.calendar td {
+  height: 84px;
+  padding: 6px 8px;
+  border: 2.5px solid var(--ink);
+  vertical-align: top;
+}
+
+.calendar .outside {
+  background: var(--track);
+}
+
+.calendar p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+}
+
+.calendar .today p {
+  margin: -6px -8px 4px;
+  padding: 6px 8px;
+  background: var(--acc);
+  color: var(--on);
+}
+
+.calendar a {
+  display: block;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.calendar a:hover {
+  text-decoration: underline;
+}
+
+.calendar a.in {
+  background: var(--in);
+  color: var(--cink);
+}
+
+.calendar a.in .amount {
+  color: var(--cink);
+}
+
+.calendar a.came {
+  border-style: dashed;
+}
+
+.calendar a .icon {
+  vertical-align: -2px;
+}

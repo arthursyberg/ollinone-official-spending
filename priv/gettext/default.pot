@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:17
-#: lib/spending_web/components/layouts.ex:57
+#: lib/spending_web/components/layouts.ex:58
 #: lib/spending_web/components/layouts/root.html.heex:7
 #, elixir-autogen, elixir-format
 msgid "Spending"
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Spending signs you in through your Hub, which isn't answering. It may be starting."
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:73
+#: lib/spending_web/components/layouts.ex:74
 #, elixir-autogen, elixir-format
 msgid "Switch light and dark"
 msgstr ""
@@ -173,6 +173,7 @@ msgstr ""
 #: lib/spending_web/live/disconnect_live.ex:36
 #: lib/spending_web/live/goal_form_live.ex:117
 #: lib/spending_web/live/possession_form_live.ex:55
+#: lib/spending_web/live/recurring_one_live.ex:112
 #: lib/spending_web/live/rule_form_live.ex:154
 #: lib/spending_web/live/transaction_form_live.ex:378
 #, elixir-autogen, elixir-format
@@ -186,6 +187,7 @@ msgstr ""
 
 #: lib/spending/goal.ex:46
 #: lib/spending/possession_value.ex:24
+#: lib/spending/recurring_choice.ex:50
 #: lib/spending/transaction.ex:144
 #, elixir-autogen, elixir-format
 msgid "Check the year"
@@ -197,6 +199,7 @@ msgstr ""
 #: lib/spending/edits.ex:134
 #: lib/spending/goal.ex:59
 #: lib/spending/possession.ex:29
+#: lib/spending/recurring_choice.ex:42
 #: lib/spending/rule.ex:50
 #: lib/spending/rule_split.ex:19
 #: lib/spending/split.ex:28
@@ -242,6 +245,7 @@ msgstr ""
 #: lib/spending/goal.ex:42
 #: lib/spending/possession.ex:38
 #: lib/spending/possession_value.ex:21
+#: lib/spending/recurring_choice.ex:45
 #: lib/spending/split.ex:35
 #: lib/spending/transaction.ex:141
 #: lib/spending_web/live/account_share_live.ex:42
@@ -266,6 +270,7 @@ msgstr ""
 #: lib/spending_web/live/account_live.ex:224
 #: lib/spending_web/live/category_form_live.ex:58
 #: lib/spending_web/live/possession_live.ex:102
+#: lib/spending_web/live/recurring_one_live.ex:89
 #: lib/spending_web/live/transaction_form_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "Name"
@@ -282,6 +287,7 @@ msgstr ""
 #: lib/spending_web/live/category_form_live.ex:78
 #: lib/spending_web/live/goal_form_live.ex:116
 #: lib/spending_web/live/possession_live.ex:104
+#: lib/spending_web/live/recurring_one_live.ex:111
 #: lib/spending_web/live/settings_live.ex:62
 #: lib/spending_web/live/transaction_form_live.ex:312
 #: lib/spending_web/live/transaction_form_live.ex:377
@@ -312,6 +318,7 @@ msgstr ""
 #: lib/spending/category.ex:49
 #: lib/spending/goal.ex:43
 #: lib/spending/possession.ex:39
+#: lib/spending/recurring_choice.ex:46
 #: lib/spending/rule.ex:51
 #: lib/spending/transaction.ex:142
 #: lib/spending/transaction_edit.ex:215
@@ -1452,7 +1459,7 @@ msgstr ""
 msgid "See its SimpleFIN Connection"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:45
+#: lib/spending_web/components/layouts.ex:46
 #: lib/spending_web/live/settings_live.ex:8
 #: lib/spending_web/live/settings_live.ex:37
 #: lib/spending_web/live/settings_live.ex:38
@@ -2041,16 +2048,19 @@ msgid "Money out"
 msgstr ""
 
 #: lib/spending_web/components/net.ex:42
+#: lib/spending_web/live/recurring_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Month after"
 msgstr ""
 
 #: lib/spending_web/components/net.ex:40
+#: lib/spending_web/live/recurring_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "Month before"
 msgstr ""
 
 #: lib/spending_web/components/net.ex:39
+#: lib/spending_web/live/recurring_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Months"
 msgstr ""
@@ -2338,6 +2348,7 @@ msgstr ""
 
 #: lib/spending/goal.ex:38
 #: lib/spending/possession_value.ex:20
+#: lib/spending/recurring_choice.ex:41
 #, elixir-autogen, elixir-format
 msgid "Check the date"
 msgstr ""
@@ -2585,7 +2596,7 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-#: lib/spending_web/components/layouts.ex:44
+#: lib/spending_web/components/layouts.ex:45
 #: lib/spending_web/live/goals_live.ex:8
 #, elixir-autogen, elixir-format
 msgid "Goals"
@@ -2684,4 +2695,214 @@ msgstr ""
 #: lib/spending_web/live/transaction_form_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Whoever you share the Account with"
+msgstr ""
+
+#: lib/spending_web/components/layouts.ex:44
+#: lib/spending_web/live/recurring_live.ex:17
+#: lib/spending_web/live/recurring_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Bills"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:94
+#, elixir-autogen, elixir-format
+msgid "Bills and subscriptions"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "Bring it back"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "Calendar"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:124
+#, elixir-autogen, elixir-format
+msgid "Came:"
+msgstr ""
+
+#: lib/spending/recurring_choice.ex:49
+#, elixir-autogen, elixir-format
+msgid "Choose today or a day still to come"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:75
+#, elixir-autogen, elixir-format
+msgid "Coming up"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Correct it"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:14
+#, elixir-autogen, elixir-format
+msgid "Every month"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:15
+#, elixir-autogen, elixir-format
+msgid "Every three months"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:13
+#, elixir-autogen, elixir-format
+msgid "Every two weeks"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:12
+#, elixir-autogen, elixir-format
+msgid "Every week"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:16
+#, elixir-autogen, elixir-format
+msgid "Every year"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:120
+#, elixir-autogen, elixir-format
+msgid "Found from these Transactions"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:158
+#, elixir-autogen, elixir-format
+msgid "Fri"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:103
+#, elixir-autogen, elixir-format
+msgid "How much you expect to get"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:104
+#, elixir-autogen, elixir-format
+msgid "How much you expect to pay"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:96
+#, elixir-autogen, elixir-format
+msgid "How often it comes"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:168
+#, elixir-autogen, elixir-format
+msgid "It was expected on %{day}, but hasn't come."
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:154
+#, elixir-autogen, elixir-format
+msgid "Mon"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:198
+#, elixir-autogen, elixir-format
+msgid "New"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:116
+#, elixir-autogen, elixir-format
+msgid "Not recurring"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:115
+#, elixir-autogen, elixir-format
+msgid "Not recurring, as you said"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "Nothing that repeats was found yet. A bill, subscription or paycheck shows up here by itself once it came a few times."
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Paychecks and other money in"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:159
+#, elixir-autogen, elixir-format
+msgid "Sat"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:78
+#, elixir-autogen, elixir-format
+msgid "Still expected up to %{day}:"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:160
+#, elixir-autogen, elixir-format
+msgid "Sun"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:157
+#, elixir-autogen, elixir-format
+msgid "Thu"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:116
+#, elixir-autogen, elixir-format
+msgid "Today"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:155
+#, elixir-autogen, elixir-format
+msgid "Tue"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "Undo my corrections"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:156
+#, elixir-autogen, elixir-format
+msgid "Wed"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:171
+#, elixir-autogen, elixir-format
+msgid "Went up from %{from} to %{to} on %{day}."
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:109
+#, elixir-autogen, elixir-format
+msgid "When it comes next"
+msgstr ""
+
+#: lib/spending_web/live/recurring_one_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "You said that this isn't recurring."
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:207
+#: lib/spending_web/live/recurring_live.ex:133
+#: lib/spending_web/live/recurring_one_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "a year"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:84
+#, elixir-autogen, elixir-format
+msgid "coming in"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "in bills"
+msgstr ""
+
+#: lib/spending_web/live/recurring_live.ex:136
+#, elixir-autogen, elixir-format
+msgid "in your own totals"
+msgstr ""
+
+#: lib/spending_web/components/recurring.ex:192
+#: lib/spending_web/live/recurring_one_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "next on %{day}"
 msgstr ""
