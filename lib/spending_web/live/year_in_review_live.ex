@@ -94,7 +94,7 @@ defmodule SpendingWeb.YearInReviewLive do
       {false, true} ->
         gettext("%{period}, compared with %{year}",
           period: Net.period(review.period),
-          year: review.year - 1
+          year: to_string(review.year - 1)
         )
 
       {true, false} ->
@@ -103,7 +103,7 @@ defmodule SpendingWeb.YearInReviewLive do
       {true, true} ->
         gettext("%{period}, compared with the same days of %{year}",
           period: Net.period(review.period),
-          year: review.year - 1
+          year: to_string(review.year - 1)
         )
     end
   end
@@ -154,14 +154,17 @@ defmodule SpendingWeb.YearInReviewLive do
           {if @review.running,
             do:
               gettext("There is nothing from the same days of %{year} to compare with.",
-                year: @review.year - 1
+                year: to_string(@review.year - 1)
               ),
-            else: gettext("There is nothing from %{year} to compare with.", year: @review.year - 1)}
+            else:
+              gettext("There is nothing from %{year} to compare with.",
+                year: to_string(@review.year - 1)
+              )}
         </p>
         <p :if={@one.since} class="since">
           {gettext("Your Transactions only start on %{day}, so %{year} isn't complete.",
             day: day(@one.since),
-            year: @one.since.year
+            year: to_string(@one.since.year)
           )}
         </p>
         <.highlights one={@one} report={@report} />

@@ -6,7 +6,7 @@ defmodule SpendingWeb.Router do
   endpoint, before this.
   """
   use SpendingWeb, :router
-  import SpendingWeb.Auth, only: [follow_hub: 2, require_session: 2]
+  import SpendingWeb.Auth, only: [follow_hub: 2, put_locale: 2, require_session: 2]
 
   # 'unsafe-inline' is for style attributes, which charts use; scripts get none.
   @content_security_policy "default-src 'self'; style-src 'self' 'unsafe-inline'; " <>
@@ -17,6 +17,7 @@ defmodule SpendingWeb.Router do
     plug :accepts, ["html"]
     plug SpendingWeb.Starting
     plug :fetch_session
+    plug :put_locale
     plug :fetch_live_flash
     plug :put_root_layout, html: {SpendingWeb.Layouts, :root}
     plug :protect_from_forgery

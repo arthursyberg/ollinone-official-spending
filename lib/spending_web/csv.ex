@@ -21,7 +21,7 @@ defmodule SpendingWeb.CSV do
   defp cell(nil), do: ""
 
   defp cell({amount, currency}),
-    do: [if(Decimal.negative?(amount), do: "-", else: ""), Money.plain(amount, currency)]
+    do: [if(Decimal.negative?(amount), do: "-", else: ""), Money.exact(amount, currency)]
 
   defp cell(%Date{} = date), do: Date.to_iso8601(date)
 

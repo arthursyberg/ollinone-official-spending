@@ -14,6 +14,7 @@ defmodule SpendingWeb.OverviewLive do
     Budgets,
     Category,
     LeftToSpend,
+    Locale,
     Money,
     NetWorth,
     Overview,
@@ -598,7 +599,7 @@ defmodule SpendingWeb.OverviewLive do
     category = Transaction.category(transaction)
 
     [
-      Calendar.strftime(transaction.date, "%b %-d"),
+      Locale.short_day(transaction.date),
       cond do
         transaction.transfer -> gettext("Moved")
         category -> Category.name(category)
@@ -613,7 +614,7 @@ defmodule SpendingWeb.OverviewLive do
 
   # Says that the bills on the path aren't in what is left.
   defp taken_out(%{ended: false} = plan) do
-    last = Calendar.strftime(plan.month.last, "%b %-d")
+    last = Locale.short_day(plan.month.last)
 
     cond do
       Decimal.equal?(plan.bills, 0) ->

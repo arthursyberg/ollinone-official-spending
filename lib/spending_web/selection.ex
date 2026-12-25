@@ -12,7 +12,7 @@ defmodule SpendingWeb.Selection do
   use SpendingWeb, :verified_routes
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Access, Budgets, Money}
+  alias Spending.{Access, Budgets, Locale, Money}
 
   @ways %{"in" => :in, "out" => :out}
   @moved %{"yes" => true, "no" => false}
@@ -82,6 +82,29 @@ defmodule SpendingWeb.Selection do
   defp text(names, value),
     do: Enum.find_value(names, fn {text, v} -> if v == value, do: text end)
 
+  @doc "What was typed in the form, as an address says it: with its amounts the same for everyone."
+  def typed(params) do
+    for {name, text} <- params, into: %{} do
+      with true <- name in ["least", "most"], {sign, whole, decimals} <- Locale.parse(text) do
+        {name, sign <> whole <> if(decimals == "", do: "", else: "." <> decimals)}
+      else
+        _ -> {name, text}
+      end
+    end
+  end
+
+  # The other way round
+  defp shown(name, text) when name in ["least", "most"] do
+    if text =~ ~r/\A-?\d*\.\d+\z/ do
+      [whole, decimals] = String.split(text, ".")
+      Locale.join(whole, decimals)
+    else
+      text
+    end
+  end
+
+  defp shown(_, text), do: text
+
   @doc "What an address, or the form, really says: the fields that are filled in."
   @spec address(map) :: %{String.t() => String.t()}
   def address(params) do
@@ -101,7 +124,7 @@ defmodule SpendingWeb.Selection do
   def to_path(address), do: ~p"/transactions?#{address}"
 
   @doc """
-  The search in an address, or in the form, to show and check. `accounts` are those
+  The search in an address, or in the form once `typed/1`, to show and check. `accounts` are those
   the User can see, whose currencies say how amounts are written.
   """
   def change(params, accounts) do
@@ -114,7 +137,12 @@ defmodule SpendingWeb.Selection do
 
     {%{account: account}, Map.merge(@fields, %{low: :decimal, high: :decimal})}
     |> cast(
-      for({name, "" <> _ = value} <- params, name in @names, into: %{}, do: {name, value}),
+      for(
+        {name, "" <> _ = value} <- params,
+        name in @names,
+        into: %{},
+        do: {name, shown(name, value)}
+      ),
       Map.keys(@fields),
       message: fn field, _ ->
         if field in [:from, :to], do: gettext("Check the date"), else: wrong

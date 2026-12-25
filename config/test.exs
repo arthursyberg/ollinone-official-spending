@@ -3,6 +3,26 @@ import Config
 # Each test starts a whole Spending of its own (test/support/app_case.ex).
 config :spending, many_instances: true
 
+# A locale that marks what is written as `Spending.Locale` says, and texts from `gettext`:
+# what has no marks went past them (test/polish_test.exs).
+config :spending,
+  mark_texts: true,
+  more_locales: %{
+    "en-XA" => %{
+      "decimal" => "·",
+      "group" => "¦",
+      "day" => for(n <- 1..12, do: "⟦{d}/#{n}/{y}⟧"),
+      "short_day" => for(n <- 1..12, do: "⟦{d}/#{n}⟧"),
+      "month" => for(n <- 1..12, do: "⟦#{n}/{y}⟧"),
+      "time" => "⟦{h}:{m}⟧",
+      "halves" => nil,
+      "weekdays" => for(n <- 1..7, do: "⟦#{n}⟧"),
+      "positive" => "⟦¤#⟧",
+      "negative" => "⟦−¤#⟧",
+      "percent" => "⟦#%⟧"
+    }
+  }
+
 # On a busy machine a query waits for a connection rather than being turned away.
 config :spending, Spending.Repo, queue_target: 30_000, timeout: 60_000
 

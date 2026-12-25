@@ -2,10 +2,11 @@ defmodule Spending.Money do
   @moduledoc """
   Amounts are `Decimal`s, never floats, in the currency of their Account.
   Different currencies are never added up. Add up in SQL, which keeps every
-  digit; `Decimal` rounds to 28.
+  digit; `Decimal` rounds to 28. They are written and read as `Spending.Locale` says.
   """
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
+  alias Spending.Locale
 
   # ISO 4217, by how many decimals each has.
   @currencies %{
@@ -23,19 +24,6 @@ defmodule Spending.Money do
               |> Enum.flat_map(fn {decimals, codes} -> Enum.map(codes, &{&1, decimals}) end)
               |> Map.new()
   @codes @currencies |> Map.keys() |> Enum.sort()
-
-  @symbols %{
-    "USD" => "$",
-    "EUR" => "€",
-    "GBP" => "£",
-    "JPY" => "¥",
-    "INR" => "₹",
-    "CAD" => "CA$",
-    "AUD" => "A$",
-    "NZD" => "NZ$",
-    "MXN" => "MX$",
-    "BRL" => "R$"
-  }
 
   @doc "The currencies a User can choose from."
   def currencies, do: @codes
@@ -58,11 +46,11 @@ defmodule Spending.Money do
   end
 
   @doc "An amount as text, such as `−$1,234.50`. Never leaves out a digit."
-  def format(amount, currency) do
-    sign = if Decimal.negative?(amount), do: "−", else: ""
-    {whole, decimals} = split(amount, currency)
-    sign <> symbol(currency) <> join(thousands(whole), decimals)
-  end
+  def format(amount, currency),
+    do: write(split(amount, currency), Decimal.negative?(amount), currency)
+
+  defp write({whole, decimals}, negative, currency),
+    do: Locale.amount(whole, decimals, negative, currency, name(currency))
 
   @doc """
   An amount for a picture, whose text form has every digit: from 100 on, and where it has
@@ -72,10 +60,7 @@ defmodule Spending.Money do
     whole = Decimal.round(amount, 0, rounding)
 
     if Decimal.equal?(whole, amount) or not Decimal.lt?(Decimal.abs(amount), 100) do
-      sign = if Decimal.negative?(whole), do: "−", else: ""
-
-      sign <>
-        symbol(currency) <> (whole |> Decimal.abs() |> Decimal.to_string(:normal) |> thousands())
+      write(split_at(whole, 0), Decimal.negative?(whole), currency)
     else
       amount |> Decimal.round(decimals(currency), rounding) |> format(currency)
     end
@@ -84,13 +69,21 @@ defmodule Spending.Money do
   @doc "An amount without its sign, as a form shows it and `cast_amount/4` reads it."
   def plain(amount, currency) do
     {whole, decimals} = split(amount, currency)
-    join(whole, decimals)
+    Locale.join(whole, decimals)
+  end
+
+  @doc "The same for a machine to read, whatever the locale."
+  def exact(amount, currency) do
+    case split(amount, currency) do
+      {whole, ""} -> whole
+      {whole, decimals} -> whole <> "." <> decimals
+    end
   end
 
   @doc "A number that is no amount of money, such as of shares. Never leaves out a digit."
   def quantity(number) do
     {whole, decimals} = split_at(number, 0)
-    if(Decimal.negative?(number), do: "−", else: "") <> join(thousands(whole), decimals)
+    if(Decimal.negative?(number), do: "−", else: "") <> Locale.digits(whole, decimals)
   end
 
   @doc """
@@ -102,22 +95,24 @@ defmodule Spending.Money do
     amount = if Decimal.equal?(amount, 0), do: Decimal.new(0), else: amount
     size = Decimal.abs(amount)
 
-    {unit, letter} =
+    {unit, unit_name} =
       if Decimal.lt?(Decimal.abs(most), 10_000),
         do: {1, ""},
         else:
           Enum.find(
-            [{1_000_000_000_000, "T"}, {1_000_000_000, "B"}, {1_000_000, "M"}, {1000, "K"}],
+            [
+              {1_000_000_000_000, pgettext("trillion", "T")},
+              {1_000_000_000, pgettext("billion", "B")},
+              {1_000_000, pgettext("million", "M")},
+              {1000, pgettext("thousand", "K")}
+            ],
             {1, ""},
             fn {unit, _} -> not Decimal.lt?(size, unit) end
           )
 
-    if(Decimal.negative?(amount), do: "−", else: "") <>
-      symbol(currency) <> quantity(Decimal.div(size, unit)) <> letter
+    {whole, decimals} = size |> Decimal.div(unit) |> split_at(0)
+    Locale.amount(whole, decimals, Decimal.negative?(amount), currency, name(currency), unit_name)
   end
-
-  defp symbol(currency), do: Map.get(@symbols, currency, name(currency) <> " ")
-  defp thousands(whole), do: Regex.replace(~r/\B(?=(\d{3})+$)/, whole, ",")
 
   defp split(amount, currency), do: split_at(amount, decimals(currency))
 
@@ -128,9 +123,6 @@ defmodule Spending.Money do
     decimals = decimals |> Enum.join() |> String.trim_trailing("0")
     {whole, String.pad_trailing(decimals, least, "0")}
   end
-
-  defp join(whole, ""), do: whole
-  defp join(whole, decimals), do: whole <> "." <> decimals
 
   @doc """
   Reads the text a User typed in the field `from` into the amount `to`.
@@ -147,19 +139,11 @@ defmodule Spending.Money do
   end
 
   defp parse(text, currency, negative) do
-    pattern = ~r/\A([-−]?)(\d{1,12}|\d{1,3}(?:,\d{3}){1,3}|(?=\.))(?:\.(\d+))?\z/u
-
-    case Regex.run(pattern, String.trim(text)) do
-      [_, sign, whole | decimals] when sign == "" or negative ->
-        decimals = Enum.join(decimals)
-
-        if String.length(decimals) <= decimals(currency) do
-          sign = if sign == "", do: "", else: "-"
-          whole = String.replace(whole, ",", "")
-          {:ok, Decimal.new(sign <> "0" <> whole <> "." <> decimals <> "0")}
-        else
-          {:error, too_many_decimals(currency, decimals(currency))}
-        end
+    case Locale.parse(text) do
+      {sign, whole, decimals} when sign == "" or negative ->
+        if String.length(decimals) <= decimals(currency),
+          do: {:ok, Decimal.new(sign <> "0" <> whole <> "." <> decimals <> "0")},
+          else: {:error, too_many_decimals(currency, decimals(currency))}
 
       _ ->
         {:error, gettext("Write an amount like %{example}", example: example(currency))}

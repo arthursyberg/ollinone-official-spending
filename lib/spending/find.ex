@@ -1,7 +1,7 @@
 defmodule Spending.Find do
   @moduledoc "Finding one Transaction to link to another, in a query of `Spending.Access.transactions/2`."
   import Ecto.Query
-  alias Spending.Repo
+  alias Spending.{Locale, Repo}
 
   @doc "The name a User sees, in a query of a Transaction and its edit."
   defmacro called(t, e) do
@@ -18,11 +18,12 @@ defmodule Spending.Find do
 
   @doc "Those with that in the name their User sees, or of that amount, whichever way it went."
   def by_text(query, search) do
-    case Decimal.parse(search) do
-      {amount, ""} when is_integer(amount.coef) ->
-        where(query, [transaction: t], fragment("abs(?)", t.amount) == ^Decimal.abs(amount))
+    case Locale.parse(search) do
+      {_, whole, decimals} ->
+        amount = Decimal.new("0" <> whole <> "." <> decimals <> "0")
+        where(query, [transaction: t], fragment("abs(?)", t.amount) == ^amount)
 
-      _ ->
+      :error ->
         where(
           query,
           [transaction: t, edit: e],

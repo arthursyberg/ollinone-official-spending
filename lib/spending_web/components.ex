@@ -11,7 +11,7 @@ defmodule SpendingWeb.Components do
     router: SpendingWeb.Router,
     statics: SpendingWeb.static_paths()
 
-  alias Spending.{Account, Category, Money, Transaction}
+  alias Spending.{Account, Category, Locale, Money, Transaction}
 
   @doc "A flat block with a thick outline and a hard shadow."
   attr :title, :string, required: true
@@ -391,12 +391,12 @@ defmodule SpendingWeb.Components do
   end
 
   @doc "A date as text."
-  def day(date), do: Calendar.strftime(date, "%b %-d, %Y")
+  def day(date), do: Locale.day(date)
 
   @doc "A month as text: by its name if it is one of the calendar, or else by its first day."
   def month(%Date.Range{first: first, last: last}) do
     if first.day == 1 and last == Date.end_of_month(first),
-      do: Calendar.strftime(first, "%b %Y"),
+      do: Locale.month(first),
       else: day(first)
   end
 

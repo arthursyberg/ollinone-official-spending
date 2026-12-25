@@ -46,7 +46,7 @@ defmodule SpendingWeb.TransactionsLive do
     # Fields that aren't shown stay as they are. A search starts in all Accounts.
     before = socket.assigns.address
     before = if before == %{}, do: %{"account" => "all"}, else: before
-    params = Map.merge(before, params)
+    params = Map.merge(before, Selection.typed(params))
     changeset = Selection.change(params, socket.assigns.accounts)
     address = Selection.address(params)
 

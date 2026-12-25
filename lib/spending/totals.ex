@@ -31,7 +31,7 @@ defmodule Spending.Totals do
   """
   import Ecto.Query
   import Spending.Find, only: [called: 2]
-  alias Spending.{Access, Categories, Category, Duplicates, Recurring, Refund, Repo, User}
+  alias Spending.{Access, Categories, Category, Duplicates, Locale, Recurring, Refund, Repo, User}
 
   defstruct [:currency, :net, :in, :out]
 
@@ -358,14 +358,12 @@ defmodule Spending.Totals do
           dynamic([transaction: t], ^says or t.id in subquery(picked))
       end
 
-    case Decimal.parse(String.replace(text, ",", "")) do
-      {%{coef: whole} = amount, ""} when is_integer(whole) ->
-        dynamic(
-          [transaction: t],
-          ^says or fragment("abs(?)", t.amount) == ^Decimal.abs(amount)
-        )
+    case Locale.parse(text) do
+      {_, whole, decimals} ->
+        amount = Decimal.new("0" <> whole <> "." <> decimals <> "0")
+        dynamic([transaction: t], ^says or fragment("abs(?)", t.amount) == ^amount)
 
-      _ ->
+      :error ->
         says
     end
   end

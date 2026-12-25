@@ -5,7 +5,7 @@ defmodule SpendingWeb.Recurring do
   gives.
   """
   use SpendingWeb, :html
-  alias Spending.{Account, Money, RecurringPlan, Transaction}
+  alias Spending.{Account, Locale, Money, RecurringPlan, Transaction}
 
   @shown 6
 
@@ -81,24 +81,29 @@ defmodule SpendingWeb.Recurring do
   end
 
   # The year only where it isn't this one
-  defp short_day(%{year: year} = day, %{year: year}), do: Calendar.strftime(day, "%b %-d")
+  defp short_day(%{year: year} = day, %{year: year}), do: Locale.short_day(day)
   defp short_day(day, _), do: day(day)
 
-  @doc "A period as weeks from Sunday on, with what came and what is expected on each day."
+  @doc "A period as weeks, with what came and what is expected on each day."
   attr :plans, :list, required: true
   attr :period, :any, required: true, doc: "a `Date.Range`"
   attr :today, Date, required: true
 
   def calendar(%{period: period} = assigns) do
-    start = Date.beginning_of_week(period.first, :sunday)
-    weeks = start |> Date.range(Date.end_of_week(period.last, :sunday)) |> Enum.chunk_every(7)
+    start = Date.beginning_of_week(period.first, Locale.week_start())
+
+    weeks =
+      start
+      |> Date.range(Date.end_of_week(period.last, Locale.week_start()))
+      |> Enum.chunk_every(7)
+
     assigns = assign(assigns, weeks: weeks, items: items(assigns.plans, period))
 
     ~H"""
     <table class="calendar">
       <thead>
         <tr>
-          <th :for={day <- hd(@weeks)} scope="col">{weekday(Date.day_of_week(day))}</th>
+          <th :for={day <- hd(@weeks)} scope="col">{Locale.weekday(day)}</th>
         </tr>
       </thead>
       <tbody>
@@ -111,7 +116,7 @@ defmodule SpendingWeb.Recurring do
             <p :if={day in @period}>
               <time datetime={day}>
                 {if day.day == 1 or day == @period.first,
-                  do: Calendar.strftime(day, "%b %-d"),
+                  do: Locale.short_day(day),
                   else: day.day}
               </time>
               <b :if={day == @today}>{gettext("Today")}</b>
@@ -151,14 +156,6 @@ defmodule SpendingWeb.Recurring do
     |> Enum.sort_by(fn {_, {_, plan, _}} -> plan.name end)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
-
-  defp weekday(1), do: gettext("Mon")
-  defp weekday(2), do: gettext("Tue")
-  defp weekday(3), do: gettext("Wed")
-  defp weekday(4), do: gettext("Thu")
-  defp weekday(5), do: gettext("Fri")
-  defp weekday(6), do: gettext("Sat")
-  defp weekday(7), do: gettext("Sun")
 
   @doc "What there is to know about one besides its numbers."
   attr :plan, RecurringPlan, required: true

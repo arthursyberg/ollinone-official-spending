@@ -23,7 +23,7 @@ defmodule SpendingWeb.Auth do
   import Plug.Conn
   require Phoenix.LiveView
   alias Phoenix.LiveView
-  alias Spending.{Access, Clock, Hub, Instance, Repo, Sessions, Sharing, Updates, User}
+  alias Spending.{Access, Clock, Hub, Instance, Locale, Repo, Sessions, Sharing, Updates, User}
 
   # Set by a sign-in that just came back, so that the next page load needn't ask again.
   @checked_cookie "_spending_hub_checked"
@@ -54,6 +54,16 @@ defmodule SpendingWeb.Auth do
   end
 
   # Plugs
+
+  @doc "Writes amounts and dates as the browser's language does (`Spending.Locale`), on live pages too."
+  def put_locale(conn, _opts) do
+    locale = conn |> get_req_header("accept-language") |> List.first() |> Locale.read()
+    Locale.put(locale)
+
+    if get_session(conn, :locale) == locale,
+      do: conn,
+      else: put_session(conn, :locale, locale)
+  end
 
   @doc "For pages: asks the Hub who this is, unless it just said so."
   def follow_hub(conn, _opts) do
@@ -139,7 +149,11 @@ defmodule SpendingWeb.Auth do
 
         {:new, token} ->
           Plug.CSRFProtection.delete_csrf_token()
-          conn |> clear_session() |> put_session(:token, token)
+
+          conn
+          |> clear_session()
+          |> put_session(:token, token)
+          |> put_session(:locale, Locale.current())
       end
 
     put_resp_cookie(conn, @checked_cookie, "1", @checked_opts)
@@ -163,6 +177,7 @@ defmodule SpendingWeb.Auth do
 
   def on_mount(:signed_in, _params, session, socket) do
     token = session["token"]
+    Locale.put(session["locale"] || "en")
 
     case Sessions.current_user(token) do
       {:ok, user, expires_at} ->

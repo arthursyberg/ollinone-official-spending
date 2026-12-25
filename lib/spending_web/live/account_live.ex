@@ -8,6 +8,7 @@ defmodule SpendingWeb.AccountLive do
     Connections,
     Holding,
     Loan,
+    Locale,
     Money,
     SameAccounts,
     Sharing
@@ -179,7 +180,9 @@ defmodule SpendingWeb.AccountLive do
       </p>
       <p :if={@payoff}>{paid_off(@payoff.paid_off)}</p>
       <p :if={@payoff}>
-        {gettext("%{rate}% interest a year.", rate: Money.quantity(@account.interest_rate))}
+        {gettext("%{rate} interest a year.",
+          rate: Locale.percent(Money.quantity(@account.interest_rate))
+        )}
         <span :if={@payoff.payment && @payoff.guessed}>
           {gettext("Going by your last payments, you pay %{amount} a month.",
             amount: Money.format(@payoff.payment, @account.currency)

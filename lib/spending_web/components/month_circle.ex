@@ -5,7 +5,7 @@ defmodule SpendingWeb.MonthCircle do
   drawing is hidden from screen readers, as a table that anyone can open says the same.
   """
   use SpendingWeb, :html
-  alias Spending.{LeftToSpendPlan, Money, RecurringPlan}
+  alias Spending.{LeftToSpendPlan, Locale, Money, RecurringPlan}
   alias SpendingWeb.{Recurring, Selection}
 
   # Around a middle of 300, 300: where bars start, how long one of the daily amount is,
@@ -310,7 +310,7 @@ defmodule SpendingWeb.MonthCircle do
   defp bill_path([bill]), do: Recurring.path(bill.plan)
   defp bill_path(_), do: ~p"/bills"
   defp names(bills), do: Enum.map_join(bills, ", ", & &1.plan.name)
-  defp short(day), do: Calendar.strftime(day, "%b %-d")
+  defp short(day), do: Locale.short_day(day)
 
   attr :plan, LeftToSpendPlan, required: true
   attr :today, Date, required: true

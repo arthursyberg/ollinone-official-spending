@@ -1,7 +1,7 @@
 defmodule SpendingWeb.SyncStatus do
   @moduledoc "How current what came from SimpleFIN is, and what is wrong with it. Only for the User whose Connection it is."
   use SpendingWeb, :html
-  alias Spending.{Account, Connection, SimpleFIN, TimeZone, User}
+  alias Spending.{Account, Connection, Locale, SimpleFIN, TimeZone, User}
 
   @doc "When an Account last updated, on its owner's clock."
   attr :account, Account, required: true
@@ -130,6 +130,6 @@ defmodule SpendingWeb.SyncStatus do
   @doc "A time as text, on the User's clock."
   def moment(time, user) do
     time = TimeZone.local(time, user)
-    gettext("%{date} at %{time}", date: day(time), time: Calendar.strftime(time, "%-I:%M %p"))
+    gettext("%{date} at %{time}", date: day(time), time: Locale.time(time))
   end
 end

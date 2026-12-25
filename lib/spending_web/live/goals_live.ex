@@ -1,7 +1,7 @@
 defmodule SpendingWeb.GoalsLive do
   @moduledoc "What the User saves for, how far each Goal is, and what to set aside this month."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Accounts, Goals, Money}
+  alias Spending.{Account, Accounts, Goals, Locale, Money}
 
   @impl true
   def mount(_params, _session, socket),
@@ -109,7 +109,7 @@ defmodule SpendingWeb.GoalsLive do
                     amount: Money.format(plan.goal.amount, plan.goal.currency)
                   )}
                 </span>
-                <span>{percent(plan)}%</span>
+                <span>{Locale.percent(percent(plan))}</span>
               </p>
               <p>{says(plan, @today)}</p>
               <p :if={plan.from != []} class="sides from">

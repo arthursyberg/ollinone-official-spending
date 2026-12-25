@@ -14,7 +14,7 @@ defmodule Spending.Account do
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
   import Ecto.Changeset
-  alias Spending.{Connection, Money, User}
+  alias Spending.{Connection, Locale, Money, User}
 
   @type t :: %__MODULE__{}
   @type kind :: :checking | :savings | :card | :loan | :investment | :other
@@ -184,11 +184,14 @@ defmodule Spending.Account do
         put_change(changeset, :interest_rate, nil)
 
       text ->
-        if text =~ ~r/\A\s*\d{1,2}(\.\d{1,4})?\s*%?\s*\z/ do
-          rate = text |> String.replace(~r/[\s%]/, "") |> Decimal.new()
-          put_change(changeset, :interest_rate, rate)
-        else
-          add_error(changeset, :interest_rate_text, gettext("Write a rate like 6.25"))
+        case text |> String.replace("%", "") |> Locale.parse() do
+          {"", whole, decimals} when byte_size(whole) in 1..2 and byte_size(decimals) <= 4 ->
+            put_change(changeset, :interest_rate, Decimal.new(whole <> "." <> decimals <> "0"))
+
+          _ ->
+            example = Money.quantity(Decimal.new("6.25"))
+            message = gettext("Write a rate like %{example}", example: example)
+            add_error(changeset, :interest_rate_text, message)
         end
     end
   end

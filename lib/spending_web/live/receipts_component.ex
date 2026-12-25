@@ -4,7 +4,7 @@ defmodule SpendingWeb.ReceiptsComponent do
   away. A file is added as soon as it is chosen. For others, `receipt/1` draws one.
   """
   use SpendingWeb, :live_component
-  alias Spending.{Receipt, Receipts}
+  alias Spending.{Locale, Money, Receipt, Receipts}
 
   @most 5
 
@@ -115,8 +115,7 @@ defmodule SpendingWeb.ReceiptsComponent do
           bytes
           |> Decimal.div(1_000_000)
           |> Decimal.round(1)
-          |> Decimal.normalize()
-          |> Decimal.to_string(:normal)
+          |> Money.quantity()
       )
 
   @impl true
@@ -148,7 +147,7 @@ defmodule SpendingWeb.ReceiptsComponent do
         </form>
         <p role="status">
           <span :for={entry <- @uploads.receipt.entries}>
-            {gettext("Adding: %{percent}%", percent: entry.progress)}
+            {gettext("Adding: %{percent}", percent: Locale.percent(entry.progress))}
           </span>
         </p>
       </.panel>

@@ -1,7 +1,7 @@
 defmodule SpendingWeb.RulesLive do
   @moduledoc "The User's Rules in their order, to put in another one. Nobody else sees them."
   use SpendingWeb, :live_view
-  alias Spending.{Account, Money, Rules}
+  alias Spending.{Account, Locale, Money, Rules}
 
   @impl true
   def mount(_params, _session, socket),
@@ -73,7 +73,7 @@ defmodule SpendingWeb.RulesLive do
                 <.category :if={rule.category} category={rule.category} />
                 <span :for={split <- rule.splits} class="part">
                   <.category category={split.category} />
-                  <small>{split.percent}%</small>
+                  <small>{Locale.percent(split.percent)}</small>
                 </span>
                 <span :if={rule.new_name}>{gettext("Name: %{name}", name: rule.new_name)}</span>
                 <.tags tags={rule.tags || []} />
