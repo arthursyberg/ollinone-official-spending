@@ -96,7 +96,7 @@ defmodule SpendingWeb.ForecastLive do
       )
 
     ~H"""
-    <Layouts.app title={@page_title}>
+    <Layouts.app page={:forecast} title={@page_title}>
       <.panel :if={@forecasts == []} title={gettext("Forecast")}>
         <p>{gettext("There is no money to show yet.")}</p>
         <.outside />

@@ -153,6 +153,7 @@ defmodule SpendingWeb.AccountLive do
           <.button
             :if={Account.manual?(@account) && !@account.shared_by}
             navigate={~p"/accounts/#{@account}/transactions/new"}
+            data-shortcut="a"
           >
             {gettext("Add a Transaction")}
           </.button>

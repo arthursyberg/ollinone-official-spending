@@ -135,7 +135,7 @@ defmodule Spending.TotalsTest do
   test "every digit counts", ctx do
     account = add_account(ctx.conn, currency: "KWD")
     for amount <- ~w(999999999999.999 0.001), do: add(ctx.conn, account, amount, "2026-06-10")
-    assert [%{"out" => "KWD 1,000,000,000,000.000"}] = totals(open(ctx.conn, "/"))
+    assert [%{"out" => "KWD\u00A01,000,000,000,000.000"}] = totals(open(ctx.conn, "/"))
   end
 
   test "the month starts on the day the User chose, and any month can be looked at", ctx do

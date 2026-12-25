@@ -142,7 +142,7 @@ defmodule SpendingWeb.TransactionsComponent do
         >
           {gettext("Select all shown")}
         </.button>
-        <.button :if={@last} id="undo" phx-click="undo" phx-target={@myself}>
+        <.button :if={@last} id="undo" data-shortcut="u" phx-click="undo" phx-target={@myself}>
           <%= if @last.count == 1 do %>
             {gettext("Undo the change to %{name}", name: @last.name)}
           <% else %>

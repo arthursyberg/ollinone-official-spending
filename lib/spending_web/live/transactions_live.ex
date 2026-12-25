@@ -217,7 +217,7 @@ defmodule SpendingWeb.TransactionsLive do
         <:aside>
           <div class="actions">
             <.button navigate={~p"/connections"}>{gettext("Connect SimpleFIN")}</.button>
-            <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+            <.button navigate={~p"/accounts/new"} data-shortcut="a">{gettext("Add an Account")}</.button>
           </div>
         </:aside>
         <p :if={@accounts == []}>

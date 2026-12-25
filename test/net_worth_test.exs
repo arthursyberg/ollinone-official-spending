@@ -126,7 +126,11 @@ defmodule Spending.NetWorthTest do
     assert worths(ctx.conn) == %{
              "USD" => ["$100.00", "$100.00", "$0.00"],
              "EUR" => ["€3,020.00", "€3,020.00", "€0.00"],
-             "https://bank.test/miles" => ["miles 1,200.00", "miles 1,200.00", "miles 0.00"]
+             "https://bank.test/miles" => [
+               "miles\u00A01,200.00",
+               "miles\u00A01,200.00",
+               "miles\u00A00.00"
+             ]
            }
 
     assert shown(ctx.conn, "/net-worth") =~ "Net Worth in miles"

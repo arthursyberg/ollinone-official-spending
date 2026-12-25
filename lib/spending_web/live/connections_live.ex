@@ -77,7 +77,7 @@ defmodule SpendingWeb.ConnectionsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app title={gettext("Connect SimpleFIN")}>
+    <Layouts.app page={:connections} title={gettext("Connect SimpleFIN")}>
       <.connection :for={connection <- @connections} connection={connection} user={@current_user} />
       <.panel
         title={

@@ -32,7 +32,7 @@ defmodule SpendingWeb.BudgetsLive do
     <Layouts.app page={:budgets} title={@page_title}>
       <.panel title={gettext("Your Budgets")}>
         <:aside>
-          <.button navigate={~p"/budgets/new"}>{gettext("Add a Budget")}</.button>
+          <.button navigate={~p"/budgets/new"} data-shortcut="a">{gettext("Add a Budget")}</.button>
         </:aside>
         <p>
           {gettext(

@@ -35,7 +35,9 @@ defmodule SpendingWeb.Router do
   scope "/", SpendingWeb do
     pipe_through [:browser, :page]
 
-    live_session :signed_in, on_mount: {SpendingWeb.Auth, :signed_in} do
+    live_session :signed_in,
+      on_mount: [{SpendingWeb.Auth, :signed_in}, SpendingWeb.SyncNow],
+      layout: {SpendingWeb.Layouts, :live} do
       live "/", OverviewLive
       live "/transactions", TransactionsLive
       live "/review", ReviewLive

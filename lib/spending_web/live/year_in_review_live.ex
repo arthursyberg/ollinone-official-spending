@@ -49,13 +49,14 @@ defmodule SpendingWeb.YearInReviewLive do
     assigns = assign(assigns, :address, address(assigns.review))
 
     ~H"""
-    <Layouts.app page={:reports} title={gettext("Year in review")}>
+    <Layouts.app page={:year} title={gettext("Year in review")}>
       <.panel title={gettext("Year in review")} id="year">
         <:aside>
           <nav class="months" aria-label={gettext("Years")}>
             <.button
               :if={@review.year > @review.first}
               patch={~p"/year-in-review?#{[year: @review.year - 1]}"}
+              data-shortcut="p"
             >
               {gettext("Year before")}
             </.button>
@@ -63,6 +64,7 @@ defmodule SpendingWeb.YearInReviewLive do
             <.button
               :if={@review.year < @this_year}
               patch={~p"/year-in-review?#{[year: @review.year + 1]}"}
+              data-shortcut="n"
             >
               {gettext("Year after")}
             </.button>

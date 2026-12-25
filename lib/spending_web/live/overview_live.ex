@@ -257,7 +257,7 @@ defmodule SpendingWeb.OverviewLive do
         </ol>
         <div class="actions">
           <.button navigate={~p"/connections"}>{gettext("Connect SimpleFIN")}</.button>
-          <.button navigate={~p"/accounts/new"}>{gettext("Add an Account")}</.button>
+          <.button navigate={~p"/accounts/new"} data-shortcut="a">{gettext("Add an Account")}</.button>
         </div>
         <p class="quiet">
           {gettext("An Account that you add yourself is one to keep by hand, such as for cash.")}

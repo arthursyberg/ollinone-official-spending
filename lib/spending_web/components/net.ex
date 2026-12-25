@@ -55,9 +55,9 @@ defmodule SpendingWeb.Net do
   def months(assigns) do
     ~H"""
     <nav class="months" aria-label={gettext("Months")}>
-      <.button patch={@path.(@net.before)}>{gettext("Month before")}</.button>
+      <.button patch={@path.(@net.before)} data-shortcut="p">{gettext("Month before")}</.button>
       <b id="period" aria-live="polite">{period(@net.selection.period)}</b>
-      <.button patch={@path.(@net.next)}>{gettext("Month after")}</.button>
+      <.button patch={@path.(@net.next)} data-shortcut="n">{gettext("Month after")}</.button>
     </nav>
     """
   end

@@ -64,7 +64,7 @@ defmodule SpendingWeb.AlertsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app title={@page_title}>
+    <Layouts.app page={:alerts} title={@page_title}>
       <.panel title={gettext("Your Alerts")}>
         <p :if={@alerts == []}>{gettext("Nothing needs your attention.")}</p>
         <ul :if={@alerts != []} class="rows" id="alerts">

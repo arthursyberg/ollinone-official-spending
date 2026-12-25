@@ -125,10 +125,10 @@ defmodule Spending.ManualAccountsTest do
     yen = add_account(conn, currency: "JPY", starting_balance: "1,200")
     dinar = add_account(conn, currency: "KWD", starting_balance: "-1.5")
     assert balance(conn, yen) == "¥1,200"
-    assert balance(conn, dinar) == "−KWD 1.500"
+    assert balance(conn, dinar) == "−KWD\u00A01.500"
 
     add_transaction(conn, dinar, amount: "0.125")
-    assert balance(conn, dinar) == "−KWD 1.625"
+    assert balance(conn, dinar) == "−KWD\u00A01.625"
 
     assert refused(conn, yen, amount_text: "10.5") =~ "JPY has no decimals"
     assert refused(conn, dinar, amount_text: "0.1255") =~ "KWD has at most 3 decimals"

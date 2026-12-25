@@ -8,7 +8,7 @@ defmodule SpendingWeb.BrowserCase do
 
   `conn` is a fresh browser window, driven with `PhoenixTest` and
   `PhoenixTest.Playwright`. Always `visit` a full address, as each app has its
-  own. `@tag :dark` opens it in dark mode.
+  own. `@tag :dark` opens it in dark mode, and `@tag :still` with reduced motion.
 
   Every screen gets `assert_accessible/1` in both modes and `assert_translated/2`.
   `screenshot(conn, "name.png")` puts a picture in `screenshots/` to look at.
@@ -56,7 +56,8 @@ defmodule SpendingWeb.BrowserCase do
     |> Map.put(:browser_context_opts,
       ignore_https_errors: true,
       viewport: %{width: 1440, height: 900},
-      color_scheme: if(context[:dark], do: :dark, else: :light)
+      color_scheme: if(context[:dark], do: :dark, else: :light),
+      reduced_motion: if(context[:still], do: "reduce", else: "no-preference")
     )
     |> Playwright.Case.do_setup()
   end
@@ -109,7 +110,7 @@ defmodule SpendingWeb.BrowserCase do
       left =
         for text <- texts,
             not Enum.any?(whole, &Regex.match?(&1, text)),
-            (parts ++ data)
+            (parts ++ data ++ dates())
             |> Enum.sort_by(&(-String.length(&1)))
             |> Enum.reduce(text, &String.replace(&2, &1, ""))
             |> String.match?(~r/\p{L}/u),
@@ -125,7 +126,7 @@ defmodule SpendingWeb.BrowserCase do
       const texts = [document.title.replace(/ · Spending$/, "")]
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       while (walker.nextNode()) {
-        if (!walker.currentNode.parentElement.closest("script, style")) texts.push(walker.currentNode.data)
+        if (!walker.currentNode.parentElement.closest("script, style, kbd")) texts.push(walker.currentNode.data)
       }
       for (const element of document.body.querySelectorAll("*")) {
         for (const name of ["aria-label", "aria-description", "title", "placeholder", "alt"]) {
@@ -135,6 +136,14 @@ defmodule SpendingWeb.BrowserCase do
       return texts.map(text => text.replace(/\\s+/g, " ").trim()).filter(Boolean)
     })()
     """
+  end
+
+  # Written by `Spending.Locale`. That dates come from there is for test/polish_test.exs.
+  defp dates do
+    for day <- Date.range(~D[2026-01-01], ~D[2026-12-31]),
+        text <- [Calendar.strftime(day, "%b"), Calendar.strftime(day, "%a")],
+        uniq: true,
+        do: text
   end
 
   # Those with a %{value} in them, as patterns for a whole text, and the others.

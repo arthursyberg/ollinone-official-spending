@@ -53,10 +53,10 @@ defmodule SpendingWeb.RulesLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app page={:categories} title={@page_title}>
+    <Layouts.app page={:rules} title={@page_title}>
       <.panel title={gettext("Your Rules")}>
         <:aside>
-          <.button navigate={~p"/rules/new"}>{gettext("Add a Rule")}</.button>
+          <.button navigate={~p"/rules/new"} data-shortcut="a">{gettext("Add a Rule")}</.button>
         </:aside>
         <p>
           {gettext(

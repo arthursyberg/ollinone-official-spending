@@ -137,9 +137,9 @@ textarea {
 .top nav a {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 44px;
-  padding: 0 11px;
+  padding: 0 12.5px;
   border: 2.5px solid transparent;
   font-weight: 600;
   text-decoration: none;
@@ -150,7 +150,8 @@ textarea {
   border-color: var(--ink);
 }
 
-.top nav a[aria-current="page"] {
+.top nav a[aria-current],
+.icon-button[aria-current] {
   border-color: var(--ink);
   background: var(--acc);
   color: var(--on);
@@ -212,6 +213,7 @@ main {
 
 .icon-button {
   display: inline-flex;
+  color: inherit;
   align-items: center;
   justify-content: center;
   width: 44px;
@@ -224,6 +226,117 @@ main {
 
 .icon-button:hover {
   border-color: var(--ink);
+}
+
+/* The pages of one part, under the top of the page */
+
+.within {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: -8px 0 -10px;
+}
+
+.within a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 4px solid transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.within a:hover,
+.within a[aria-current] {
+  border-color: var(--ink);
+}
+
+/* What a button at the top of the page did */
+
+#said p {
+  position: fixed;
+  z-index: 3;
+  right: 36px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  padding: 10px 10px 10px 20px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+dialog {
+  width: min(860px, 100% - 72px);
+  max-height: calc(100% - 72px);
+  overflow: auto;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: var(--track);
+  opacity: 0.7;
+}
+
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+#shortcuts .groups {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 32px;
+}
+
+#shortcuts h3 {
+  font-size: 16px;
+}
+
+#shortcuts dl {
+  margin: 0;
+}
+
+#shortcuts dl div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+#shortcuts dd {
+  margin: 0;
+}
+
+#shortcuts .use {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#shortcuts .use input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ok);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 32px;
+  padding: 4px 8px;
+  border: 2.5px solid var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
 }
 
 /* Forms */
@@ -1132,6 +1245,15 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.loading::before {
+    content: "";
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--ink);
+  }
+
   *,
   *::before,
   *::after {

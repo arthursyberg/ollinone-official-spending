@@ -85,7 +85,7 @@ defmodule SpendingWeb.RuleFormLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app page={:categories} title={@page_title}>
+    <Layouts.app page={:rules} title={@page_title}>
       <.panel title={@page_title} class="form">
         <.form for={@form} phx-change="change" phx-submit="preview">
           <h3>{gettext("If all of this fits")}</h3>

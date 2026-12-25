@@ -412,7 +412,7 @@ defmodule Spending.ConnectSimpleFINTest do
     refute html =~ "<script>alert"
     refute html =~ "<img"
     assert text(html) =~ "Shop <img src=x>"
-    assert text(html) =~ "miles 1,190.00"
+    assert text(html) =~ "miles\u00A01,190.00"
     assert Enum.all?(StandInSimpleFIN.requests(simplefin), &(&1.kind != :other))
   end
 

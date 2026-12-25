@@ -56,7 +56,7 @@ defmodule SpendingWeb.NetWorthLive do
       </.panel>
       <.panel title={gettext("Your Possessions")}>
         <:aside>
-          <.button navigate={~p"/possessions/new"}>{gettext("Add a Possession")}</.button>
+          <.button navigate={~p"/possessions/new"} data-shortcut="a">{gettext("Add a Possession")}</.button>
         </:aside>
         <p :if={@possessions == []}>
           {gettext("Add your home, a car or anything else that is worth something.")}

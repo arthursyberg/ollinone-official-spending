@@ -455,6 +455,30 @@ defmodule SpendingWeb.Components do
     """
   end
 
+  def paths(%{name: "sync"} = assigns),
+    do: ~H|<path d="M20 11a8 8 0 0 0-14-5L3 9M4 13a8 8 0 0 0 14 5l3-3M3 4v5h5M21 20v-5h-5" />|
+
+  def paths(%{name: "search"} = assigns),
+    do: ~H|<circle cx="11" cy="11" r="7" /><path d="M16 16l5 5" />|
+
+  def paths(%{name: "keyboard"} = assigns) do
+    ~H"""
+    <path d="M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+    """
+  end
+
+  def paths(%{name: "gear"} = assigns) do
+    ~H"""
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle
+      cx="8"
+      cy="17"
+      r="3"
+    />
+    """
+  end
+
+  def paths(%{name: "close"} = assigns), do: ~H|<path d="M5 5l14 14M19 5L5 19" />|
+
   def paths(%{name: "alert"} = assigns),
     do: ~H|<path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" />|
 

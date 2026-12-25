@@ -18,7 +18,7 @@ defmodule SpendingWeb.DisconnectLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app title={@page_title}>
+    <Layouts.app page={:connections} title={@page_title}>
       <.panel title={@page_title} class="form">
         <p>
           {gettext(

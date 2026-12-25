@@ -38,7 +38,7 @@ defmodule SpendingWeb.CategoriesLive do
         <:aside>
           <div class="actions">
             <.button navigate={~p"/rules"}>{gettext("Your Rules")}</.button>
-            <.button navigate={~p"/categories/new"}>{gettext("Add a Category")}</.button>
+            <.button navigate={~p"/categories/new"} data-shortcut="a">{gettext("Add a Category")}</.button>
           </div>
         </:aside>
         <p>

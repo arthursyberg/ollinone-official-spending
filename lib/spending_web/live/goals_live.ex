@@ -31,7 +31,11 @@ defmodule SpendingWeb.GoalsLive do
 
   # In whole percent, and 100 only when all of it is there
   defp percent(%{saved: saved, goal: goal}) do
-    saved |> Decimal.mult(100) |> Decimal.div(goal.amount) |> Decimal.round(0, :down)
+    saved
+    |> Decimal.mult(100)
+    |> Decimal.div(goal.amount)
+    |> Decimal.round(0, :down)
+    |> Decimal.to_integer()
   end
 
   defp says(%{goal: goal, missing: missing} = plan, today) do
@@ -82,7 +86,7 @@ defmodule SpendingWeb.GoalsLive do
       </.panel>
       <.panel title={gettext("Your Goals")}>
         <:aside>
-          <.button navigate={~p"/goals/new"}>{gettext("Add a Goal")}</.button>
+          <.button navigate={~p"/goals/new"} data-shortcut="a">{gettext("Add a Goal")}</.button>
         </:aside>
         <p>
           {gettext(
