@@ -3207,11 +3207,6 @@ msgstr ""
 msgid "Where only one purchase counts for a limit, that is what it cost. What you hide on a Transaction's page is left out of all they see."
 msgstr ""
 
-#: lib/spending_web/live/budget_share_live.ex:68
-#, elixir-autogen, elixir-format
-msgid "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They see no Transaction, not which Accounts it covers, and can't change anything."
-msgstr ""
-
 #: lib/spending/budget.ex:86
 #, elixir-autogen, elixir-format
 msgid "Write an amount for at least one Category"
@@ -3250,4 +3245,9 @@ msgstr ""
 #: lib/spending_web/components/budget.ex:83
 #, elixir-autogen, elixir-format
 msgid "with %{amount} left from before"
+msgstr ""
+
+#: lib/spending_web/live/budget_share_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They don't see any Transaction or which Accounts it covers, and can't change anything."
 msgstr ""

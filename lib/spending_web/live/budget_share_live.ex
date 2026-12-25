@@ -66,7 +66,7 @@ defmodule SpendingWeb.BudgetShareLive do
       <.panel title={gettext("Share %{name}", name: @budget.name)} class="form">
         <p>
           {gettext(
-            "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They see no Transaction, not which Accounts it covers, and can't change anything."
+            "Whoever you share it with sees its limits and what was spent on each, also from Accounts that you don't share with them. They don't see any Transaction or which Accounts it covers, and can't change anything."
           )}
         </p>
         <p>
