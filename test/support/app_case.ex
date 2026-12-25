@@ -71,6 +71,7 @@ defmodule SpendingWeb.AppCase do
         [
           app_url: url,
           session_check_ms: 20,
+          updates_wait_ms: 20,
           jobs_shutdown_ms: 50,
           starting_wait_ms: @patience_ms,
           sync_check_ms: 50,

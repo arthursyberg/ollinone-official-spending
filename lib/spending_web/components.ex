@@ -276,7 +276,7 @@ defmodule SpendingWeb.Components do
 
     ~H"""
     <ul class="rows" id="transactions">
-      <li :for={transaction <- @transactions}>
+      <li :for={transaction <- @transactions} id={"row-#{transaction.id}"}>
         <label :if={@selected && !transaction.account.shared_by} class="select">
           <input
             type="checkbox"

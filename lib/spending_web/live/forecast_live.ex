@@ -58,6 +58,31 @@ defmodule SpendingWeb.ForecastLive do
      |> put_form(Forecast.change(forecasts, %{"account_id" => id}))}
   end
 
+  # What is tried stays, unless its Account is gone.
+  def refresh(socket) do
+    forecasts = Forecast.list(socket.assigns.current_user)
+
+    chosen =
+      Enum.find(forecasts, List.first(forecasts), &(&1.account.id == socket.assigns.chosen))
+
+    form = socket.assigns.form
+
+    {one_off, tried} =
+      with %{} <- socket.assigns.one_off,
+           {:ok, one_off, tried} <- Forecast.try_out(forecasts, form.params) do
+        {one_off, tried}
+      else
+        _ -> {nil, forecasts}
+      end
+
+    assign(socket,
+      forecasts: forecasts,
+      chosen: chosen && chosen.account.id,
+      one_off: one_off,
+      tried: tried
+    )
+  end
+
   defp put_form(socket, changeset), do: assign(socket, :form, to_form(changeset, id: "one-off"))
 
   defp path(account_id), do: ~p"/forecast?account=#{account_id}"

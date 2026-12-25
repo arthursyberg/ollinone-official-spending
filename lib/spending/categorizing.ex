@@ -28,6 +28,7 @@ defmodule Spending.Categorizing do
     Transaction,
     TransactionEdit,
     Transfers,
+    Updates,
     User
   }
 
@@ -64,6 +65,7 @@ defmodule Spending.Categorizing do
     Refunds.run(user_id)
     # A refund is no Transfer, so these come after.
     Transfers.run(user_id)
+    Updates.changed(user_id)
   end
 
   # One being changed right now is left to whoever changes it, who calls this next.

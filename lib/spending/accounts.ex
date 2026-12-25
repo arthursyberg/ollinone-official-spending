@@ -13,6 +13,7 @@ defmodule Spending.Accounts do
     Repo,
     Totals,
     Transaction,
+    Updates,
     User
   }
 
@@ -43,14 +44,20 @@ defmodule Spending.Accounts do
     %Account{user_id: user.id, chosen_kind: :other, inserted_at: Clock.now()}
     |> Account.manual_changeset(params)
     |> Repo.insert()
+    |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
   @doc "A changeset for what the User chooses for an Account: its name, kind and group."
   def change_choices(account, params \\ %{}), do: Account.choices_changeset(account, params)
 
   @doc "Keeps what the User chose, which no sync undoes."
-  def save_choices(user, id, params),
-    do: user |> Access.account!(id, :change) |> Account.choices_changeset(params) |> Repo.update()
+  def save_choices(user, id, params) do
+    user
+    |> Access.account!(id, :change)
+    |> Account.choices_changeset(params)
+    |> Repo.update()
+    |> tap(fn _ -> Updates.changed(user.id) end)
+  end
 
   @doc """
   The User says whether `account`'s balance, as they saw it, is owed. Only for a
@@ -63,6 +70,7 @@ defmodule Spending.Accounts do
     |> Access.account!(account.id, :change)
     |> Ecto.Changeset.change(chosen_owed_as: Account.owed_as(account, owed))
     |> Repo.update!()
+    |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
   @doc "The names of the User's groups."
@@ -101,8 +109,8 @@ defmodule Spending.Accounts do
 
   @doc """
   The newest `limit` Transactions the User can see, and whether there are more.
-  `account:` takes only those in one Account, and `selection:` those that
-  `Spending.Totals` adds up for it.
+  `account:` takes only those in one Account, `ids:` only those of these ids, and
+  `selection:` those that `Spending.Totals` adds up for it.
   """
   def list_transactions(user, limit, opts \\ []) do
     query =
@@ -115,6 +123,8 @@ defmodule Spending.Accounts do
       if account = opts[:account],
         do: where(query, [transaction: t], t.account_id == ^account.id),
         else: query
+
+    query = if ids = opts[:ids], do: where(query, [transaction: t], t.id in ^ids), else: query
 
     query =
       if selection = opts[:selection], do: Totals.only(query, user, selection), else: query

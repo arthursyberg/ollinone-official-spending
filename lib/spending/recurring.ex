@@ -23,6 +23,7 @@ defmodule Spending.Recurring do
     Repo,
     TimeZone,
     Transaction,
+    Updates,
     User
   }
 
@@ -184,6 +185,7 @@ defmodule Spending.Recurring do
 
       # How often it comes is kept too, for when it can no longer be found.
       if changed != %{}, do: say(plan, Map.put(changed, :cadence, said.cadence))
+      Updates.changed(user.id)
       {:ok, again!(user, plan)}
     end
   end
@@ -199,7 +201,7 @@ defmodule Spending.Recurring do
       true -> Repo.delete!(plan.choice, allow_stale: true)
     end
 
-    :ok
+    Updates.changed(user.id)
   end
 
   @doc "Forgets what the User said about it, so that it is as it was found."
@@ -207,7 +209,7 @@ defmodule Spending.Recurring do
   def forget(user, plan) do
     choice = again!(user, plan).choice
     if choice, do: Repo.delete!(choice, allow_stale: true)
-    :ok
+    Updates.changed(user.id)
   end
 
   defp again!(user, plan), do: get!(user, hd(plan.rows).id, :change)

@@ -16,6 +16,7 @@ defmodule Spending.Connections do
     SimpleFIN,
     Sync,
     Transaction,
+    Updates,
     User
   }
 
@@ -144,12 +145,6 @@ defmodule Spending.Connections do
   defp claim(token),
     do: with({:error, :unknown} <- SimpleFIN.claim(token), do: {:error, :not_a_token})
 
-  @doc "This process gets `:connections_changed` from here on, whenever one of the User's does."
-  def subscribe(user), do: Phoenix.PubSub.subscribe(Spending.PubSub, topic(user.id))
-
   @doc "Tells the User's open pages."
-  def changed(%Connection{user_id: user_id}),
-    do: Phoenix.PubSub.broadcast(Spending.PubSub, topic(user_id), :connections_changed)
-
-  defp topic(user_id), do: "connections:#{user_id}"
+  def changed(%Connection{user_id: user_id}), do: Updates.changed(user_id)
 end

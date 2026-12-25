@@ -5,25 +5,26 @@ defmodule SpendingWeb.RecurringLive do
   alias SpendingWeb.{Net, Recurring, Selection}
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(:page_title, gettext("Bills")) |> refresh()}
+
+  def refresh(socket) do
     user = socket.assigns.current_user
     today = SpendingWeb.Today.date(socket)
     {dismissed, plans} = Enum.split_with(Spending.Recurring.all(user), & &1.dismissed)
 
     {paychecks, bills} = Enum.split_with(plans, &RecurringPlan.paycheck?/1)
 
-    {:ok,
-     assign(socket,
-       page_title: gettext("Bills"),
-       today: today,
-       plans: plans,
-       expected: user |> Spending.Recurring.still_expected(plans) |> Enum.sort(),
-       month_end: Month.of(user, today).last,
-       bills: dearest_first(bills),
-       paychecks: dearest_first(paychecks),
-       # Those of somebody else are for them to bring back.
-       dismissed: dismissed |> Enum.reject(& &1.account.shared_by) |> dearest_first()
-     )}
+    assign(socket,
+      today: today,
+      plans: plans,
+      expected: user |> Spending.Recurring.still_expected(plans) |> Enum.sort(),
+      month_end: Month.of(user, today).last,
+      bills: dearest_first(bills),
+      paychecks: dearest_first(paychecks),
+      # Those of somebody else are for them to bring back.
+      dismissed: dismissed |> Enum.reject(& &1.account.shared_by) |> dearest_first()
+    )
   end
 
   @impl true

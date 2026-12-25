@@ -8,7 +8,7 @@ defmodule Spending.Sharing do
   open pages load again.
   """
   import Ecto.Query
-  alias Spending.{Access, BudgetAccount, BudgetShare, Clock, Repo, Share, User}
+  alias Spending.{Access, BudgetAccount, BudgetShare, Clock, Repo, Share, Updates, User}
 
   @doc "Whom the User shares their Account with, by name."
   @spec viewers(User.t(), String.t()) :: [User.t()]
@@ -67,7 +67,7 @@ defmodule Spending.Sharing do
     row = %{account_id: account.id, user_id: viewer.id, inserted_at: Clock.now()}
 
     case Repo.insert_all(Share, [row], on_conflict: :nothing) do
-      {1, _} -> {:ok, viewer}
+      {1, _} -> Updates.changed(account.user_id) && {:ok, viewer}
       {0, _} -> {:error, :already}
     end
   end
@@ -90,7 +90,7 @@ defmodule Spending.Sharing do
   @spec count!(User.t(), String.t(), boolean) :: :ok
   def count!(user, account_id, counted) do
     user |> Access.share!(account_id) |> Ecto.Changeset.change(counted: counted) |> Repo.update!()
-    :ok
+    Updates.changed(user.id)
   end
 
   @doc "Since when each Account that is shared with the User is, by its id."
@@ -136,7 +136,8 @@ defmodule Spending.Sharing do
     for id <- user_ids,
         do: Phoenix.PubSub.broadcast_from(Spending.PubSub, self(), topic(id), :access_lost)
 
-    :ok
+    # What they see now is what the next change is compared with.
+    Updates.changed(nil)
   end
 
   defp topic(user_id), do: "access:#{user_id}"

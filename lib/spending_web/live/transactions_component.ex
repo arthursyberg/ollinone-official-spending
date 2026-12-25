@@ -2,7 +2,8 @@ defmodule SpendingWeb.TransactionsComponent do
   @moduledoc """
   A User's Transactions, those in one `account` or those of a `selection` of `Spending.Totals`, to open, to change many at
   once, and to undo the last change. `none` says that there are none. The page is sent `:transactions_changed`
-  after either, for what else it shows. It loads again whenever the page draws it anew.
+  after either, for what else it shows. It loads again whenever the page draws it anew, or
+  sends it an update, and what is selected stays so while it is there.
   """
   use SpendingWeb, :live_component
   alias Spending.{Accounts, Categories, Edits, Transaction}
@@ -105,15 +106,27 @@ defmodule SpendingWeb.TransactionsComponent do
   end
 
   defp load(socket) do
-    %{current_user: user, account: account, limit: limit} = socket.assigns
+    %{current_user: user, limit: limit, selected: selected} = socket.assigns
+    {transactions, more} = list(socket, limit)
+    lost = Enum.reduce(transactions, selected, &MapSet.delete(&2, &1.id))
 
-    {transactions, more} =
-      Accounts.list_transactions(user, limit,
-        account: account,
-        selection: socket.assigns.selection
+    # New ones may have moved those that are selected further down.
+    if more and not Enum.empty?(lost) and match?({[_ | _], _}, list(socket, 1, lost)) do
+      socket |> assign(:limit, limit * 2) |> load()
+    else
+      assign(socket,
+        transactions: transactions,
+        more: more,
+        selected: MapSet.difference(selected, lost),
+        last: Edits.last(user)
       )
+    end
+  end
 
-    assign(socket, transactions: transactions, more: more, last: Edits.last(user))
+  defp list(socket, limit, ids \\ nil) do
+    %{current_user: user, account: account, selection: selection} = socket.assigns
+    opts = [account: account, selection: selection, ids: ids && MapSet.to_list(ids)]
+    Accounts.list_transactions(user, limit, opts)
   end
 
   @impl true

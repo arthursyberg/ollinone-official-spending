@@ -5,13 +5,11 @@ defmodule SpendingWeb.BudgetsLive do
   alias SpendingWeb.Net
 
   @impl true
-  def mount(_params, _session, socket) do
-    {:ok,
-     assign(socket,
-       page_title: gettext("Budgets"),
-       plans: Budgets.list(socket.assigns.current_user)
-     )}
-  end
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(:page_title, gettext("Budgets")) |> refresh()}
+
+  def refresh(socket),
+    do: assign(socket, :plans, Budgets.list(socket.assigns.current_user))
 
   defp to_assign(%{to_assign: amount, budget: %{currency: currency}}) do
     text = Money.format(Decimal.abs(amount), currency)

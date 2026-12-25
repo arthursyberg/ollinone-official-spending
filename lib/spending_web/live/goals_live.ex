@@ -15,6 +15,8 @@ defmodule SpendingWeb.GoalsLive do
     {:noreply, assign(socket, :said, gettext("It is number %{number} now.", number: n))}
   end
 
+  def refresh(socket), do: load(socket)
+
   defp load(socket) do
     user = socket.assigns.current_user
     %{goals: goals, this_month: month} = Goals.plan(user)

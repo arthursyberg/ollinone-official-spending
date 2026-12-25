@@ -29,6 +29,7 @@ defmodule Spending.Rules do
     SplitByRule,
     Transaction,
     Transfers,
+    Updates,
     User
   }
 
@@ -111,6 +112,7 @@ defmodule Spending.Rules do
         {:ok, rule}
       end
     end)
+    |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
   defp write(user, rule, params) do

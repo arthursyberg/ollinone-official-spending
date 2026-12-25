@@ -95,7 +95,7 @@ defmodule SpendingWeb.Chart do
           </g>
         </.place>
       </svg>
-      <details>
+      <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <table>
           <thead>
@@ -243,7 +243,7 @@ defmodule SpendingWeb.Chart do
           </g>
         </.place>
       </svg>
-      <details>
+      <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <table>
           <thead>
@@ -467,7 +467,7 @@ defmodule SpendingWeb.Chart do
         </.place>
         <rect class="middle" x={@middle.x} y={@middle.y} width="40" height={@middle.height} />
       </svg>
-      <details>
+      <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <table>
           <thead>

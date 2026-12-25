@@ -56,6 +56,7 @@ defmodule Spending.Instance do
         backoff_max: 3_000
       },
       {Spending.Migrator, instance},
+      {Spending.Updates, instance},
       {Spending.Jobs, {instance, self()}}
     ]
 

@@ -89,11 +89,16 @@ defmodule SpendingWeb.TransactionsLive do
   end
 
   @impl true
-  def handle_info(:transactions_changed, socket) do
-    accounts = Accounts.list(socket.assigns.current_user)
+  def handle_info(:transactions_changed, socket), do: {:noreply, load(socket)}
 
-    {:noreply,
-     socket |> assign(accounts: accounts, choices: nil) |> put_choices() |> put_totals()}
+  defp load(socket) do
+    accounts = Accounts.list(socket.assigns.current_user)
+    socket |> assign(accounts: accounts, choices: nil) |> put_choices() |> put_totals()
+  end
+
+  def refresh(socket) do
+    send_update(SpendingWeb.TransactionsComponent, id: "all-transactions")
+    load(socket)
   end
 
   defp put_form(socket, changeset),

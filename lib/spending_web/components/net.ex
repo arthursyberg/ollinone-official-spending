@@ -21,12 +21,17 @@ defmodule SpendingWeb.Net do
     selection = if accounts, do: Map.put(selection, :accounts, accounts), else: selection
 
     assign(socket, :net, %{
+      asked: {params, accounts},
       selection: selection,
       totals: Totals.list(user, selection),
       before: Month.before(user, selection.period).first,
       next: Month.next(user, selection.period).first
     })
   end
+
+  @doc "The same month as it is now."
+  def refresh(%{assigns: %{net: %{asked: {params, accounts}}}} = socket),
+    do: load(socket, params, accounts)
 
   @doc "The panel. `path` is the page's own."
   attr :net, :map, required: true

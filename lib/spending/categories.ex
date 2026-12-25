@@ -15,7 +15,8 @@ defmodule Spending.Categories do
     Split,
     SplitByRule,
     Transaction,
-    TransactionEdit
+    TransactionEdit,
+    Updates
   }
 
   @hidden "hidden_categories"
@@ -99,8 +100,13 @@ defmodule Spending.Categories do
     end
   end
 
-  def update(user, id, params),
-    do: user |> Access.category!(id, :change) |> Category.changeset(params) |> Repo.update()
+  def update(user, id, params) do
+    user
+    |> Access.category!(id, :change)
+    |> Category.changeset(params)
+    |> Repo.update()
+    |> tap(fn _ -> Updates.changed(:everyone) end)
+  end
 
   @doc """
   Deletes a Category after giving its Transactions, everyone's, the one with the
@@ -137,6 +143,7 @@ defmodule Spending.Categories do
         _ -> {:error, wrong_choice()}
       end
     end)
+    |> tap(fn _ -> Updates.changed(:everyone) end)
   end
 
   @doc "None can be deleted until the running database transaction ends."

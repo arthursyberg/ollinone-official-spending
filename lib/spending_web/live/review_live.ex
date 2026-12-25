@@ -4,9 +4,16 @@ defmodule SpendingWeb.ReviewLive do
   alias Spending.{Account, Accounts}
 
   @impl true
-  def mount(_params, _session, socket) do
-    accounts = Accounts.list(socket.assigns.current_user)
-    {:ok, assign(socket, page_title: gettext("To Review"), accounts: accounts)}
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(:page_title, gettext("To Review")) |> load()}
+
+  defp load(socket),
+    do: assign(socket, :accounts, Accounts.list(socket.assigns.current_user))
+
+  def refresh(socket) do
+    send_update(SpendingWeb.DuplicatesComponent, id: "duplicates")
+    send_update(SpendingWeb.TransactionsComponent, id: "transactions-to-review")
+    load(socket)
   end
 
   @impl true

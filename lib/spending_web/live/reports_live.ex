@@ -13,16 +13,20 @@ defmodule SpendingWeb.ReportsLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    user = socket.assigns.current_user
+    filters = SavedFilters.list(socket.assigns.current_user, :reports)
 
-    {:ok,
-     assign(socket,
-       page_title: gettext("Reports"),
-       accounts: Accounts.list(user),
-       tags: Accounts.tags(user),
-       filters: SavedFilters.list(user, :reports),
-       said: nil
-     )}
+    {:ok, socket |> assign(page_title: gettext("Reports"), filters: filters, said: nil) |> load()}
+  end
+
+  defp load(socket) do
+    user = socket.assigns.current_user
+    assign(socket, accounts: Accounts.list(user), tags: Accounts.tags(user))
+  end
+
+  def refresh(socket) do
+    changeset = ReportAddress.change(socket.assigns.address)
+    asked = ReportAddress.read(socket.assigns.current_user, changeset)
+    socket |> load() |> put_report(asked)
   end
 
   @impl true

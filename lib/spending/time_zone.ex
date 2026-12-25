@@ -5,7 +5,7 @@ defmodule Spending.TimeZone do
   those of the `tz` package, which is never updated over the network.
   """
   import Ecto.Query
-  alias Spending.{Account, Clock, Instance, Repo, Transaction, User}
+  alias Spending.{Account, Clock, Instance, Repo, Transaction, Updates, User}
 
   names =
     for file <- Path.wildcard(Path.join(:code.priv_dir(:tz), "tzdata*/*")),
@@ -65,6 +65,7 @@ defmodule Spending.TimeZone do
         move_days(user, zone)
         user
       end)
+      |> tap(fn _ -> Updates.changed(user.id) end)
     else
       :error
     end

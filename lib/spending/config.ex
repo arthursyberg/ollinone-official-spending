@@ -31,6 +31,8 @@ defmodule Spending.Config do
                 starting_wait_ms: 10_000,
                 # How often an open page looks whether its access token has run out
                 session_check_ms: 5_000,
+                # How long after a change open pages load again, with all that changed meanwhile
+                updates_wait_ms: 500,
                 # Test images only: when to take an access token to have run out,
                 # sooner than the Hub says. nil in every release.
                 test_access_token_s: nil,

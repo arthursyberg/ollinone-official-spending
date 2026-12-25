@@ -8,13 +8,15 @@ defmodule SpendingWeb.OverviewLive do
     user = socket.assigns.current_user
     if connected?(socket), do: Alerts.subscribe(user)
 
-    {:ok,
-     assign(socket,
-       page_title: gettext("Overview"),
-       accounts: Accounts.list(user),
-       alerts: Alerts.check(user)
-     )}
+    {:ok, socket |> assign(page_title: gettext("Overview")) |> load()}
   end
+
+  defp load(socket) do
+    user = socket.assigns.current_user
+    assign(socket, accounts: Accounts.list(user), alerts: Alerts.check(user))
+  end
+
+  def refresh(socket), do: socket |> load() |> Net.refresh()
 
   @impl true
   def handle_info(:alerts_checked, socket),

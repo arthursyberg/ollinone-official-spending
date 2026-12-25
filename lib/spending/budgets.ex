@@ -33,6 +33,7 @@ defmodule Spending.Budgets do
     Sharing,
     TimeZone,
     Totals,
+    Updates,
     User
   }
 
@@ -249,7 +250,7 @@ defmodule Spending.Budgets do
       row = %{budget_id: budget.id, user_id: member.id, inserted_at: Clock.now()}
 
       case Repo.insert_all(BudgetShare, [row], on_conflict: :nothing) do
-        {1, _} -> {:ok, member}
+        {1, _} -> Updates.changed(user.id) && {:ok, member}
         {0, _} -> {:error, :already}
       end
     end

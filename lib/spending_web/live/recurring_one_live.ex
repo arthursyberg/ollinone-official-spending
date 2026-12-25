@@ -10,7 +10,15 @@ defmodule SpendingWeb.RecurringOneLive do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     plan = Spending.Recurring.get!(socket.assigns.current_user, id, :see)
-    {:ok, socket |> assign(:said, nil) |> show(plan)}
+    {:ok, socket |> assign(said: nil, id: id) |> show(plan)}
+  end
+
+  # For its User it is a form to fill in.
+  def refresh(%{assigns: %{own: true}} = socket), do: socket
+
+  def refresh(socket) do
+    %{current_user: user, id: id} = socket.assigns
+    show(socket, Spending.Recurring.get!(user, id, :see))
   end
 
   @impl true

@@ -16,23 +16,11 @@ defmodule SpendingWeb.AccountLive do
   alias SpendingWeb.{Net, SyncStatus}
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
-    account = Accounts.get!(socket.assigns.current_user, id)
-    connection = Connections.feeding(socket.assigns.current_user, account)
-    viewers = if account.shared_by, do: [], else: Sharing.viewers(socket.assigns.current_user, id)
+  def mount(%{"id" => id}, _session, socket), do: {:ok, load(socket, id)}
 
-    {:ok,
-     socket
-     |> assign(
-       page_title: Account.label(account),
-       account: account,
-       connection: connection,
-       viewers: viewers,
-       # They would show a viewer the shares that a Hidden purchase bought.
-       holdings: if(account.shared_by, do: [], else: Holding.list(account)),
-       payoff: Loan.payoff(socket.assigns.current_user, account)
-     )
-     |> ask()}
+  def refresh(socket) do
+    send_update(SpendingWeb.TransactionsComponent, id: "account-transactions")
+    load(socket)
   end
 
   @impl true
@@ -72,19 +60,22 @@ defmodule SpendingWeb.AccountLive do
   @impl true
   def handle_info(:transactions_changed, socket), do: {:noreply, load(socket)}
 
-  defp load(socket) do
-    %{current_user: user, account: account} = socket.assigns
-    account = Accounts.get!(user, account.id)
+  defp load(socket), do: socket |> load(socket.assigns.account.id) |> load_net()
 
-    socket
-    |> assign(account: account, payoff: Loan.payoff(user, account))
-    |> ask()
-    |> load_net()
-  end
+  defp load(socket, id) do
+    user = socket.assigns.current_user
+    account = Accounts.get!(user, id)
 
-  defp ask(socket) do
-    %{current_user: user, account: account} = socket.assigns
-    assign(socket, :earlier, SameAccounts.questions(user, account))
+    assign(socket,
+      page_title: Account.label(account),
+      account: account,
+      connection: Connections.feeding(user, account),
+      viewers: if(account.shared_by, do: [], else: Sharing.viewers(user, id)),
+      # They would show a viewer the shares that a Hidden purchase bought.
+      holdings: if(account.shared_by, do: [], else: Holding.list(account)),
+      payoff: Loan.payoff(user, account),
+      earlier: SameAccounts.questions(user, account)
+    )
   end
 
   defp load_net(socket), do: Net.load(socket, socket.assigns.month, [socket.assigns.account.id])

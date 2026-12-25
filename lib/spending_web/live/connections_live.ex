@@ -7,8 +7,6 @@ defmodule SpendingWeb.ConnectionsLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Connections.subscribe(socket.assigns.current_user)
-
     {:ok,
      socket
      |> assign(page_title: gettext("Connect SimpleFIN"), claiming: nil)
@@ -46,7 +44,8 @@ defmodule SpendingWeb.ConnectionsLive do
     do: {:noreply, socket |> assign(:claiming, nil) |> put_form({:error, :unavailable})}
 
   def handle_info({:DOWN, _, :process, _, _}, socket), do: {:noreply, socket}
-  def handle_info(:connections_changed, socket), do: {:noreply, load(socket)}
+
+  def refresh(socket), do: load(socket)
 
   defp load(socket),
     do: assign(socket, :connections, Connections.list(socket.assigns.current_user))

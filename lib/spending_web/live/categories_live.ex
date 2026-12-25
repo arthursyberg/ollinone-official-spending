@@ -18,6 +18,8 @@ defmodule SpendingWeb.CategoriesLive do
     {:noreply, load(socket)}
   end
 
+  def refresh(socket), do: load(socket)
+
   # Those hidden with the one they are in come back with it, so only that one is
   # listed, with what this User may change in it.
   defp load(socket) do

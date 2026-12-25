@@ -5,7 +5,10 @@ defmodule Spending.Application do
   @impl true
   def start(_type, _args) do
     children =
-      [{Phoenix.PubSub, name: Spending.PubSub}] ++ instance() ++ [SpendingWeb.Endpoint]
+      [
+        {Phoenix.PubSub, name: Spending.PubSub},
+        {Registry, keys: :unique, name: Spending.Registry}
+      ] ++ instance() ++ [SpendingWeb.Endpoint]
 
     Supervisor.start_link(children, strategy: :one_for_one, name: Spending.Supervisor)
   end

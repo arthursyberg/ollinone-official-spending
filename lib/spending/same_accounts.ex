@@ -38,6 +38,7 @@ defmodule Spending.SameAccounts do
     Sync,
     Transaction,
     Transfers,
+    Updates,
     User
   }
 
@@ -253,6 +254,7 @@ defmodule Spending.SameAccounts do
     |> Access.account!(id, :change)
     |> Ecto.Changeset.change(told_apart: true, may_be: [])
     |> Repo.update!()
+    |> tap(fn _ -> Updates.changed(user.id) end)
   end
 
   # Makes the two one. Who could see the earlier one still can; whoever only the new one

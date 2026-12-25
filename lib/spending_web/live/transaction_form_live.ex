@@ -46,6 +46,15 @@ defmodule SpendingWeb.TransactionFormLive do
       else: {:ok, assign(socket, :links, SharedTransaction.links(user, transaction))}
   end
 
+  # For whoever may change it, it is a form to fill in.
+  def refresh(%{assigns: %{links: _}} = socket) do
+    %{current_user: user, transaction: %{id: id}} = socket.assigns
+    transaction = Access.transaction!(user, id, :see)
+    assign(socket, transaction: transaction, links: SharedTransaction.links(user, transaction))
+  end
+
+  def refresh(socket), do: socket
+
   defp start_form(socket, transaction) do
     if Account.manual?(transaction.account) do
       put_form(socket, Accounts.change_transaction(transaction))

@@ -46,6 +46,8 @@ defmodule SpendingWeb.AlertsLive do
   @impl true
   def handle_info(:alerts_checked, socket), do: {:noreply, load(socket)}
 
+  def refresh(socket), do: load(socket)
+
   defp load(socket), do: assign(socket, :alerts, Alerts.check(socket.assigns.current_user))
 
   defp put_form(socket, changeset) do

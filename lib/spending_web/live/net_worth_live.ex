@@ -5,16 +5,17 @@ defmodule SpendingWeb.NetWorthLive do
   alias SpendingWeb.{Chart, Selection}
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(:page_title, gettext("Net Worth")) |> refresh()}
+
+  def refresh(socket) do
     user = socket.assigns.current_user
 
-    {:ok,
-     assign(socket,
-       page_title: gettext("Net Worth"),
-       worths: NetWorth.list(user),
-       accounts: Accounts.list(user),
-       possessions: Possessions.list(user)
-     )}
+    assign(socket,
+      worths: NetWorth.list(user),
+      accounts: Accounts.list(user),
+      possessions: Possessions.list(user)
+    )
   end
 
   @impl true
