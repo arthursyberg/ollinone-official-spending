@@ -46,7 +46,7 @@ defmodule Spending.SearchSpeedTest do
 
       # It has nearly everything the other pages do.
       page = fn -> {:ok, _, _} = live(conn, "/") end
-      assert quick?(ctx.app, 2 * @most, page), "/ is slow"
+      assert quick?(ctx.app, @most, page), "/ is slow"
     end
   end
 

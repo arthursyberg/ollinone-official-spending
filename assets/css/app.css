@@ -70,6 +70,7 @@ h2,
 h3 {
   margin: 0;
   font: 400 20px/1.45 var(--heading);
+  overflow-wrap: anywhere;
 }
 
 p {
@@ -177,6 +178,10 @@ main {
   box-shadow: var(--shadow);
 }
 
+.panel > header > :not(:first-child) {
+  flex-shrink: 0;
+}
+
 .panel > header {
   display: flex;
   justify-content: space-between;
@@ -199,6 +204,16 @@ main {
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.12s;
+}
+
+/* A long name in it takes several lines, but doesn't make the others next to it do so. */
+.button.long {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions:has(.long) .button:not(.long) {
+  flex-shrink: 0;
 }
 
 .button:hover:not(:disabled) {
@@ -499,6 +514,17 @@ kbd {
 
 .amount {
   font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The longest amounts take two lines where there is no room for them. */
+:is(.balance, .whole, .cards, .limits) .amount,
+.limits .left {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.amount .sign {
   white-space: nowrap;
 }
 
@@ -1597,6 +1623,8 @@ form + [role="status"]:not(:empty) {
 }
 
 .limits small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: var(--ink2);
   font-size: 13px;
 }
@@ -2488,6 +2516,13 @@ form + [role="status"]:not(:empty) {
 
 .overview-row.of-3 .limits .left {
   font-size: 15px;
+}
+
+/* One Budget under another, and what follows on buttons */
+#budgets .limits + *,
+#budgets div + div,
+.actions + .quiet {
+  margin-top: 14px;
 }
 
 .overview-row .net-total .whole .amount {

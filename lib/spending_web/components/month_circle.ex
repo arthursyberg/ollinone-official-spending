@@ -234,7 +234,7 @@ defmodule SpendingWeb.MonthCircle do
           do:
             angle
             |> beside(bills != [])
-            |> point(@inner + @most + 14, 22)
+            |> point(@inner + @most + 14, 30)
             |> Map.update!(:y, &(&1 + 4))
             |> Map.put(:text, Money.brief(amount, plan.currency))
         )

@@ -1,7 +1,8 @@
 defmodule SpendingWeb.Bubbles do
   @moduledoc """
   What a month's money went to, as a bubble for each Category, whose area is the amount.
-  Those too small to hold their name join "Other". Each is a link that says what it is,
+  Those too small to hold their name join "Other", or have it below them if that would
+  leave nothing but "Other". Each is a link that says what it is,
   which is also the text form.
   """
   use SpendingWeb, :html
@@ -16,6 +17,8 @@ defmodule SpendingWeb.Bubbles do
   @largest 136
   # The smallest that holds an icon, a name and an amount
   @smallest 47
+  # The smallest with its text below it, where there are many and all are small
+  @tiny 20
   @bubbles 9
 
   @doc "`spent` is `{category, amount}`, the largest first, with nil for no Category."
@@ -160,20 +163,26 @@ defmodule SpendingWeb.Bubbles do
       amount |> Decimal.div(total) |> Decimal.to_float() |> :math.sqrt()
     end
 
-    Enum.find_value(min(length(all), @bubbles)..1//-1, fn n ->
-      {items, rest} = split(all, n)
+    layout = fn least, fewest ->
+      Enum.find_value(min(length(all), @bubbles)..fewest//-1, &lay_out(all, &1, share, least))
+    end
 
-      items =
-        if rest == [],
-          do: items,
-          else: items ++ [{Enum.flat_map(rest, &elem(&1, 0)), sum(rest)}]
+    layout.(@smallest, 2) || layout.(@tiny, 2) || layout.(@tiny, 1)
+  end
 
-      placed = fit(Enum.map(items, share))
+  defp lay_out(all, n, share, least) do
+    {items, rest} = split(all, n)
 
-      # The last one may be small, with its name below it.
-      if Enum.all?(Enum.drop(placed, -1), fn {_, _, r} -> r >= @smallest end),
-        do: Enum.zip(items, placed)
-    end)
+    items =
+      if rest == [],
+        do: items,
+        else: items ++ [{Enum.flat_map(rest, &elem(&1, 0)), sum(rest)}]
+
+    placed = fit(Enum.map(items, share))
+
+    # The last one may be small, with its name below it.
+    if Enum.all?(Enum.drop(placed, -1), fn {_, _, r} -> r >= least end),
+      do: Enum.zip(items, placed)
   end
 
   # The Category that is called Other goes with the rest, as there can't be two.

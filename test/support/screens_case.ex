@@ -152,7 +152,7 @@ defmodule SpendingWeb.ScreensCase do
           if (!["visible"].includes(getComputedStyle(up).overflowX) && !(up instanceof SVGElement)) return true
         }
       }
-      for (const panel of document.querySelectorAll(".panel, main, header.top")) {
+      for (const panel of document.querySelectorAll(".panel, main, header.top, .button, .cards a, .limits li, dialog")) {
         const box = panel.getBoundingClientRect()
         for (const element of panel.querySelectorAll("*")) {
           if (!shown.includes(element) || element.closest("title, defs, option") || held(element)) continue

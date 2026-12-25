@@ -33,7 +33,7 @@ defmodule SpendingWeb.SpeedCase do
         account
       end
 
-    fill(app)
+    fill(app, Enum.map_join(accounts, ",", &Path.basename/1))
     %{app: app, ana: ana, ben: ben, accounts: accounts}
   end
 
@@ -48,12 +48,12 @@ defmodule SpendingWeb.SpeedCase do
   defp timed(work), do: work |> :timer.tc() |> elem(0)
 
   # Straight into the database, as typing them would take hours.
-  defp fill(app) do
+  defp fill(app, ids) do
     for sql <- [
           """
           INSERT INTO transactions (id, account_id, date, amount, description, merchant,
             guessed_category_id, category_unsure, inserted_at)
-          SELECT gen_random_uuid(), (SELECT id FROM accounts ORDER BY id OFFSET n % 2 LIMIT 1),
+          SELECT gen_random_uuid(), ('{#{ids}}'::uuid[])[n % 2 + 1],
             date '2016-06-15' + n / 14,
             (CASE WHEN n % 50 = 1 THEN 1 ELSE -1 END) * (1 + (n * 37 % 20000) / 100.0),
             'POS SHOP ' || n % 400, 'Shop ' || n % 400,

@@ -134,7 +134,7 @@ defmodule SpendingWeb.Screens do
     most = "999999999999.99"
 
     # One that breaks between words, and one that has none
-    names = &["#{&1} #{String.duplicate("Longname ", 9)}", String.duplicate("#{&1}Unbroken", 7)]
+    names = &["#{&1}#{String.duplicate(" Longname", 9)}", String.duplicate("#{&1}Unbroken", 7)]
 
     accounts =
       for name <- Enum.flat_map(1..6, &names.("A#{&1}")),

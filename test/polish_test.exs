@@ -89,7 +89,9 @@ defmodule Spending.PolishTest do
   defp nodes(_), do: []
 
   defp wrong(text) do
-    left = Enum.reduce(@names, unmarked(text), &String.replace(&2, &1, ""))
+    # Banks write in capitals. The longest first, as Ben is in Bens.
+    names = Enum.sort_by(@names, &String.length/1, :desc)
+    left = Enum.reduce(names, unmarked(text), &Regex.replace(~r/#{Regex.escape(&1)}/i, &2, ""))
 
     cond do
       Regex.replace(~r/\S*zqx\S*/i, left, "") =~ ~r/\p{L}/u -> "not from gettext"

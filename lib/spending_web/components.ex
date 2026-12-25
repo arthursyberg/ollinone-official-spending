@@ -149,10 +149,13 @@ defmodule SpendingWeb.Components do
   def amount(assigns) do
     credit = assigns.signed and Decimal.positive?(assigns.value)
     text = Money.format(assigns.value, assigns.currency)
-    assigns = assign(assigns, credit: credit, text: if(credit, do: "+" <> text, else: text))
+    text = if credit, do: "+" <> text, else: text
+    # If one is too long for its line, its sign doesn't stay behind.
+    {sign, digits} = if String.length(text) > 14, do: String.split_at(text, 3), else: {"", text}
+    assigns = assign(assigns, credit: credit, sign: sign, digits: digits)
 
     ~H"""
-    <b class={["amount", @credit && "credit", @class]} {@rest}>{@text}</b>
+    <b class={["amount", @credit && "credit", @class]} {@rest}><span :if={@sign != ""} class="sign">{@sign}</span>{@digits}</b>
     """
   end
 
