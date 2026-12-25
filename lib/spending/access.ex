@@ -11,7 +11,8 @@ defmodule Spending.Access do
   What such a viewer sees of an Account has `shared_by`, its owner's name. How the
   owner arranged it is left out, and so is what is behind a link to a Transaction
   that the viewer can't see: a refund, a Transfer or a refund's Categories. `seen/1`
-  is where a Transaction is kept from somebody; all of that then follows.
+  is where a Transaction is kept from somebody, such as a Hidden one
+  (`Spending.Hiding`); all of that then follows.
 
   Lists start from the queries `accounts/1` and `transactions/2`. One Account or
   Transaction, or several, are fetched with what for, `:see` or `:change`, which raises
@@ -31,6 +32,7 @@ defmodule Spending.Access do
     Connection,
     Duplicates,
     Goal,
+    HiddenTransaction,
     Possession,
     Refund,
     Repo,
@@ -86,7 +88,7 @@ defmodule Spending.Access do
       }
   end
 
-  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund` and `:transfer` if the User sees both sides, and the unanswered `:may_have_become` and `:may_have_been`."
+  @doc "The Transactions a User can see, or may change. Joined and loaded: `:account`, `:guessed_category`, and `:edit` with its `:category`. Loaded: its `:parts` with their `:category`, the `:splits` of its `:edit`, `:splits_by_rule`, `:refund` and `:transfer` if the User sees both sides, `:hiding` if it is kept from everyone else, and the unanswered `:may_have_become` and `:may_have_been`."
   @spec transactions(User.t(), purpose) :: Ecto.Query.t()
   def transactions(%User{} = user, purpose \\ :see) when purpose in [:see, :change] do
     from [transaction: t, account: a] in only(seen(user), user, purpose),
@@ -96,7 +98,7 @@ defmodule Spending.Access do
       as: :category,
       left_join: g in assoc(t, :guessed_category),
       preload: [account: a, guessed_category: g, edit: {e, category: c}],
-      preload: [:splits_by_rule, edit: :splits],
+      preload: [:splits_by_rule, :hiding, edit: :splits],
       preload: [parts: ^from(p in parts(user), preload: :category)],
       preload: [refund: ^refunds(user), transfer: ^transfers(user)],
       preload: [may_have_become: ^Duplicates.open(), may_have_been: ^Duplicates.open()]
@@ -112,7 +114,10 @@ defmodule Spending.Access do
       join: a in subquery(accounts(user)),
       as: :account,
       on: a.id == t.account_id,
-      where: is_nil(t.dropped_at)
+      where: is_nil(t.dropped_at),
+      where:
+        a.user_id == ^user.id or
+          t.id not in subquery(from h in HiddenTransaction, select: h.transaction_id)
   end
 
   @doc """

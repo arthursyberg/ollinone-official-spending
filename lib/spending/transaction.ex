@@ -16,6 +16,7 @@ defmodule Spending.Transaction do
   alias Spending.{
     Account,
     Category,
+    HiddenTransaction,
     Money,
     PossibleDuplicate,
     Refund,
@@ -58,6 +59,8 @@ defmodule Spending.Transaction do
     # Only the latter is loaded.
     belongs_to :guessed_transfer_to, __MODULE__
     has_one :transfer, Transfer, foreign_key: :transaction_id
+    # That it is kept from everyone but its User
+    has_one :hiding, HiddenTransaction, foreign_key: :transaction_id
     # What Rules gave it (`Spending.Rules`). A Category is where the guessed one is.
     field :category_by_rule, :boolean, default: false
     field :merchant_by_rule, :string
@@ -84,6 +87,12 @@ defmodule Spending.Transaction do
   @doc "Its tags: those its User decided on, or else those of a Rule."
   def tags(%__MODULE__{edit: %TransactionEdit{tags: tags}}) when tags != nil, do: tags
   def tags(%__MODULE__{} = transaction), do: transaction.tags_by_rule || []
+
+  @doc "Whether only its User sees it. `:along` is that they didn't hide it, but it would give another away."
+  @spec hidden(t) :: boolean | :along
+  def hidden(%__MODULE__{edit: %TransactionEdit{hidden: true}}), do: true
+  def hidden(%__MODULE__{hiding: %HiddenTransaction{}}), do: :along
+  def hidden(%__MODULE__{}), do: false
 
   @doc """
   Its Category: the one its User chose, or else that of the purchase it pays

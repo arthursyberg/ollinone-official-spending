@@ -133,6 +133,27 @@ defmodule SpendingWeb.TransactionFormLive do
     """
   end
 
+  attr :transaction, Transaction, required: true
+
+  defp hidden(assigns) do
+    ~H"""
+    <div :if={@transaction.id && Transaction.hidden(@transaction)} class="review" id="hidden">
+      <.hidden_mark />
+      <p>
+        {if Transaction.hidden(@transaction) == :along,
+          do:
+            gettext(
+              "Only you see this, as it may belong to one that you hid. To show it, say below that it is no refund and no Transfer. If its Account may be one you had before, answer that first."
+            ),
+          else:
+            gettext(
+              "Only you see this. It still counts in the Account's balance, which everyone you share it with sees."
+            )}
+      </p>
+    </div>
+    """
+  end
+
   # Parts for other Categories, under the one that has what is left. What is wrong
   # is only `said` once the form was sent, though a row that is new has it already.
   attr :form, Phoenix.HTML.Form, required: true
@@ -206,6 +227,15 @@ defmodule SpendingWeb.TransactionFormLive do
       autocomplete="off"
     />
     <.input field={@form[:note]} type="textarea" label={gettext("Note")} maxlength="2000" />
+    <.input
+      field={@form[:hidden]}
+      type="radio"
+      label={gettext("Who can see it")}
+      options={[
+        {gettext("Whoever you share the Account with"), "false"},
+        {gettext("Only you"), "true"}
+      ]}
+    />
     """
   end
 
@@ -251,6 +281,7 @@ defmodule SpendingWeb.TransactionFormLive do
       />
       <.panel title={Transaction.name(@transaction)} class="form">
         <.review transaction={@transaction} />
+        <.hidden transaction={@transaction} />
         <.form for={@form} phx-change="change_edit" phx-submit="save_edit">
           <.input field={@form[:name]} label={gettext("Name")} maxlength="200" autocomplete="off" />
           <.input
@@ -305,6 +336,7 @@ defmodule SpendingWeb.TransactionFormLive do
     <Layouts.app page={:transactions} title={@page_title}>
       <.panel title={Account.name(@transaction.account)} class="form">
         <.review transaction={@transaction} />
+        <.hidden transaction={@transaction} />
         <.form for={@form} phx-change="change" phx-submit="save">
           <.input
             field={@form[:description]}

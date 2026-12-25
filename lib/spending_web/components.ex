@@ -197,6 +197,13 @@ defmodule SpendingWeb.Components do
     """
   end
 
+  @doc "The mark on a Transaction that only its User sees."
+  def hidden_mark(assigns) do
+    ~H"""
+    <span class="hidden-mark">{gettext("Hidden")}</span>
+    """
+  end
+
   @doc """
   Accounts as cards, one color each, leading to their pages. Grouped, if the User
   has groups, with those that are shared with them last.
@@ -292,6 +299,7 @@ defmodule SpendingWeb.Components do
           </span>
           <.tags tags={Transaction.tags(transaction)} />
           <.to_review :if={Transaction.to_review(transaction) != []} />
+          <.hidden_mark :if={Transaction.hidden(transaction)} />
           <span :if={transaction.transfer} class="category moved">
             <.icon name="moved" />{gettext("Moved")}
           </span>

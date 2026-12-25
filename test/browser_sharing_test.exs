@@ -73,6 +73,31 @@ defmodule Spending.BrowserSharingTest do
     |> assert_has("#accounts a", text: "Own")
   end
 
+  defp hiding(%{page: page, mode: mode} = ctx) do
+    share(ctx.ana, ctx.joint, "ben")
+
+    page
+    |> visit(ctx.app.url <> "/transactions")
+    |> assert_live()
+    |> click_link("#transactions a", "Lunch")
+    |> assert_live()
+    |> choose("Only you")
+    |> screen("hide", mode)
+    |> click_button("Save")
+    |> assert_has(".hidden-mark", text: "Hidden")
+    |> screen("hidden-list", mode)
+    |> click_link("#transactions a", "Lunch")
+    |> assert_has("#hidden", text: "Only you see this.")
+    |> screen("hidden", mode)
+  end
+
+  @tag who: "ana"
+  test("its owner hides a purchase in it", ctx, do: hiding(ctx))
+
+  @tag :dark
+  @tag who: "ana"
+  test("its owner hides a purchase, in dark mode", ctx, do: hiding(ctx))
+
   @tag who: "ana"
   test("its owner shares it and stops", ctx, do: owner(ctx))
 

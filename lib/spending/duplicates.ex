@@ -14,6 +14,7 @@ defmodule Spending.Duplicates do
     Categories,
     Clock,
     Edits,
+    Hiding,
     PossibleDuplicate,
     Refunds,
     Repo,
@@ -89,6 +90,8 @@ defmodule Spending.Duplicates do
       if Repo.exists?(pair) do
         add_work(gone.id, came.id)
         swap(gone.id, came.id)
+        # The bank may bring the other back.
+        Hiding.hide_alike([gone.id, came.id])
         set(came.id, dropped_at: Clock.now(), duplicate_of_id: gone.id)
         answer(from d in PossibleDuplicate, where: d.gone_id == ^gone.id)
         {:ok, gone.id}
@@ -191,7 +194,8 @@ defmodule Spending.Duplicates do
         refund_chosen: refund.refund_chosen,
         refund_of_id: refund.refund_of_id,
         no_transfer: transfer.no_transfer,
-        transfer_to_id: transfer.transfer_to_id
+        transfer_to_id: transfer.transfer_to_id,
+        hidden: own.hidden or other.hidden
       }
 
       work = %{work | tags: work.tags || own.tags || other.tags}

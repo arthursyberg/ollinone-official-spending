@@ -42,6 +42,7 @@ defmodule Spending.Sync do
     Connection,
     Connections,
     Duplicates,
+    Hiding,
     Holding,
     Matching,
     Merchant,
@@ -371,13 +372,18 @@ defmodule Spending.Sync do
     here = MapSet.new(answer.accounts, & &1.id)
 
     saved =
-      for source <- answer.accounts, into: %{} do
-        {source.id,
-         {save(connection, source, range, new, here), first_posted(source.transactions)}}
-      end
+      Hiding.telling(connection.user_id, Clock.now(), fn ->
+        saved =
+          for source <- answer.accounts, into: %{} do
+            {source.id,
+             {save(connection, source, range, new, here), first_posted(source.transactions)}}
+          end
 
-    recognize(connection, here, range, new)
-    Categorizing.run(connection.user_id)
+        recognize(connection, here, range, new)
+        Categorizing.run(connection.user_id)
+        saved
+      end)
+
     kept_away = SameAccounts.kept_away(connection, for(%{"account_id" => id} <- new, do: id))
     new = Enum.reject(new, &(&1["account_id"] in kept_away))
 
@@ -566,7 +572,12 @@ defmodule Spending.Sync do
         needed
       end
 
-    {Repo.all(from t in Transaction, where: t.account_id == ^account.id, where: ^needed), pairs}
+    {Repo.all(
+       from t in Transaction,
+         where: t.account_id == ^account.id,
+         where: ^needed,
+         preload: :edit
+     ), pairs}
   end
 
   @doc "Does what `Spending.Matching.plan/4` decided."
@@ -596,6 +607,7 @@ defmodule Spending.Sync do
     )
 
     Repo.update_all(from(t in Transaction, where: t.id in ^plan.drop), set: [dropped_at: now])
+    Hiding.hide(plan.hide)
   end
 
   # Without a time from the bank, the day it was first seen stays.

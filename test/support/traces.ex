@@ -1,0 +1,236 @@
+defmodule SpendingWeb.Traces do
+  @moduledoc """
+  Looks for traces of a Hidden Transaction in all that a User it is Hidden from can
+  reach. Every page load asks for what there is, so there are two ways to use it:
+
+      before = everything(ben)
+      # Something comes, and Ana hides it
+      assert_same(before, everything(ben))
+
+      assert_no_trace(ben, ["Ring Shop", "90.00", Path.basename(path)])
+
+  The first finds what no word gives away, such as a count, a total or an order. The
+  second also asks everything that has to be typed or sent. For open pages, `watch/1`
+  them before, then `assert_told/2` or `assert_untold/1`.
+
+  **For every new page, file or search**, whatever it is about:
+
+    * A page or file without an id is opened by itself, and one with an id once a link
+      leads there or `@with_id` says which ids it takes. A route that is none of these
+      fails every test here, until it is in one of the lists below.
+    * What appears only after something is typed or chosen goes in `asks/2`.
+    * What pages are told while open is covered by `watch/1`.
+    * A new way for a Transaction to show in something else, such as a budget, a bill or
+      a receipt, needs its case in `test/hidden_links_test.exs`.
+  """
+  import ExUnit.Assertions
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+  import SpendingWeb.AppCase, only: [until: 1]
+
+  @endpoint SpendingWeb.Endpoint
+
+  # Pages for an id, by how the paths begin that have the ids
+  @with_id %{"/accounts/" => :account, "/transactions/" => :transaction}
+
+  # These have only what the User added themself, and raise NotFound for all else.
+  @own ~w(/connections/:id/disconnect /goals/:id /possessions/:id /rules/:id /categories/:id /categories/:id/delete)
+
+  # Before anyone is signed in
+  @not_ours ~w(/auth/callback)
+
+  # Of links that differ only in what they ask for, such as the points of a chart
+  @alike 4
+
+  @doc """
+  What the User sees at every address they can reach, and at some that they can't, by
+  address. `also` are paths to try besides, such as that of the Hidden one.
+  """
+  def everything(conn, also \\ []) do
+    fixed = for path <- routes(), not (path =~ ":"), do: path
+    crawl(conn, fixed ++ also, %{})
+  end
+
+  defp routes do
+    for %{verb: :get, path: path} <- SpendingWeb.Router.__routes__(),
+        path not in @own and path not in @not_ours do
+      if path =~ ":" and with_id(path) == nil,
+        do: flunk("#{path} is new: say in SpendingWeb.Traces how to look at it")
+
+      path
+    end
+  end
+
+  defp with_id(path),
+    do: Enum.find(Map.keys(@with_id), &String.starts_with?(path, &1 <> ":id"))
+
+  defp crawl(_conn, [], seen), do: seen
+
+  defp crawl(conn, paths, seen) do
+    seen =
+      paths
+      |> Enum.uniq()
+      |> Task.async_stream(&{&1, look(conn, &1)}, max_concurrency: 6, timeout: 60_000)
+      |> Enum.into(seen, fn {:ok, look} -> look end)
+
+    paths
+    |> Enum.flat_map(&(follow(&1, seen[&1]) ++ siblings(&1)))
+    |> Enum.uniq()
+    |> Enum.reject(&is_map_key(seen, &1))
+    |> then(&crawl(conn, &1, seen))
+  end
+
+  # Every page there is for the same id
+  defp siblings(path) do
+    with [_, start, id] <- Regex.run(~r"^(/[a-z]+/)([0-9a-f-]{36})", path),
+         true <- is_map_key(@with_id, start) do
+      for route <- routes(), with_id(route) == start, do: String.replace(route, ":id", id)
+    else
+      _ -> []
+    end
+  end
+
+  # A month leads to the ones around it, which would go on forever.
+  defp follow(from, html) do
+    html
+    |> LazyHTML.from_document()
+    |> LazyHTML.query("[href]")
+    |> LazyHTML.attribute("href")
+    |> Enum.filter(&(&1 =~ ~r"^/(?!/)" and not (&1 =~ ~r"^/assets/")))
+    |> Enum.reject(&(from =~ "month=" and &1 =~ "month="))
+    |> Enum.uniq()
+    |> Enum.group_by(&shape/1)
+    |> Enum.flat_map(fn
+      {{_, nil}, links} -> links
+      {_, links} -> Enum.take(links, @alike)
+    end)
+  end
+
+  defp shape(link) do
+    %{path: path, query: query} = URI.parse(link)
+    {path, query && query |> URI.decode_query() |> Map.drop(~w(from to month))}
+  end
+
+  # As it is before it is live, which is all of it and takes half the time. `watch/1`
+  # looks at the rest.
+  defp look(conn, path) do
+    conn = get(conn, path)
+    body = if live?(path), do: plain(conn.resp_body), else: conn.resp_body
+
+    headers =
+      for {k, v} <- conn.resp_headers, k not in ["x-request-id", "set-cookie"], do: "#{k}: #{v}\n"
+
+    "#{conn.status}\n#{headers}\n#{body}"
+  rescue
+    error in [Spending.Access.NotFound, Spending.Access.Forbidden] -> inspect(error.__struct__)
+  end
+
+  defp live?(path) do
+    route = Phoenix.Router.route_info(SpendingWeb.Router, "GET", URI.parse(path).path, "")
+    is_map(route) and is_map_key(route, :phoenix_live_view)
+  end
+
+  # Without what differs at every load, and when an Account was updated.
+  defp plain(html) do
+    html
+    |> String.replace(~r/ (data-phx-[a-z-]+|id)="(phx-)?[^"]*"/, fn found ->
+      if found =~ ~r/^ (data-phx|id="phx-)/, do: "", else: found
+    end)
+    |> String.replace(~r/<meta name="csrf-token"[^>]*>/, "")
+    |> String.replace(~r/Updated \w+ \d+, \d+ at \d+:\d+ [AP]M/, "Updated")
+    |> String.replace(~r/>\s*</, ">\n<")
+  end
+
+  @doc "Both are from `everything/2`: nothing came, went or changed."
+  def assert_same(before, now) do
+    for {path, was} <- before, is = now[path], is != was do
+      {was, is} = {String.split(was, "\n"), String.split(is || "no link leads here", "\n")}
+      flunk("#{path} differs.\nIt had: #{inspect(was -- is)}\nIt has: #{inspect(is -- was)}")
+    end
+
+    assert Map.keys(now) -- Map.keys(before) == [], "links lead to new places"
+    assert Map.keys(before) -- Map.keys(now) == [], "links no longer lead to places"
+  end
+
+  @doc """
+  None of the `words` is anywhere the User can reach, and asking for one is as asking for
+  what never was. Give what is only in the Hidden one: names, amounts, Categories, its id.
+  """
+  def assert_no_trace(conn, words, also \\ []) do
+    seen = everything(conn, also)
+
+    for {path, text} <- seen, word <- words do
+      refute String.contains?(String.downcase(text), String.downcase(word)),
+             "#{path} has a trace: #{word}"
+    end
+
+    pages = for {"/transactions/" <> _ = path, _} <- seen, live?(path), do: path
+
+    for word <- words do
+      never = if word =~ ~r/^[\d.,]+$/, do: "98765.43", else: "qqzzqq"
+
+      for {{what, found}, {what, nothing}} <-
+            Enum.zip(asks(conn, pages, word), asks(conn, pages, never)) do
+        assert String.replace(found, word, "") == String.replace(nothing, never, ""),
+               "#{what} has a trace: #{word}"
+      end
+    end
+
+    :ok
+  end
+
+  # Each thing that is only answered when asked, with the answer
+  defp asks(conn, pages, word) do
+    {:ok, rule, _} = live(conn, "/rules/new")
+    rule |> form("#rule", rule: %{text: word, new_name: "x"}) |> render_submit()
+
+    searches =
+      for path <- pages,
+          {:ok, view, _} <- [try_live(conn, path)],
+          {form, field} <- [{"#refund", :refund}, {"#transfer", :transfer}],
+          has_element?(view, form) do
+        view |> form(form, [{field, %{search: word}}]) |> render_change()
+        {"the search #{form} on #{path}", plain(render(view))}
+      end
+
+    [{"the preview of a Rule", plain(render(rule))} | searches]
+  end
+
+  defp try_live(conn, path) do
+    live(conn, path)
+  rescue
+    _ in [Spending.Access.NotFound, Spending.Access.Forbidden] -> :none
+  end
+
+  @doc "Opens every page the User can reach, to see what happens there while it is open."
+  def watch(conn) do
+    for {path, _} <- everything(conn), live?(path), {:ok, view, _} <- [try_live(conn, path)] do
+      # A page that loads again ends the view.
+      Process.unlink(view.pid)
+      {path, view, plain(render(view))}
+    end
+  end
+
+  @doc "Whatever was open with one of the words no longer has it."
+  def assert_told(watched, words) do
+    shown =
+      for {path, view, was} <- watched,
+          Enum.any?(words, &String.contains?(was, &1)),
+          do: {path, view}
+
+    assert shown != [], "none of the open pages had it"
+    until(fn -> Enum.all?(shown, fn {_, view} -> now(view) == :gone end) end)
+  end
+
+  @doc "Nothing reached any open page."
+  def assert_untold(watched) do
+    for {path, view, was} <- watched, do: assert(now(view) == was, "#{path} changed while open")
+    :ok
+  end
+
+  defp now(view) do
+    if Process.alive?(view.pid), do: plain(render(view)), else: :gone
+  catch
+    :exit, _ -> :gone
+  end
+end

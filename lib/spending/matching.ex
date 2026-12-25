@@ -21,6 +21,9 @@ defmodule Spending.Matching do
   A Pending one that is gone and became nothing was dropped. It is only marked so,
   because some banks take it away days before they send the settled one, which
   then still finds it.
+
+  Whatever may be a Hidden one is hidden, also where nothing is asked: that asks for
+  less than the above, as banks may give a purchase another name when it settles.
   """
 
   # Days between a purchase and the day its settled one has. Days in two time
@@ -65,6 +68,7 @@ defmodule Spending.Matching do
     * `ask`: possible duplicates, a gone one with a came one
     * `present`: those asked about that aren't gone after all, so that nothing is asked
     * `drop`: Pending ones that the bank dropped
+    * `hide`: those that may be a Hidden one
   """
   @type plan :: %{
           save: [row],
@@ -72,13 +76,15 @@ defmodule Spending.Matching do
           merge: [{String.t(), String.t()}],
           ask: [{String.t(), String.t()}],
           present: [String.t()],
-          drop: [String.t()]
+          drop: [String.t()],
+          hide: [String.t()]
         }
 
   @doc """
   `stored` are the Account's `Spending.Transaction`s: at least those that are in
   the answer by `source_id`, Pending, `expected` to be in it, or in one of `pairs`, the
-  `Spending.PossibleDuplicate`s of which neither is dropped.
+  `Spending.PossibleDuplicate`s of which neither is dropped. Whether one is Hidden is in its
+  `edit`, if that is loaded.
   """
   @spec plan([Spending.Transaction.t()], [Spending.PossibleDuplicate.t()], [row], answer) :: plan
   def plan(stored, pairs, arrived, answer) do
@@ -132,9 +138,40 @@ defmodule Spending.Matching do
       merge: for({g, c} <- merge, do: {g.id, c.id}),
       ask: for({g, c} <- unsure, do: {g.id, c.id}),
       present: over |> Enum.map(& &1.gone_id) |> Enum.uniq(),
-      drop: for(t <- dropped, t.id not in became, do: t.id)
+      drop: for(t <- dropped, t.id not in became, do: t.id),
+      hide: hide(absent, new, matches)
     }
   end
+
+  # By the ids they have after the plan is carried out. What is made one with a Hidden
+  # one needs nothing here.
+  defp hide(absent, new, matches) do
+    stays = Map.new(matches, fn {g, c} -> {c.id, g.id} end)
+    settled = MapSet.new(matches, fn {g, _} -> g.id end)
+
+    for(
+      g <- absent,
+      g.duplicate_of_id == nil,
+      c <- new,
+      hidden?(g) or hidden?(c),
+      fits?(g, c) or (g.id not in settled and may_be?(g, c)),
+      id <- [g.id, Map.get(stays, c.id, c.id)],
+      do: id
+    )
+    |> Enum.uniq()
+  end
+
+  defp hidden?(%{edit: %{hidden: hidden}}), do: hidden
+  defp hidden?(_), do: false
+
+  # Less than `fits?/2`: the same shop or the same amount will do.
+  defp may_be?(%{pending: true} = gone, came) do
+    Date.diff(came.date, gone.date) in -@early..@late//1 and
+      Decimal.negative?(gone.amount) == Decimal.negative?(came.amount) and
+      (Decimal.equal?(gone.amount, came.amount) or same_merchant?(gone, came))
+  end
+
+  defp may_be?(_gone, _came), do: false
 
   # A User's answer holds against a bank that brings the Pending one back.
   defp settled_by_user?(nil, _row), do: false

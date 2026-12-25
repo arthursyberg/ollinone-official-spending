@@ -20,6 +20,7 @@ defmodule Spending.Edits do
     Category,
     Duplicates,
     Find,
+    Hiding,
     LastChange,
     Refunds,
     Repo,
@@ -39,7 +40,8 @@ defmodule Spending.Edits do
     :refund_chosen,
     :refund_of_id,
     :no_transfer,
-    :transfer_to_id
+    :transfer_to_id,
+    :hidden
   ]
   # What a User types for one in a Manual Account
   @typed [:date, :amount, :description]
@@ -76,11 +78,20 @@ defmodule Spending.Edits do
         do: user |> named(Transaction.name(transaction)) |> select([t], t.id) |> Repo.all(),
         else: []
 
-    record(user, [transaction.id | others], fn transactions ->
+    named = [transaction.id | others]
+    # What may be the same purchase is hidden with it.
+    {same, dropped} = Hiding.maybe_same(transaction.id)
+
+    record(user, Enum.uniq(named ++ same), fn transactions ->
       changeset = transactions |> Enum.find(&(&1.id == transaction.id)) |> change(params)
 
       with {:ok, _} <- Repo.insert_or_update(changeset) do
-        with {:ok, name} <- fetch_change(changeset, :name), do: rename(transactions, name)
+        with {:ok, name} <- fetch_change(changeset, :name),
+             do: transactions |> Enum.filter(&(&1.id in named)) |> rename(name)
+
+        if fetch_change(changeset, :hidden) == {:ok, true},
+          do: Hiding.hide(same ++ dropped)
+
         {:ok, transaction.id}
       end
     end)
@@ -228,19 +239,35 @@ defmodule Spending.Edits do
         changed =
           for {id, before} <- before,
               before != now[id],
-              do: %{user_id: user.id, transaction_id: id, before: before}
+              do: %{user_id: user.id, transaction_id: id, before: changed(before, now[id])}
 
         if changed != [] do
           forget(user)
           for rows <- Enum.chunk_every(changed, @chunk), do: Repo.insert_all(LastChange, rows)
         end
 
+        Categorizing.forget(
+          user.id,
+          for(%{before: %{edit: %{hidden: _}}} = c <- changed, do: c.transaction_id)
+        )
+
         {:ok, result}
       end
     end
-    |> Repo.transact()
-    |> tap(fn _ -> Categorizing.run(user.id) end)
+    |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
   end
+
+  defp finish(user, result) do
+    Categorizing.run(user.id)
+    result
+  end
+
+  # A sync may hide one after this change, which undoing it must not show. So whether it
+  # was Hidden is kept only if that was the change.
+  defp changed(%{edit: %{hidden: hidden}} = before, %{edit: %{hidden: hidden}}),
+    do: %{before | edit: Map.delete(before.edit, :hidden)}
+
+  defp changed(before, _now), do: before
 
   defp states(transactions) do
     answers = transactions |> Enum.map(& &1.id) |> Duplicates.answers()
@@ -282,22 +309,23 @@ defmodule Spending.Edits do
 
   @doc "Takes back the User's last change, if there is one, and returns how many it was of."
   def undo(user) do
-    {:ok, count} =
-      Repo.transact(fn ->
-        one_at_a_time(user)
-        # Their Categories are kept from being deleted first. One that was being
-        # deleted has then given its place to another, so they are read again.
-        user |> before() |> categories() |> keep_categories()
-        before = before(user)
-        restore(before)
-        forget(user)
-        {:ok, map_size(before)}
-      end)
-
-    Categorizing.run(user.id)
-
-    count
+    fn ->
+      one_at_a_time(user)
+      # Their Categories are kept from being deleted first. One that was being
+      # deleted has then given its place to another, so they are read again.
+      user |> before() |> categories() |> keep_categories()
+      before = before(user)
+      restore(before)
+      Categorizing.forget(user.id, Enum.map(hidden(before), &elem(&1, 0)))
+      forget(user)
+      {:ok, map_size(before)}
+    end
+    |> then(&Hiding.telling(user.id, fn -> finish(user, Repo.transact(&1)) end))
+    |> then(fn {:ok, count} -> count end)
   end
+
+  defp hidden(before),
+    do: for({id, %{"edit" => %{"hidden" => hidden}}} <- before, do: {id, hidden})
 
   defp before(user) do
     may_change = user |> last_changed() |> exclude(:preload) |> select([t], t.id)
@@ -344,7 +372,11 @@ defmodule Spending.Edits do
         transfer_to_id: if(edit.transfer_to_id in linked, do: edit.transfer_to_id)
       })
     end)
-    |> write_edits(@edited)
+    |> Enum.map(&Map.delete(&1, :hidden))
+    |> write_edits(@edited -- [:hidden])
+
+    hidden = for {id, hidden} <- hidden(before), do: %{transaction_id: id, hidden: hidden}
+    write_edits(hidden, [:hidden])
 
     restore_splits(before, there)
     for {id, before} <- before, do: Duplicates.restore(id, before["answers"])

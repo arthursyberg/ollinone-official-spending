@@ -16,6 +16,8 @@ defmodule Spending.TransactionEdit do
   it has those of a Rule. `refund_chosen` is whether they said what it pays back:
   `refund_of`, or nothing. `no_transfer` is that they said it is no Transfer, and
   `transfer_to`, on a Debit, the Credit that they said it became.
+
+  `hidden` is that they keep it from everyone else (`Spending.Hiding`).
   """
   use Ecto.Schema
   use Gettext, backend: SpendingWeb.Gettext
@@ -39,6 +41,7 @@ defmodule Spending.TransactionEdit do
     belongs_to :refund_of, Transaction
     field :no_transfer, :boolean, default: false
     belongs_to :transfer_to, Transaction
+    field :hidden, :boolean, default: false
 
     has_many :splits, Split,
       foreign_key: :transaction_id,
@@ -62,7 +65,7 @@ defmodule Spending.TransactionEdit do
     tags = Transaction.tags(%{transaction | edit: edit})
 
     %{edit | tags_text: Enum.join(tags, ", "), splits: shown_splits(edit, transaction)}
-    |> cast(params, [:category_id, :note, :tags_text], message: fn _, _ -> wrong end)
+    |> cast(params, [:category_id, :note, :tags_text, :hidden], message: fn _, _ -> wrong end)
     # The cast takes any text for an id.
     |> validate_change(:category_id, fn field, id ->
       if Ecto.UUID.cast(id) == :error, do: [{field, wrong}], else: []

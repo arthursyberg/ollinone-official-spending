@@ -504,6 +504,7 @@ main {
   color: var(--ink);
 }
 
+.hidden-mark,
 .to-review {
   padding: 1px 6px;
   border: 2px solid var(--ink);

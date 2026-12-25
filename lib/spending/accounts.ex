@@ -9,6 +9,7 @@ defmodule Spending.Accounts do
     Clock,
     Duplicates,
     Edits,
+    Hiding,
     Refund,
     Repo,
     Totals,
@@ -151,6 +152,7 @@ defmodule Spending.Accounts do
       parts: [],
       refund: nil,
       transfer: nil,
+      hiding: nil,
       splits_by_rule: [],
       may_have_become: [],
       may_have_been: [],
@@ -170,11 +172,14 @@ defmodule Spending.Accounts do
       end)
     else
       account = by_hand!(Access.account!(user, transaction.account_id, :change))
+      now = Clock.now()
 
-      %{transaction | account: account, inserted_at: Clock.now()}
-      |> Transaction.manual_changeset(params)
-      |> Repo.insert()
-      |> tap(fn _ -> Categorizing.run(user.id) end)
+      Hiding.telling(user.id, now, fn ->
+        %{transaction | account: account, inserted_at: now}
+        |> Transaction.manual_changeset(params)
+        |> Repo.insert()
+        |> tap(fn _ -> Categorizing.run(user.id) end)
+      end)
     end
   end
 

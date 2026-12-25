@@ -105,5 +105,5 @@ The name shown on a **Shared** **Account** whose **User** was deleted from the *
 _Avoid_: Former user, orphaned account
 
 **Hidden**:
-A **Transaction** in a **Shared** **Account** that its **User** has kept from everyone else. They still see it themselves.
+A **Transaction** in a **Shared** **Account** that its **User** has kept from everyone else. They still see it themselves. What would give it away, such as its **Refund**, is kept from everyone else too; the bank's real balance is not.
 _Avoid_: Private purchase, excluded, deleted

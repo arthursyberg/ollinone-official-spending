@@ -137,7 +137,7 @@ defmodule Spending.EditTransactionsTest do
     assert names(ctx.ana) == ["Coffee", "Blue Bottle", "Bakery", "Blue Bottle"]
 
     # On its own there is nothing to choose.
-    refute has_element?(open(ctx.ana, path), "input[type=radio]")
+    refute has_element?(open(ctx.ana, path), "input[name='edit[all]']")
     save(ctx.ana, path, name: "")
     assert names(ctx.ana) == ["Blue Bottle", "Blue Bottle", "Bakery", "Blue Bottle"]
 

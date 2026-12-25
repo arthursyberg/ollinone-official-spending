@@ -24,6 +24,7 @@ defmodule Spending.SameAccounts do
     Duplicates,
     FormerAccountId,
     Goals,
+    Hiding,
     Holding,
     Matching,
     Recognizing,
@@ -227,9 +228,16 @@ defmodule Spending.SameAccounts do
     account = Access.account!(user, id, :change)
     earlier = Access.account!(user, earlier_id, :change)
 
-    with {:ok, account} <-
-           join(user.id, account.id, earlier.id, MapSet.new(), true, ~U[1970-01-01 00:00:00Z]) do
-      Categorizing.run(user.id)
+    joined =
+      Hiding.telling(user.id, fn ->
+        joined =
+          join(user.id, account.id, earlier.id, MapSet.new(), true, ~U[1970-01-01 00:00:00Z])
+
+        Categorizing.run(user.id)
+        joined
+      end)
+
+    with {:ok, account} <- joined do
       tell(account)
       {:ok, account}
     end
@@ -284,6 +292,8 @@ defmodule Spending.SameAccounts do
 
     # No two may have one id at the bank.
     for transaction <- came, stored = known[transaction.source_id] do
+      Hiding.hide_alike([stored.id, transaction.id])
+
       if transaction.dropped_at,
         do: Repo.update_all(where(Transaction, id: ^transaction.id), set: [source_id: nil]),
         else: Duplicates.merge(stored.id, transaction.id)
@@ -318,7 +328,7 @@ defmodule Spending.SameAccounts do
   end
 
   defp transactions(account),
-    do: Repo.all(from t in Transaction, where: t.account_id == ^account.id)
+    do: Repo.all(from t in Transaction, where: t.account_id == ^account.id, preload: :edit)
 
   defp become(account, earlier, here, first) do
     connection =

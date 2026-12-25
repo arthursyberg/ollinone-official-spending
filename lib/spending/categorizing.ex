@@ -8,7 +8,9 @@ defmodule Spending.Categorizing do
   `Spending.Transaction.category/1` puts the two together.
 
   What is learned is read from the User's own choices: the latest for a merchant
-  counts. So undoing one, or deleting its Category, needs nothing done here.
+  counts. So undoing one, or deleting its Category, needs nothing done here. Nothing
+  is learned from a Hidden one, as others would see it at the next purchase there;
+  `forget/2` makes guesses again that came from one.
 
   A refund takes the Category of what it pays back over the guessed one, so
   `Spending.Refunds` guesses after this, and `Spending.Transfers` after that.
@@ -18,6 +20,7 @@ defmodule Spending.Categorizing do
   alias Spending.{
     Categories,
     Category,
+    HiddenTransaction,
     MerchantList,
     Refunds,
     Repo,
@@ -100,12 +103,36 @@ defmodule Spending.Categorizing do
         join: t in assoc(e, :transaction),
         join: a in assoc(t, :account),
         where: a.user_id == ^user_id and not is_nil(e.category_id),
+        where: t.id not in subquery(from h in HiddenTransaction, select: h.transaction_id),
         where: fragment("lower(?)", coalesce(t.merchant, t.description)) in ^merchants,
         distinct: fragment("lower(?)", coalesce(t.merchant, t.description)),
         order_by: [desc_nulls_last: e.category_at, desc: t.date, desc: t.id],
         select: {fragment("lower(?)", coalesce(t.merchant, t.description)), e.category_id}
     )
     |> Map.new()
+  end
+
+  @doc """
+  Before `run/1`, once these Transactions were hidden or shown: what has the same name is
+  guessed again, unless its User or a Rule decided.
+  """
+  @spec forget(user_id :: String.t(), [String.t()]) :: :ok
+  def forget(_user_id, []), do: :ok
+
+  def forget(user_id, ids) do
+    names =
+      from t in Transaction,
+        where: t.id in ^ids,
+        select: fragment("lower(?)", coalesce(t.merchant, t.description))
+
+    from(t in Transaction,
+      join: a in assoc(t, :account),
+      where: a.user_id == ^user_id and not t.category_by_rule,
+      where: fragment("lower(?)", coalesce(t.merchant, t.description)) in subquery(names)
+    )
+    |> Repo.update_all(set: [guessed_from: nil])
+
+    :ok
   end
 
   defp guess(transaction, learned, categories) do
