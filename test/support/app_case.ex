@@ -62,6 +62,7 @@ defmodule SpendingWeb.AppCase do
     hub = opts[:hub] || start_hub(clock: clock)
     simplefin = opts[:simplefin] || start_simplefin(clock: clock)
     database = database(opts[:database] || :migrated)
+    receipts = receipts_path(database)
     n = System.unique_integer([:positive])
     {url, served} = if opts[:serve], do: serve(n), else: {SpendingWeb.Endpoint.url(), nil}
 
@@ -78,7 +79,8 @@ defmodule SpendingWeb.AppCase do
           client_id: @client_id,
           client_secret: "test-client-secret",
           secret: String.duplicate("5", 64),
-          test_simplefin_url: simplefin.url
+          test_simplefin_url: simplefin.url,
+          receipts_path: receipts
         ] ++ hub_config(hub)
       )
       |> struct!(opts[:config] || [])
@@ -99,6 +101,7 @@ defmodule SpendingWeb.AppCase do
         hub: hub,
         simplefin: simplefin,
         database: database,
+        receipts: receipts,
         url: url
       }
 
@@ -350,6 +353,19 @@ defmodule SpendingWeb.AppCase do
   defp database(:unreachable), do: unreachable_database()
   defp database(url) when is_binary(url), do: url
   defp database(kind), do: TestDatabase.create!(kind)
+
+  # The same one after a restart on the same database
+  defp receipts_path(database) do
+    path = Path.join(System.tmp_dir!(), "receipts-" <> Path.basename(URI.parse(database).path))
+
+    ExUnit.Callbacks.on_exit(fn ->
+      # A test may have left it so that nothing in it can be deleted.
+      File.chmod(path, 0o700)
+      File.rm_rf!(path)
+    end)
+
+    path
+  end
 
   defp clock_of(%{clock: clock}), do: clock
   defp clock_of(_), do: nil

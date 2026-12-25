@@ -1,6 +1,7 @@
 defmodule Spending.HiddenLinksTest do
-  @moduledoc "What would give a Hidden purchase away: a refund, a Transfer and what is learned."
+  @moduledoc "What would give a Hidden purchase away: a refund, a Transfer, a receipt and what is learned."
   use SpendingWeb.HiddenCase, async: true
+  import SpendingWeb.ReceiptCase
 
   test "a refund of it is Hidden too, from the start and also when it is unsure", ctx do
     for _ <- 1..3, do: ring(ctx)
@@ -83,5 +84,31 @@ defmodule Spending.HiddenLinksTest do
 
     hide(ctx, path, false)
     assert cheap.().category == "Gifts"
+  end
+
+  test "its receipts can't be opened, nor those of its refund", ctx do
+    attach(ctx.conn, page(ctx.conn, "Bookshop"), png("of a book"))
+    ring(ctx)
+    path = page(ctx.conn, "ZQX Ring Shop")
+    hide(ctx, path)
+    sync_after(ctx, day: 1)
+    buy(ctx, "ZQX RING SHOP 0042", amount: "90")
+    sync_now(ctx)
+    refund = Enum.find(rows(ctx.conn), &(&1.amount == "+$90.00")).path
+    before = everything(ctx.ben)
+    assert Enum.any?(before, fn {_, seen} -> seen =~ "of a book" end)
+    open = watch(ctx.ben)
+
+    attach(ctx.conn, path, png("of a ring"))
+    attach(ctx.conn, refund, png("of its refund"))
+    hidden = receipts(ctx.conn, path) ++ receipts(ctx.conn, refund)
+    assert length(hidden) == 2
+    assert_same(before, everything(ctx.ben))
+    assert_untold(open)
+    assert_no_trace(ctx.ben, ["of a ring", "of its refund" | Enum.map(hidden, &id/1)])
+    for receipt <- hidden, do: assert_error_sent(404, fn -> get(ctx.ben, receipt) end)
+
+    hide(ctx, path, false)
+    for receipt <- hidden, do: assert(ctx.ben |> get(receipt) |> response(200))
   end
 end

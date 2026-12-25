@@ -36,7 +36,8 @@ defmodule SpendingWeb.Traces do
     "/accounts/" => :account,
     "/transactions/" => :transaction,
     "/bills/" => :transaction,
-    "/budgets/" => :budget
+    "/budgets/" => :budget,
+    "/receipts/" => :receipt
   }
 
   # These have only what the User added themself, and raise NotFound for all else.

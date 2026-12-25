@@ -22,7 +22,7 @@ defmodule SpendingWeb.AccountDeleteLive do
       <.panel title={gettext("Delete %{name}", name: Account.name(@account))} class="form">
         <p>
           {gettext(
-            "All its Transactions and what you changed in them are erased, for everyone. This can't be undone."
+            "All its Transactions, with what you changed in them and their receipts, are erased, for everyone. This can't be undone."
           )}
         </p>
         <p :if={!Account.manual?(@account)}>

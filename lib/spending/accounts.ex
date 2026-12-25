@@ -10,6 +10,7 @@ defmodule Spending.Accounts do
     Clock,
     Edits,
     Hiding,
+    Receipts,
     Repo,
     Totals,
     Transaction,
@@ -226,6 +227,7 @@ defmodule Spending.Accounts do
       |> Repo.delete!(allow_stale: true)
       # Without it, another may be the only one that fits.
       |> tap(fn _ -> Categorizing.run(user.id) end)
+      |> tap(fn _ -> Receipts.clean_up() end)
 
   # What a bank sent stays as it is.
   defp by_hand!(account),

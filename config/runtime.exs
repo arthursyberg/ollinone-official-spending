@@ -37,6 +37,10 @@ if config_env() != :test do
     default_time_zone: System.get_env("DEFAULT_TIMEZONE", "UTC"),
     test_access_token_s: test_access_token_s
 
+  if config_env() == :dev do
+    config :spending, Spending.Config, receipts_path: Path.expand("../tmp/receipts", __DIR__)
+  end
+
   uri = URI.parse(app_url)
 
   config :spending, SpendingWeb.Endpoint,

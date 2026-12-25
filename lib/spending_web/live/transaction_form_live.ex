@@ -246,6 +246,12 @@ defmodule SpendingWeb.TransactionFormLive do
   defp links(assigns) do
     ~H"""
     <.live_component
+      module={SpendingWeb.ReceiptsComponent}
+      id="receipts"
+      current_user={@current_user}
+      transaction={@transaction}
+    />
+    <.live_component
       module={SpendingWeb.TransferComponent}
       id="transferred"
       current_user={@current_user}
