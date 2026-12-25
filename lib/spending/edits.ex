@@ -367,29 +367,31 @@ defmodule Spending.Edits do
   `:added`, `:deleted` or `:changed`. Nil if nothing.
   """
   def last(user) do
-    query = last_changed(user)
+    # Every open page asks after each change, so this loads no more than it says.
+    user
+    |> last_changed()
+    |> exclude(:preload)
+    |> limit(1)
+    |> select([transaction: t, edit: e, last: l], {t, e, l.before, over(count())})
+    |> Repo.one()
+    |> case do
+      nil ->
+        nil
 
-    # A sync may take it away between the two.
-    if one = query |> limit(1) |> Repo.one() do
-      count = query |> exclude(:preload) |> Repo.aggregate(:count)
-      %{count: max(count, 1), name: Transaction.name(one), what: what(user, one)}
+      {one, edit, before, count} ->
+        %{count: count, name: Transaction.name(%{one | edit: edit}), what: what(before)}
     end
   end
 
-  defp what(user, %{id: id}) do
-    query = from l in LastChange, where: l.user_id == ^user.id and l.transaction_id == ^id
-
-    case Repo.one(select(query, [l], l.before)) do
-      %{"added" => true} -> :added
-      %{"deleted" => true} -> :deleted
-      _ -> :changed
-    end
-  end
+  defp what(%{"added" => true}), do: :added
+  defp what(%{"deleted" => true}), do: :deleted
+  defp what(_), do: :changed
 
   defp last_changed(user) do
     user
     |> Access.transactions(:undo)
     |> join(:inner, [transaction: t], l in LastChange,
+      as: :last,
       on: l.transaction_id == t.id and l.user_id == ^user.id
     )
   end

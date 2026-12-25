@@ -332,6 +332,14 @@ defmodule Spending.EditTransactionsTest do
     refute ctx.ana |> open("/transactions") |> has_element?("#undo")
   end
 
+  test "undoing names a Transaction as its User does", ctx do
+    bring_in(ctx, ["Market"])
+    save(ctx.ana, page_of(ctx.ana, "Market"), name: "Fair")
+
+    assert ctx.ana |> open("/transactions") |> element("#undo") |> render() =~
+             "Undo the change to Fair"
+  end
+
   test "undoing gives back a Category that was deleted since as the one it moved to", ctx do
     bring_in(ctx, ["Rope"])
     category = add_category(ctx.ana, name: "Sailing")
