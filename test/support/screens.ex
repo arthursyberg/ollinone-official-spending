@@ -141,6 +141,8 @@ defmodule SpendingWeb.Screens do
           do: add_account(ana, name: String.slice(name, 0, 100), starting_balance: most)
 
     [long | _] = accounts
+    # After the others, as a new Budget has the currency of the first Account.
+    TestClock.advance(app.clock, second: 1)
     add_account(ana, name: "Euros", currency: "EUR", starting_balance: most)
 
     {:ok, view, _} = live(ana, long <> "/edit")
