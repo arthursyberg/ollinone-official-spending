@@ -153,9 +153,13 @@ defmodule Spending.Categorizing do
 
   def corrected(user_id, were) do
     merchants =
-      from(t in Transaction, where: t.id in ^Map.keys(were), select: {t.id, merchant(t)})
+      from(t in Transaction,
+        where: t.id in ^Map.keys(were),
+        select: {t.id, {merchant(t), t.amount > 0}}
+      )
       |> Repo.all()
-      |> Enum.group_by(fn {_, merchant} -> merchant end, fn {id, _} -> were[id] end)
+      # What a Credit is for says nothing of the Debits there.
+      |> Enum.group_by(fn {_, there} -> there end, fn {id, _} -> were[id] end)
 
     keys =
       for {id, key} <- Repo.all(from c in Category, select: {c.id, c.key}),
@@ -167,10 +171,10 @@ defmodule Spending.Categorizing do
         join: a in assoc(t, :account),
         left_join: e in assoc(t, :edit),
         where: a.user_id == ^user_id and not t.category_by_rule and is_nil(e.category_id),
-        where: merchant(t) in ^Map.keys(merchants),
+        where: merchant(t) in ^for({{merchant, _}, _} <- merchants, do: merchant),
         select: %{
           id: t.id,
-          merchant: merchant(t),
+          there: {merchant(t), t.amount > 0},
           name: coalesce(t.merchant, t.description),
           description: t.description,
           amount: t.amount,
@@ -179,9 +183,10 @@ defmodule Spending.Categorizing do
         }
       )
       |> Repo.all()
+      |> Enum.filter(&is_map_key(merchants, &1.there))
       |> Enum.filter(fn t ->
         t.unsure or
-          (t.guessed in merchants[t.merchant] and
+          (t.guessed in merchants[t.there] and
              not match?({_, :sure}, listed(t, keys[t.guessed])))
       end)
 
