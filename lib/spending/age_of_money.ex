@@ -6,7 +6,7 @@ defmodule Spending.AgeOfMoney do
   the 30 days up to it, each amount counting by its size.
 
   It is about the Accounts that money is spent from, `kinds/0`, among those the User
-  counts. What moved between two of them neither came nor went; what moved to another
+  counts, without those of a Deleted User, which no longer change. What moved between two of them neither came nor went; what moved to another
   one, such as a loan, went. What was in them before their first Transaction came on that
   day, as nobody knows when it really did, so what is spent of it is at least that old
   (`least`). What is spent before any money came is 0 days old, and the next money pays
@@ -43,7 +43,7 @@ defmodule Spending.AgeOfMoney do
     accounts =
       user
       |> Accounts.list()
-      |> Enum.filter(&(&1.counted and Account.kind(&1) in @kinds))
+      |> Enum.filter(&(&1.counted and Account.kind(&1) in @kinds and not Account.frozen?(&1)))
       |> Enum.group_by(& &1.currency)
 
     for {currency, accounts} <- Enum.sort(accounts),

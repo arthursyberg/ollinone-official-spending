@@ -4,6 +4,7 @@ defmodule Spending.BrowserYearInReviewTest do
 
   @own ~w(ana Checking Card Acme Rent Trattoria K) ++
          ["Corner Market", "Card bill", "Payment"] ++
+         Spending.Money.currencies() ++
          Enum.map(1..12, &Calendar.strftime(Date.new!(2026, &1, 1), "%b"))
 
   setup %{conn: conn} = ctx do

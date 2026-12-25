@@ -1689,6 +1689,10 @@ form + [role="status"]:not(:empty) {
 
 /* Year in review */
 
+.compared + p {
+  margin-top: 12px;
+}
+
 .highlights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
