@@ -63,7 +63,9 @@ defmodule SpendingWeb.AppCase do
     simplefin = opts[:simplefin] || start_simplefin(clock: clock)
     database = database(opts[:database] || :migrated)
     n = System.unique_integer([:positive])
-    {url, served} = if opts[:serve], do: serve(n), else: {SpendingWeb.Endpoint.url(), nil}
+
+    {url, server, served} =
+      if opts[:serve], do: serve(n), else: {SpendingWeb.Endpoint.url(), nil, nil}
 
     config =
       struct!(
@@ -100,7 +102,9 @@ defmodule SpendingWeb.AppCase do
         hub: hub,
         simplefin: simplefin,
         database: database,
-        url: url
+        url: url,
+        server: server,
+        served: served
       }
 
       use_app(app)
@@ -120,6 +124,19 @@ defmodule SpendingWeb.AppCase do
 
   @doc "Stops Spending as a restart would. Its database stays until the test ends."
   def stop_spending(app), do: stop_supervised!(app.id)
+
+  @doc """
+  Cuts every connection to an app started with `serve: true`, runs `meanwhile`, and
+  only then lets browsers reach it again.
+  """
+  def cut_off(%{server: server, served: served, instance: instance}, meanwhile) do
+    Agent.update(served, fn _ -> nil end)
+    {:ok, connections} = ThousandIsland.connection_pids(server)
+    for pid <- connections, do: Process.exit(pid, :kill)
+    result = meanwhile.()
+    Agent.update(served, fn _ -> instance end)
+    result
+  end
 
   @doc "Starts a stand-in Hub. Options: `:clock`."
   def start_hub(opts \\ []) do
@@ -315,8 +332,13 @@ defmodule SpendingWeb.AppCase do
       start_supervised!(
         {Bandit,
          plug: fn conn, _ ->
-           Instance.put(Agent.get(served, & &1))
-           SpendingWeb.Endpoint.call(conn, SpendingWeb.Endpoint.init([]))
+           # Nothing, not even an answer, while it is cut off
+           instance = Agent.get(served, & &1) || Process.exit(self(), :kill)
+           Instance.put(instance)
+
+           conn
+           |> Plug.Conn.register_before_send(&own_long_poll(&1, instance))
+           |> SpendingWeb.Endpoint.call(SpendingWeb.Endpoint.init([]))
          end,
          scheme: :https,
          ip: :loopback,
@@ -330,8 +352,26 @@ defmodule SpendingWeb.AppCase do
       )
 
     {:ok, {_, port}} = ThousandIsland.listener_info(server)
-    {"#{SpendingWeb.Endpoint.url()}:#{port}", served}
+    {"#{SpendingWeb.Endpoint.url()}:#{port}", server, served}
   end
+
+  # Phoenix keeps a page that long polls in a process that nothing leads from to this app.
+  # Its first answer has a token, in which that process is.
+  defp own_long_poll(%{request_path: "/live/longpoll", status: 410} = conn, instance) do
+    %{"token" => token} = conn.resp_body |> IO.iodata_to_binary() |> Jason.decode!()
+    [_, data, _] = String.split(token, ".")
+    data = data |> Base.url_decode64!(padding: false) |> :erlang.binary_to_term()
+    {{:v1, _, pid, _}, _, _} = data
+
+    :sys.replace_state(pid, fn state ->
+      Instance.put(instance)
+      state
+    end)
+
+    conn
+  end
+
+  defp own_long_poll(conn, _instance), do: conn
 
   @doc "The Hub sends `app` a Notice. Arguments are `StandInHub.signed_notice/3`'s."
   def send_notice(app, notice \\ %{}, opts \\ []) do

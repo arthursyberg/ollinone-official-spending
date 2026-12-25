@@ -250,19 +250,29 @@ defmodule SpendingWeb.Traces do
     _ in [Spending.Access.NotFound, Spending.Access.Forbidden] -> :none
   end
 
-  @doc "Opens every page the User can reach, to see what happens there while it is open."
+  @doc """
+  Opens every page the User can reach, to see what happens there while it is open. From
+  then on, this process gets what each is told.
+  """
   def watch(conn) do
+    # It ends when nothing holds it any more.
+    session = :trace.session_create(:watch, self(), [])
+    # What a page is told is an atom. The rest is its own clock, and LiveView's.
+    :trace.recv(session, [{[:_, :_, :"$1"], [{:is_atom, :"$1"}], []}], [])
+
     for {path, _} <- everything(conn), live?(path), {:ok, view, _} <- [try_live(conn, path)] do
       # A page that loads again ends the view.
       Process.unlink(view.pid)
-      {path, view, plain(render(view))}
+      was = plain(render(view))
+      :trace.process(session, view.pid, true, [:receive])
+      {path, view, was, session}
     end
   end
 
   @doc "Whatever was open with one of the words no longer has it."
   def assert_told(watched, words) do
     shown =
-      for {path, view, was} <- watched,
+      for {path, view, was, _} <- watched,
           Enum.any?(words, &String.contains?(was, &1)),
           do: {path, view}
 
@@ -270,10 +280,43 @@ defmodule SpendingWeb.Traces do
     until(fn -> Enum.all?(shown, fn {_, view} -> now(view) == :gone end) end)
   end
 
-  @doc "Nothing reached any open page."
+  @doc """
+  Nothing reached any open page, not even that something may have changed: when that came
+  would say something too. Only that Alerts were looked for is no trace, as the clock
+  alone does that for each User.
+  """
   def assert_untold(watched) do
-    for {path, view, was} <- watched, do: assert(now(view) == was, "#{path} changed while open")
+    settle_updates()
+    told = told()
+
+    for {path, view, was, _} <- watched do
+      assert now(view) == was, "#{path} changed while open"
+      assert Map.get(told, view.pid, []) -- [:alerts_checked] == [], "#{path} was told"
+    end
+
     :ok
+  end
+
+  defp told(told \\ %{}) do
+    receive do
+      {:trace, pid, :receive, what} ->
+        told |> Map.update(pid, [what], &[what | &1]) |> told()
+    after
+      0 -> told
+    end
+  end
+
+  @doc "Waits until every open page was told of what changed until now."
+  def settle_updates do
+    # A sync says that it is done just before it tells.
+    Process.sleep(50)
+    repo = Spending.Instance.current().repo
+
+    for pid <-
+          Registry.select(Spending.Registry, [
+            {{{Spending.Updates, repo, :_}, :"$1", :_}, [], [:"$1"]}
+          ]),
+        do: until(fn -> not match?(%{waiting: true}, :sys.get_state(pid, 60_000)) end)
   end
 
   defp now(view) do

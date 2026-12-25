@@ -64,7 +64,8 @@ defmodule Spending.SharedPrivacyTest do
     for word <- ["Jewels", "Shopping", "party"], do: assert(shown(ctx.ben, ring) =~ word)
 
     for page <- ["/", "/transactions", "/review", "/connections", "/rules", path, ring, unsure] do
-      html = ctx.ben |> open(page) |> render()
+      # Without its tokens, which may have any letters in them
+      html = ctx.ben |> open(page) |> render() |> String.replace(~r/ data-phx-\S+="[^"]*"/, "")
 
       for secret <- [
             "For Ben",

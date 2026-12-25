@@ -19,8 +19,8 @@ defmodule SpendingWeb.SyncCase do
     end
   end
 
-  setup do
-    app = start_spending()
+  setup ctx do
+    app = start_spending(config: ctx[:config] || [])
     bank = StandInSimpleFIN.add_bank(app.simplefin, "Village Bank")
     account = StandInSimpleFIN.add_account(app.simplefin, bank, name: "Checking", balance: "100")
     conn = sign_in(app, "ana")
