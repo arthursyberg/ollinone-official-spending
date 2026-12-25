@@ -341,9 +341,9 @@ defmodule Spending.Sync do
     end
   end
 
-  # Saves an answer about the days in `range`, with its errors after those given. Returns each Account the
-  # Connection feeds, whether the answer is complete for it, and when the first
-  # settled Transaction in it was posted.
+  # Saves an answer about the days in `range`, with its errors after those given.
+  # Returns each Account the Connection feeds, whether the answer is complete for
+  # it, and when the first settled Transaction in it was posted.
   defp take(connection, answer, range, errors) do
     new = for error <- answer.errors, do: Map.new(error, fn {k, v} -> {"#{k}", v} end)
 

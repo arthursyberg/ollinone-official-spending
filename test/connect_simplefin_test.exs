@@ -76,7 +76,7 @@ defmodule Spending.ConnectSimpleFINTest do
     assert accounts =~ "Euros €7.50"
 
     assert shown(conn, "/transactions") =~
-             "Coffee Jun 15, 2026, Checking To Review Coffee −$4.00 " <>
+             "Coffee Jun 15, 2026, Checking, Pending To Review Coffee −$4.00 " <>
                "Corner Market Jun 12, 2026, Checking To Review Groceries −$30.25 " <>
                "Paycheck Mar 7, 2026, Checking Paycheck +$2,000.00"
 
