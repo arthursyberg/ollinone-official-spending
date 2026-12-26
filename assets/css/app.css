@@ -1004,7 +1004,8 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-.category svg {
+.category svg,
+.category .icon {
   flex: none;
 }
 
@@ -1342,9 +1343,15 @@ kbd {
 }
 
 .viewers li {
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 6px 0;
+}
+
+.viewers b {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 #shared > * + * {
@@ -1693,8 +1700,9 @@ form + [role="status"]:not(:empty) {
 }
 
 .budget-form .row input {
-  width: 110px;
+  width: min(130px, 100%);
   height: 44px;
+  margin-left: auto;
   padding: 0 10px;
   border: 2.5px solid var(--ink);
   border-radius: 0;
@@ -2844,6 +2852,60 @@ form + [role="status"]:not(:empty) {
   .changes li {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+
+  .rows a {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .rows a > span:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .costs .cost {
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .rules li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .rules li .actions {
+    flex-basis: 100%;
+  }
+
+  .calendar,
+  .calendar tbody,
+  .calendar tr,
+  .calendar td {
+    display: block;
+    width: 100%;
+  }
+
+  .calendar thead,
+  .calendar .outside {
+    display: none;
+  }
+
+  .calendar td {
+    height: auto;
+    min-height: 0;
+    margin-top: -2.5px;
+  }
+
+  .calendar a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
   }
 }
 

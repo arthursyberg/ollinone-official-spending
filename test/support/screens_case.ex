@@ -26,11 +26,8 @@ defmodule SpendingWeb.ScreensCase do
     end
   end
 
-  # Screens belonging to #41 and #42, skipped at sizes other than 1440x900 until those land.
+  # Screens belonging to #42, skipped at sizes other than 1440x900 until that lands.
   @later_routes ~w(
-    /budgets /budgets/new /budgets/:id /budgets/:id/share
-    /bills /bills/:id
-    /goals /goals/new /goals/:id
     /forecast /net-worth /possessions/new /possessions/:id /reports /year-in-review
   )
 
