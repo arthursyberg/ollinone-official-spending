@@ -26,10 +26,42 @@ defmodule SpendingWeb.ScreensCase do
     end
   end
 
-  def walk(%{conn: page}, size) do
+  # Screens belonging to #40, #41, and #42, skipped at sizes other than 1440x900 until those land.
+  @later_routes ~w(
+    /transactions /review /transactions/:id
+    /accounts/new /accounts/:id /accounts/:id/edit /accounts/:id/delete /accounts/:id/share /accounts/:id/transactions/new
+    /categories /categories/new /categories/:id /categories/:id/delete
+    /rules /rules/new /rules/:id
+    /budgets /budgets/new /budgets/:id /budgets/:id/share
+    /bills /bills/:id
+    /goals /goals/new /goals/:id
+    /forecast /net-worth /possessions/new /possessions/:id /reports /year-in-review
+  )
+
+  def later_routes, do: @later_routes
+
+  @sizes [
+    {320, 568},
+    {568, 320},
+    {768, 1024},
+    {1280, 800},
+    {1920, 1080},
+    {3840, 2160}
+  ]
+
+  def sizes, do: @sizes
+
+  def walk(%{conn: page} = ctx, size) do
+    assert @later_routes -- Screens.routes() == []
+    viewport = ctx[:viewport] || %{width: 1440, height: 900}
     app = start_spending(serve: true)
     user = Screens.fill(app, size)
-    paths = Screens.addresses(user, size)
+
+    paths =
+      user
+      |> Screens.addresses(size)
+      |> maybe_skip_later(viewport)
+
     page = browser_sign_in(page, app, user.name)
 
     wrong =
@@ -38,6 +70,94 @@ defmodule SpendingWeb.ScreensCase do
       end
 
     assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
+  end
+
+  @doc "Walks the responsive screens across every viewport in `sizes/0`, in light and dark."
+  def walk_sizes(%{conn: page}, size) do
+    assert @later_routes -- Screens.routes() == []
+    app = start_spending(serve: true)
+    user = Screens.fill(app, size)
+    paths = user |> Screens.addresses(size) |> Enum.reject(&(Screens.route(&1) in @later_routes))
+    page = browser_sign_in(page, app, user.name)
+
+    wrong =
+      for path <- paths, what <- look_sizes(page, app, path, size) do
+        "#{path}: #{what}"
+      end
+
+    assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
+  end
+
+  defp maybe_skip_later(paths, %{width: 1440, height: 900}), do: paths
+
+  defp maybe_skip_later(paths, _viewport) do
+    Enum.reject(paths, &(Screens.route(&1) in @later_routes))
+  end
+
+  defp look_sizes(page, app, path, size) do
+    page |> visit(app.url <> path) |> assert_live()
+    initial = check_all_sizes(page, path, size, "")
+
+    opened =
+      if ask(page, open_all()) > 0 do
+        assert_live(page)
+        ask(page, "new Promise(done => setTimeout(() => done(true), 150))")
+        for what <- check_all_sizes(page, path, size, "+opened"), do: "opened: " <> what
+      else
+        []
+      end
+
+    dialogs =
+      for id <- ask(page, "[...document.querySelectorAll('dialog')].map(d => d.id)"),
+          !Process.put({:looked_at, id}, true),
+          w <- dialog_sizes(page, id, path, size) do
+        "##{id}: #{w}"
+      end
+
+    initial ++ opened ++ dialogs
+  end
+
+  defp dialog_sizes(page, id, path, size) do
+    ask(page, "document.getElementById('#{id}').showModal(), true")
+    wrong = check_all_sizes(page, path, size, "+" <> id)
+    ask(page, "document.getElementById('#{id}').close(), true")
+    wrong
+  end
+
+  defp check_all_sizes(page, path, size, suffix) do
+    for {w, h} <- @sizes, what <- check_size(page, path, size, suffix, w, h) do
+      "#{w}x#{h}: #{what}"
+    end
+  end
+
+  defp check_size(page, path, size, suffix, w, h) do
+    resize(page, w, h)
+    label = "#{size}-#{w}x#{h}"
+    picture(page, path <> suffix, label, "light")
+    in_light = axe(page, ["color-contrast"]) ++ ask(page, layout())
+    dark(page, true)
+    picture(page, path <> suffix, label, "dark")
+    in_dark = for what <- axe(page, ["color-contrast"]), do: "dark: " <> what
+    dark(page, false)
+    in_light ++ in_dark
+  end
+
+  defp resize(page, width, height) do
+    PhoenixTest.Playwright.unwrap(page, fn %{page_id: page_id} ->
+      response =
+        PlaywrightEx.Connection.send(
+          PlaywrightEx.Supervisor.Connection,
+          %{
+            guid: page_id,
+            method: :setViewportSize,
+            params: %{viewportSize: %{width: width, height: height}}
+          },
+          5_000
+        )
+
+      if response[:error], do: raise("setViewportSize failed: #{inspect(response[:error])}")
+      page
+    end)
   end
 
   defp look(page, app, path, size) do

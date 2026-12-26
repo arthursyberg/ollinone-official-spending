@@ -105,7 +105,7 @@ defmodule SpendingWeb.MonthCircle do
         aria-controls="left-sum"
       >
         <span>{@label}</span>
-        <span class="big" style={"font-size: #{@size}cqw"}>{@amount}</span>
+        <span class="big" style={"font-size: max(9.5px, #{@size}cqw)"}>{@amount}</span>
         <span class="note">{@note}</span>
         <small>
           {if @plan.ended, do: gettext("See the sum"), else: gettext("An estimate. See the sum")}

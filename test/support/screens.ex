@@ -73,7 +73,8 @@ defmodule SpendingWeb.Screens do
     |> LazyHTML.attribute("href")
   end
 
-  defp route(link) do
+  @doc "The router pattern for a concrete path."
+  def route(link) do
     case Phoenix.Router.route_info(SpendingWeb.Router, "GET", URI.parse(link).path, "") do
       %{route: route} -> route
       :error -> nil

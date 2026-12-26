@@ -4,6 +4,7 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks} from "phoenix-colocated/spending"
 import topbar from "../vendor/topbar"
 import "./theme"
+import "./menu"
 import "./shortcuts"
 import {holdPlace, keepPlace} from "./place"
 
