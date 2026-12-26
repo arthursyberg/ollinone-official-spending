@@ -63,6 +63,14 @@ function activate(picture, item) {
   showTip(picture, item)
 }
 
+function toggle(picture, item, active) {
+  if (active) {
+    clearPicture(picture)
+  } else {
+    activate(picture, item)
+  }
+}
+
 document.addEventListener("click", event => {
   const tipLink = event.target.closest(".picture-tip-link")
   if (tipLink) {
@@ -93,11 +101,7 @@ document.addEventListener("click", event => {
       activate(picture, item)
     }
   } else {
-    if (activeAtDown === item) {
-      clearPicture(picture)
-    } else {
-      activate(picture, item)
-    }
+    toggle(picture, item, activeAtDown === item)
   }
 }, true)
 
@@ -115,11 +119,7 @@ document.addEventListener("keydown", event => {
 
   if ((event.key === "Enter" || event.key === " ") && item.tagName.toLowerCase() !== "a") {
     event.preventDefault()
-    if (item.classList.contains("active")) {
-      clearPicture(picture)
-    } else {
-      activate(picture, item)
-    }
+    toggle(picture, item, item.classList.contains("active"))
     return
   }
 

@@ -84,10 +84,7 @@ defmodule SpendingWeb.Bubbles do
           </g>
         </.link>
       </svg>
-      <div class="picture-tip" aria-live="polite" hidden>
-        <span data-tip-text></span>
-        <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
-      </div>
+      <.picture_tip />
     </div>
     """
   end

@@ -128,10 +128,7 @@ defmodule SpendingWeb.MonthCircle do
           {if @plan.ended, do: gettext("See the sum"), else: gettext("An estimate. See the sum")}
         </small>
       </button>
-      <div class="picture-tip" aria-live="polite" hidden>
-        <span data-tip-text></span>
-        <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
-      </div>
+      <.picture_tip />
     </div>
     <div class="month-legend">
       <span :if={@limit}>
