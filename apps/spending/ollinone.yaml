@@ -3,7 +3,9 @@
 # never lower `dataVersion`.
 id: fyi.ollinone.spending
 name: Spending
-version: 0.1.0
+version: 0.2.0
+changes: |-
+  Works in a browser on any screen, from phones to wide monitors, with touch alone and with the keyboard alone.
 license: MIT
 author: OllinOne
 # The Shop's list shows the first two lines or so, an App's page all of it.
