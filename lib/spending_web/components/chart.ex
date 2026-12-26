@@ -61,31 +61,45 @@ defmodule SpendingWeb.Chart do
       )
 
     ~H"""
-    <figure id={@id} class={["chart", @estimate && "estimate"]} aria-label={@title}>
+    <figure
+      id={@id}
+      class={["chart", @estimate && "estimate"]}
+      aria-label={@title}
+      data-picture
+      data-roving
+    >
       <div class="chart-scroll">
-        <svg viewBox={"0 0 #{@width} #{@height}"} aria-hidden="true">
-          <g :for={{amount, y} <- @ticks}>
-            <line
-              class={["grid", Decimal.equal?(amount, 0) && "zero"]}
-              x1={@left}
-              x2={@right}
-              y1={y}
-              y2={y}
-            />
-            <text x={@left - 10} y={y + 5} text-anchor="end">
-              {Money.short(amount, @currency, @most)}
+        <svg viewBox={"0 0 #{@width} #{@height}"} role="group" aria-label={@title}>
+          <g aria-hidden="true">
+            <g :for={{amount, y} <- @ticks}>
+              <line
+                class={["grid", Decimal.equal?(amount, 0) && "zero"]}
+                x1={@left}
+                x2={@right}
+                y1={y}
+                y2={y}
+              />
+              <text x={@left - 10} y={y + 5} text-anchor="end">
+                {Money.short(amount, @currency, @most)}
+              </text>
+            </g>
+            <text :for={{date, x, anchor} <- @dates} x={x} y={@height - 10} text-anchor={anchor}>
+              {day(date)}
             </text>
+            <polyline :if={@compared != []} class="second" points={@second} />
+            <polyline class="outline" points={@line} />
+            <polyline class="line" points={@line} />
+            <circle class="end" cx={@last.x} cy={@last.y} r="7" />
           </g>
-          <text :for={{date, x, anchor} <- @dates} x={x} y={@height - 10} text-anchor={anchor}>
-            {day(date)}
-          </text>
-          <polyline :if={@compared != []} class="second" points={@second} />
-          <polyline class="outline" points={@line} />
-          <polyline class="line" points={@line} />
-          <circle class="end" cx={@last.x} cy={@last.y} r="7" />
-          <.place :for={mark <- @marks} path={mark.path}>
+          <.place
+            :for={{mark, index} <- Enum.with_index(@marks)}
+            path={mark.path}
+            tabindex={if(index == 0, do: "0", else: "-1")}
+            tip={"#{day(mark.date)}: #{Money.format(mark.amount, @currency)}"}
+            label={"#{day(mark.date)}: #{Money.format(mark.amount, @currency)}"}
+          >
             <rect class="target" x={mark.from} y={@top} width={mark.width} height={@bottom - @top} />
-            <g class="tip">
+            <g class="tip" aria-hidden="true">
               <line x1={mark.x} x2={mark.x} y1={@top} y2={@bottom} />
               <circle class="end" cx={mark.x} cy={mark.y} r="7" />
               <rect x={mark.tip} y={@top} width={@tip} height="58" />
@@ -97,6 +111,7 @@ defmodule SpendingWeb.Chart do
           </.place>
         </svg>
       </div>
+      <.picture_tip />
       <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <div class="table-scroll">
@@ -198,42 +213,50 @@ defmodule SpendingWeb.Chart do
       )
 
     ~H"""
-    <figure id={@id} class="chart" aria-label={@title}>
+    <figure id={@id} class="chart" aria-label={@title} data-picture data-roving>
       <.legend>
         <:key class="in">{gettext("In")}</:key>
         <:key class="out">{gettext("Out")}</:key>
         <:key class="moved">{gettext("Moved between Accounts")}</:key>
       </.legend>
       <div class="chart-scroll">
-        <svg viewBox={"0 0 #{@width} #{@height}"} aria-hidden="true">
-          <g :for={{amount, y} <- @ticks}>
-            <line
-              class={["grid", Decimal.equal?(amount, 0) && "zero"]}
-              x1={@left}
-              x2={@right}
-              y1={y}
-              y2={y}
-            />
-            <text x={@left - 10} y={y + 5} text-anchor="end">
-              {Money.short(amount, @currency, @most)}
-            </text>
+        <svg viewBox={"0 0 #{@width} #{@height}"} role="group" aria-label={@title}>
+          <g aria-hidden="true">
+            <g :for={{amount, y} <- @ticks}>
+              <line
+                class={["grid", Decimal.equal?(amount, 0) && "zero"]}
+                x1={@left}
+                x2={@right}
+                y1={y}
+                y2={y}
+              />
+              <text x={@left - 10} y={y + 5} text-anchor="end">
+                {Money.short(amount, @currency, @most)}
+              </text>
+            </g>
+            <g :for={mark <- @marks}>
+              <rect
+                :for={bar <- mark.bars}
+                class={["column", bar.class, @thin && "thin"]}
+                x={bar.x}
+                y={bar.y}
+                width={@bar}
+                height={bar.height}
+              />
+              <text :if={mark.name} x={mark.middle} y={@height - 10} text-anchor="middle">
+                {mark.name}
+              </text>
+            </g>
           </g>
-          <g :for={mark <- @marks}>
-            <rect
-              :for={bar <- mark.bars}
-              class={["column", bar.class, @thin && "thin"]}
-              x={bar.x}
-              y={bar.y}
-              width={@bar}
-              height={bar.height}
-            />
-            <text :if={mark.name} x={mark.middle} y={@height - 10} text-anchor="middle">
-              {mark.name}
-            </text>
-          </g>
-          <.place :for={mark <- @marks} path={mark.path}>
+          <.place
+            :for={{mark, index} <- Enum.with_index(@marks)}
+            path={mark.path}
+            tabindex={if(index == 0, do: "0", else: "-1")}
+            tip={month_tip(mark.row, @currency)}
+            label={month_tip(mark.row, @currency)}
+          >
             <rect class="target" x={mark.from} y={@top} width={@step} height={@bottom - @top} />
-            <g class="tip">
+            <g class="tip" aria-hidden="true">
               <rect x={mark.tip} y={@top} width={@tip} height="96" />
               <text class="value" x={mark.tip + 12} y={@top + 24}>{month(mark.row.name)}</text>
               <text x={mark.tip + 12} y={@top + 45}>
@@ -249,6 +272,7 @@ defmodule SpendingWeb.Chart do
           </.place>
         </svg>
       </div>
+      <.picture_tip />
       <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <div class="table-scroll">
@@ -462,31 +486,45 @@ defmodule SpendingWeb.Chart do
       )
 
     ~H"""
-    <figure id={@id} class="chart flow" aria-label={@title}>
+    <figure id={@id} class="chart flow" aria-label={@title} data-picture>
       <div class="chart-scroll">
-        <svg viewBox={"0 -2 #{@width} #{@height}"} aria-hidden="true">
-          <.place :for={band <- @came ++ @went} path={band.path}>
+        <svg viewBox={"0 -2 #{@width} #{@height}"} role="group" aria-label={@title}>
+          <.place
+            :for={band <- @came ++ @went}
+            path={band.path}
+            tip={"#{band_name(band)}: #{Money.format(band.amount, @report.currency)}"}
+          >
             <title>{band_name(band)}: {Money.format(band.amount, @report.currency)}</title>
-            <path class="band" d={band.d} style={"fill: #{band_color(band)}"} />
-            <g
-              :if={icon = band_icon(band)}
-              transform={"translate(#{band.icon_x} #{band.label_y - 13})"}
-            >
-              <rect width="26" height="26" style={"fill: #{band_color(band)}"} />
-              <path
-                class="sign"
-                d={CategoryIcons.path(icon)}
-                transform="translate(3.4 3.4) scale(0.8)"
-              />
+            <g aria-hidden="true">
+              <path class="band" d={band.d} style={"fill: #{band_color(band)}"} />
+              <g
+                :if={icon = band_icon(band)}
+                transform={"translate(#{band.icon_x} #{band.label_y - 13})"}
+              >
+                <rect width="26" height="26" style={"fill: #{band_color(band)}"} />
+                <path
+                  class="sign"
+                  d={CategoryIcons.path(icon)}
+                  transform="translate(3.4 3.4) scale(0.8)"
+                />
+              </g>
+              <text x={band.label_x} y={band.label_y + 5} text-anchor={band.anchor}>
+                {short(band_name(band))}
+                <tspan class="value">{Money.format(band.amount, @report.currency)}</tspan>
+              </text>
             </g>
-            <text x={band.label_x} y={band.label_y + 5} text-anchor={band.anchor}>
-              {short(band_name(band))}
-              <tspan class="value">{Money.format(band.amount, @report.currency)}</tspan>
-            </text>
           </.place>
-          <rect class="middle" x={@middle.x} y={@middle.y} width="40" height={@middle.height} />
+          <rect
+            class="middle"
+            x={@middle.x}
+            y={@middle.y}
+            width="40"
+            height={@middle.height}
+            aria-hidden="true"
+          />
         </svg>
       </div>
+      <.picture_tip />
       <details id={"#{@id}-table"} phx-mounted={JS.ignore_attributes("open")}>
         <summary>{gettext("As a table")}</summary>
         <div class="table-scroll">
@@ -575,15 +613,56 @@ defmodule SpendingWeb.Chart do
   defp short(name),
     do: if(String.length(name) > 24, do: String.slice(name, 0, 23) <> "…", else: name)
 
-  attr :path, :string, required: true
+  attr :path, :any, default: nil
+  attr :tip, :string, required: true
+  attr :label, :string, default: nil
+  attr :tabindex, :string, default: nil
   slot :inner_block, required: true
 
-  # The keyboard finds the same links in the table.
   defp place(assigns) do
     ~H"""
-    <.link :if={@path} navigate={@path} class="place" tabindex="-1">{render_slot(@inner_block)}</.link>
-    <g :if={!@path} class="place">{render_slot(@inner_block)}</g>
+    <.link
+      :if={@path}
+      navigate={@path}
+      class="place"
+      tabindex={@tabindex}
+      data-picture-item
+      data-tip={@tip}
+      aria-label={@label}
+    >
+      {render_slot(@inner_block)}
+    </.link>
+    <g
+      :if={!@path}
+      class="place"
+      role="button"
+      tabindex={@tabindex || "0"}
+      data-picture-item
+      data-tip={@tip}
+      aria-label={@label}
+    >
+      {render_slot(@inner_block)}
+    </g>
     """
+  end
+
+  defp picture_tip(assigns) do
+    ~H"""
+    <div class="picture-tip" aria-live="polite" hidden>
+      <span data-tip-text></span>
+      <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
+    </div>
+    """
+  end
+
+  defp month_tip(row, currency) do
+    [
+      month(row.name),
+      "#{gettext("In")} #{Money.format(row.now.in.all, currency)}",
+      "#{gettext("Out")} #{Money.format(row.now.out.all, currency)}",
+      "#{gettext("Net")} #{Money.format(row.now.net, currency)}"
+    ]
+    |> Enum.join(" · ")
   end
 
   # Floats are only for where things are drawn.

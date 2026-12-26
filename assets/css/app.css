@@ -600,7 +600,8 @@ kbd {
   text-decoration: none;
 }
 
-.net-total a:hover .amount {
+.net-total a:hover .amount,
+.net-total a:focus-visible .amount {
   text-decoration: underline;
 }
 
@@ -724,7 +725,8 @@ kbd {
   text-decoration: none;
 }
 
-.cards a:hover .name {
+.cards a:hover .name,
+.cards a:focus-visible .name {
   text-decoration: underline;
 }
 
@@ -804,7 +806,8 @@ kbd {
   text-decoration: none;
 }
 
-.rows a:hover b:first-child {
+.rows a:hover b:first-child,
+.rows a:focus-visible b:first-child {
   text-decoration: underline;
 }
 
@@ -935,8 +938,20 @@ kbd {
   pointer-events: none;
 }
 
-.chart .place:hover .tip {
+.chart .place {
+  outline: 0;
+}
+
+.chart .place:hover .tip,
+.chart .place:focus-visible .tip,
+.chart .place.active .tip {
   visibility: visible;
+}
+
+.chart .place:focus-visible .target {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
 }
 
 .chart .tip line {
@@ -1490,7 +1505,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.coming-up a:hover .what {
+.coming-up a:hover .what,
+.coming-up a:focus-visible .what {
   text-decoration: underline;
 }
 
@@ -1597,7 +1613,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.calendar a:hover {
+.calendar a:hover,
+.calendar a:focus-visible {
   text-decoration: underline;
 }
 
@@ -1637,7 +1654,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.limits a:hover .name {
+.limits a:hover .name,
+.limits a:focus-visible .name {
   text-decoration: underline;
 }
 
@@ -1914,7 +1932,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.sums a:hover {
+.sums a:hover,
+.sums a:focus-visible {
   text-decoration: underline;
 }
 
@@ -1951,7 +1970,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.highlights a:hover {
+.highlights a:hover,
+.highlights a:focus-visible {
   text-decoration: underline;
 }
 
@@ -2053,8 +2073,15 @@ form + [role="status"]:not(:empty) {
   font-weight: 700;
 }
 
-.flow .place:hover text {
+.flow .place:hover text,
+.flow .place:focus-visible text,
+.flow .place.active text {
   text-decoration: underline;
+}
+
+.flow .place:focus-visible .band {
+  stroke-width: 4.5;
+  stroke-dasharray: 6 4;
 }
 
 .ways h3,
@@ -2086,7 +2113,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.bars a:hover .amount {
+.bars a:hover .amount,
+.bars a:focus-visible .amount {
   text-decoration: underline;
 }
 
@@ -2343,8 +2371,43 @@ form + [role="status"]:not(:empty) {
   stroke-width: 2.5;
 }
 
-.month-circle .day:hover .spent {
+.month-circle .day:hover .spent,
+.month-circle .day:focus-visible .spent,
+.month-circle .day.active .spent {
   stroke-width: 4.5;
+}
+
+.month-circle .day,
+.month-circle .bill {
+  outline: 0;
+}
+
+.month-circle .day:focus-visible .spent {
+  stroke-dasharray: 4 3;
+}
+
+.month-circle .bill:hover circle,
+.month-circle .bill:focus-visible circle,
+.month-circle .bill.active circle {
+  stroke-width: 4;
+}
+
+.month-circle .bill:focus-visible circle {
+  stroke-dasharray: 4 3;
+}
+
+.picture-tip:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .month-circle .ok,
@@ -2518,7 +2581,8 @@ form + [role="status"]:not(:empty) {
 }
 
 .bubbles a:hover .bubble,
-.bubbles a:focus-visible .bubble {
+.bubbles a:focus-visible .bubble,
+.bubbles a.active .bubble {
   stroke-width: 6;
 }
 
@@ -2631,7 +2695,8 @@ form + [role="status"]:not(:empty) {
   background: var(--track);
 }
 
-#latest .rows a:hover b:first-child {
+#latest .rows a:hover b:first-child,
+#latest .rows a:focus-visible b:first-child {
   text-decoration: underline;
 }
 
@@ -2675,7 +2740,8 @@ form + [role="status"]:not(:empty) {
   font-size: 20px;
 }
 
-.overview-cards .net-worth:hover span {
+.overview-cards .net-worth:hover span,
+.overview-cards .net-worth:focus-visible span {
   text-decoration: underline;
 }
 
