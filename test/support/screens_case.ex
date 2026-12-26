@@ -26,10 +26,6 @@ defmodule SpendingWeb.ScreensCase do
     end
   end
 
-  @later_routes ~w()
-
-  def later_routes, do: @later_routes
-
   @sizes [
     {320, 568},
     {568, 320},
@@ -41,17 +37,10 @@ defmodule SpendingWeb.ScreensCase do
 
   def sizes, do: @sizes
 
-  def walk(%{conn: page} = ctx, size) do
-    assert @later_routes -- Screens.routes() == []
-    viewport = ctx[:viewport] || %{width: 1440, height: 900}
+  def walk(%{conn: page}, size) do
     app = start_spending(serve: true)
     user = Screens.fill(app, size)
-
-    paths =
-      user
-      |> Screens.addresses(size)
-      |> maybe_skip_later(viewport)
-
+    paths = Screens.addresses(user, size)
     page = browser_sign_in(page, app, user.name)
 
     wrong =
@@ -62,12 +51,11 @@ defmodule SpendingWeb.ScreensCase do
     assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
   end
 
-  @doc "Walks the responsive screens across every viewport in `sizes/0`, in light and dark."
+  @doc "Walks the screens across every viewport in `sizes/0`, in light and dark."
   def walk_sizes(%{conn: page}, size) do
-    assert @later_routes -- Screens.routes() == []
     app = start_spending(serve: true)
     user = Screens.fill(app, size)
-    paths = user |> Screens.addresses(size) |> Enum.reject(&(Screens.route(&1) in @later_routes))
+    paths = Screens.addresses(user, size)
     page = browser_sign_in(page, app, user.name)
 
     wrong =
@@ -76,12 +64,6 @@ defmodule SpendingWeb.ScreensCase do
       end
 
     assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
-  end
-
-  defp maybe_skip_later(paths, %{width: 1440, height: 900}), do: paths
-
-  defp maybe_skip_later(paths, _viewport) do
-    Enum.reject(paths, &(Screens.route(&1) in @later_routes))
   end
 
   defp look_sizes(page, app, path, size) do
