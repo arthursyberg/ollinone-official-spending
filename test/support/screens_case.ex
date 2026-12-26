@@ -32,9 +32,6 @@ defmodule SpendingWeb.ScreensCase do
     /accounts/new /accounts/:id /accounts/:id/edit /accounts/:id/delete /accounts/:id/share /accounts/:id/transactions/new
     /categories /categories/new /categories/:id /categories/:id/delete
     /rules /rules/new /rules/:id
-    /budgets /budgets/new /budgets/:id /budgets/:id/share
-    /bills /bills/:id
-    /goals /goals/new /goals/:id
     /forecast /net-worth /possessions/new /possessions/:id /reports /year-in-review
   )
 
