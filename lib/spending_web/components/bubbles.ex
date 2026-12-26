@@ -39,48 +39,56 @@ defmodule SpendingWeb.Bubbles do
       )
 
     ~H"""
-    <svg
-      class="bubbles"
-      id="bubbles"
-      role="group"
-      viewBox={"0 0 #{@width} #{@height}"}
-      aria-label={gettext("What each Category took. The area of a circle is the amount.")}
-    >
-      <.link
-        :for={b <- @bubbles}
-        navigate={b.path}
-        class={b.small && "small"}
+    <div class="bubbles-box" data-picture>
+      <svg
+        class="bubbles"
+        id="bubbles"
+        role="group"
+        viewBox={"0 0 #{@width} #{@height}"}
+        aria-label={gettext("What each Category took. The area of a circle is the amount.")}
       >
-        <title>{b.label}</title>
-        <g aria-hidden="true">
-          <circle class="shade" cx={b.x + 5} cy={b.y + 5} r={b.r} />
-          <circle class="bubble" cx={b.x} cy={b.y} r={b.r} style={"fill: var(--#{b.color})"} />
-          <g
-            :if={!b.small}
-            class={["sign", b.color == "track" && "plain"]}
-            transform={"translate(#{r1(b.x - b.icon_size / 2)} #{r1(b.y - b.r * 0.57)}) scale(#{Float.round(b.icon_size / 24, 3)})"}
-          >
-            <SpendingWeb.CategoryIcons.paths name={b.icon} />
+        <.link
+          :for={b <- @bubbles}
+          navigate={b.path}
+          class={b.small && "small"}
+          data-picture-item
+          data-tip={b.label}
+        >
+          <title>{b.label}</title>
+          <g aria-hidden="true">
+            <circle class="shade" cx={b.x + 5} cy={b.y + 5} r={b.r} />
+            <circle class="bubble" cx={b.x} cy={b.y} r={b.r} style={"fill: var(--#{b.color})"} />
+            <g
+              :if={!b.small}
+              class={["sign", b.color == "track" && "plain"]}
+              transform={"translate(#{r1(b.x - b.icon_size / 2)} #{r1(b.y - b.r * 0.57)}) scale(#{Float.round(b.icon_size / 24, 3)})"}
+            >
+              <SpendingWeb.CategoryIcons.paths name={b.icon} />
+            </g>
+            <text
+              class={["name", b.color == "track" && "plain"]}
+              x={b.x}
+              y={b.name_y}
+              font-size={b.name_size}
+            >
+              {b.short}
+            </text>
+            <text
+              class={["value", b.color == "track" && "plain"]}
+              x={b.x}
+              y={b.value_y}
+              font-size={b.value_size}
+            >
+              {b.amount}
+            </text>
           </g>
-          <text
-            class={["name", b.color == "track" && "plain"]}
-            x={b.x}
-            y={b.name_y}
-            font-size={b.name_size}
-          >
-            {b.short}
-          </text>
-          <text
-            class={["value", b.color == "track" && "plain"]}
-            x={b.x}
-            y={b.value_y}
-            font-size={b.value_size}
-          >
-            {b.amount}
-          </text>
-        </g>
-      </.link>
-    </svg>
+        </.link>
+      </svg>
+      <div class="picture-tip" aria-live="polite" hidden>
+        <span data-tip-text></span>
+        <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
+      </div>
+    </div>
     """
   end
 

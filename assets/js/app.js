@@ -6,6 +6,7 @@ import topbar from "../vendor/topbar"
 import "./theme"
 import "./menu"
 import "./shortcuts"
+import "./pictures"
 import {holdPlace, keepPlace} from "./place"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
