@@ -4,7 +4,9 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks} from "phoenix-colocated/spending"
 import topbar from "../vendor/topbar"
 import "./theme"
+import {keepMenu} from "./menu"
 import "./shortcuts"
+import "./pictures"
 import {holdPlace, keepPlace} from "./place"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
@@ -12,7 +14,13 @@ const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
   hooks,
-  dom: {onPatchStart: holdPlace, onPatchEnd: keepPlace},
+  dom: {
+    onPatchStart: holdPlace,
+    onPatchEnd() {
+      keepMenu()
+      keepPlace()
+    },
+  },
 })
 
 // Whoever wants no motion gets a bar that stands still.

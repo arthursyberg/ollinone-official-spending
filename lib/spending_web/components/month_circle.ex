@@ -45,13 +45,20 @@ defmodule SpendingWeb.MonthCircle do
       )
 
     ~H"""
-    <div class="month-circle">
-      <svg viewBox="10 10 580 580" aria-hidden="true">
-        <circle class="shade" cx="306" cy="306" r="146" />
-        <circle class="disc" cx="300" cy="300" r="146" />
-        <circle :if={@limit} class="dotted" cx="300" cy="300" r={@dotted} />
-        <g :for={day <- @days} transform={"rotate(#{day.angle} 300 300)"}>
-          <.link navigate={day.path} class="day" tabindex="-1">
+    <div class="month-circle" data-picture data-roving>
+      <svg viewBox="10 10 580 580" role="group" aria-label={gettext("Days of the month")}>
+        <circle class="shade" cx="306" cy="306" r="146" aria-hidden="true" />
+        <circle class="disc" cx="300" cy="300" r="146" aria-hidden="true" />
+        <circle :if={@limit} class="dotted" cx="300" cy="300" r={@dotted} aria-hidden="true" />
+        <g :for={{day, index} <- Enum.with_index(@days)} transform={"rotate(#{day.angle} 300 300)"}>
+          <.link
+            navigate={day.path}
+            class="day"
+            tabindex={if(index == 0, do: "0", else: "-1")}
+            data-picture-item
+            data-tip={day.title}
+            aria-label={day.title}
+          >
             <title>{day.title}</title>
             <rect class="target" x="286" y="26" width="28" height="118" />
             <rect
@@ -64,7 +71,14 @@ defmodule SpendingWeb.MonthCircle do
             />
           </.link>
         </g>
-        <text :for={day <- @days} :if={day.cut} class="cut" x={day.cut.x} y={day.cut.y}>
+        <text
+          :for={day <- @days}
+          :if={day.cut}
+          class="cut"
+          x={day.cut.x}
+          y={day.cut.y}
+          aria-hidden="true"
+        >
           {day.cut.text}
         </text>
         <.link
@@ -73,6 +87,9 @@ defmodule SpendingWeb.MonthCircle do
           navigate={bill_path(day.bills)}
           class="bill"
           tabindex="-1"
+          data-picture-item
+          data-tip={names(day.bills)}
+          aria-label={names(day.bills)}
         >
           <title>{names(day.bills)}</title>
           <circle cx={day.sign.x} cy={day.sign.y} r="14" />
@@ -86,7 +103,7 @@ defmodule SpendingWeb.MonthCircle do
             <SpendingWeb.Components.paths name={Recurring.icon_of(hd(day.bills).plan)} />
           </g>
         </.link>
-        <g :for={day <- @days} :if={day.pill} class="now">
+        <g :for={day <- @days} :if={day.pill} class="now" aria-hidden="true">
           <rect
             x={day.pill.x - day.pill.width / 2}
             y={day.pill.y - 12}
@@ -105,12 +122,13 @@ defmodule SpendingWeb.MonthCircle do
         aria-controls="left-sum"
       >
         <span>{@label}</span>
-        <span class="big" style={"font-size: #{@size}cqw"}>{@amount}</span>
+        <span class="big" style={"font-size: max(9.5px, #{@size}cqw)"}>{@amount}</span>
         <span class="note">{@note}</span>
         <small>
           {if @plan.ended, do: gettext("See the sum"), else: gettext("An estimate. See the sum")}
         </small>
       </button>
+      <.picture_tip />
     </div>
     <div class="month-legend">
       <span :if={@limit}>

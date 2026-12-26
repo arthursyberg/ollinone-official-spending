@@ -56,6 +56,7 @@ defmodule SpendingWeb.BrowserCase do
     |> Map.put(:browser_context_opts,
       ignore_https_errors: true,
       viewport: context[:viewport] || %{width: 1440, height: 900},
+      has_touch: context[:touch] || false,
       color_scheme: if(context[:dark], do: :dark, else: :light),
       reduced_motion: if(context[:still], do: "reduce", else: "no-preference")
     )
@@ -144,6 +145,25 @@ defmodule SpendingWeb.BrowserCase do
         text <- [Calendar.strftime(day, "%b"), Calendar.strftime(day, "%a")],
         uniq: true,
         do: text
+  end
+
+  @doc "Resizes the Playwright viewport to `width` by `height` CSS pixels."
+  def resize(page, width, height) do
+    Playwright.unwrap(page, fn %{page_id: page_id} ->
+      response =
+        PlaywrightEx.Connection.send(
+          PlaywrightEx.Supervisor.Connection,
+          %{
+            guid: page_id,
+            method: :setViewportSize,
+            params: %{viewportSize: %{width: width, height: height}}
+          },
+          5_000
+        )
+
+      if response[:error], do: raise("setViewportSize failed: #{inspect(response[:error])}")
+      page
+    end)
   end
 
   # Those with a %{value} in them, as patterns for a whole text, and the others.

@@ -26,6 +26,17 @@ defmodule SpendingWeb.ScreensCase do
     end
   end
 
+  @sizes [
+    {320, 568},
+    {568, 320},
+    {768, 1024},
+    {1280, 800},
+    {1920, 1080},
+    {3840, 2160}
+  ]
+
+  def sizes, do: @sizes
+
   def walk(%{conn: page}, size) do
     app = start_spending(serve: true)
     user = Screens.fill(app, size)
@@ -38,6 +49,69 @@ defmodule SpendingWeb.ScreensCase do
       end
 
     assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
+  end
+
+  @doc "Walks the screens across every viewport in `sizes/0`, in light and dark."
+  def walk_sizes(%{conn: page}, size) do
+    app = start_spending(serve: true)
+    user = Screens.fill(app, size)
+    paths = Screens.addresses(user, size)
+    page = browser_sign_in(page, app, user.name)
+
+    wrong =
+      for path <- paths, what <- look_sizes(page, app, path, size) do
+        "#{path}: #{what}"
+      end
+
+    assert wrong == [], Enum.join(Enum.uniq(wrong), "\n")
+  end
+
+  defp look_sizes(page, app, path, size) do
+    page |> visit(app.url <> path) |> assert_live()
+    initial = check_all_sizes(page, path, size, "")
+
+    opened =
+      if ask(page, open_all()) > 0 do
+        assert_live(page)
+        ask(page, "new Promise(done => setTimeout(() => done(true), 150))")
+        for what <- check_all_sizes(page, path, size, "+opened"), do: "opened: " <> what
+      else
+        []
+      end
+
+    dialogs =
+      for id <- ask(page, "[...document.querySelectorAll('dialog')].map(d => d.id)"),
+          !Process.put({:looked_at, id}, true),
+          w <- dialog_sizes(page, id, path, size) do
+        "##{id}: #{w}"
+      end
+
+    initial ++ opened ++ dialogs
+  end
+
+  defp dialog_sizes(page, id, path, size) do
+    ask(page, "document.getElementById('#{id}').showModal(), true")
+    wrong = check_all_sizes(page, path, size, "+" <> id)
+    ask(page, "document.getElementById('#{id}').close(), true")
+    wrong
+  end
+
+  defp check_all_sizes(page, path, size, suffix) do
+    for {w, h} <- @sizes, what <- check_size(page, path, size, suffix, w, h) do
+      "#{w}x#{h}: #{what}"
+    end
+  end
+
+  defp check_size(page, path, size, suffix, w, h) do
+    resize(page, w, h)
+    label = "#{size}-#{w}x#{h}"
+    picture(page, path <> suffix, label, "light")
+    in_light = axe(page, ["color-contrast"]) ++ ask(page, layout())
+    dark(page, true)
+    picture(page, path <> suffix, label, "dark")
+    in_dark = for what <- axe(page, ["color-contrast"]), do: "dark: " <> what
+    dark(page, false)
+    in_light ++ in_dark
   end
 
   defp look(page, app, path, size) do

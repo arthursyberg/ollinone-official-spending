@@ -442,6 +442,8 @@ defmodule SpendingWeb.Components do
 
   def paths(%{name: "lines"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h10" />|
 
+  def paths(%{name: "menu"} = assigns), do: ~H|<path d="M4 6h16M4 12h16M4 18h16" />|
+
   def paths(%{name: "check"} = assigns), do: ~H|<path d="M4 12l5 6L20 6" />|
 
   def paths(%{name: "wallet"} = assigns) do
@@ -506,4 +508,17 @@ defmodule SpendingWeb.Components do
   def paths(%{name: "tag"} = assigns), do: ~H|<path d="M4 4h8l8 8-8 8-8-8zM8 8h.01" />|
 
   def paths(assigns), do: SpendingWeb.CategoryIcons.paths(assigns)
+
+  @doc """
+  Readout box for touch and keyboard access on SVG pictures (charts, month circle, bubbles).
+  Populated and shown by `assets/js/pictures.js`.
+  """
+  def picture_tip(assigns) do
+    ~H"""
+    <div class="picture-tip" aria-live="polite" hidden>
+      <span data-tip-text></span>
+      <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
+    </div>
+    """
+  end
 end

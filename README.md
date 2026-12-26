@@ -14,8 +14,6 @@ An App for [OllinOne](https://github.com/arthursyberg/OllinOne) Hubs that shows 
 - **Bills and paychecks**: found from what repeats, with what is coming up and a warning when one is missing or costs more.
 - **Budgets, Goals, a forecast, Net Worth and reports**, which you can save as CSV or PDF.
 
-It is made for a computer, not for a phone.
-
 ## Who can see your money
 
 Only you. Every Account starts out Private, and an Admin of the Hub can't see it in Spending either. If you want to, you can share an Account with somebody by name: they can look at it, but change nothing, and you can still hide single purchases in it from them.

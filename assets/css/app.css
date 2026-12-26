@@ -163,6 +163,14 @@ textarea {
   margin-left: auto;
 }
 
+.top [data-menu-toggle] {
+  display: none;
+}
+
+.top-drawer {
+  display: contents;
+}
+
 /* Blocks and controls */
 
 main {
@@ -172,18 +180,22 @@ main {
 }
 
 .panel {
+  min-width: 0;
   padding: 20px 24px;
   border: 3px solid var(--ink);
   background: var(--panel);
   box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
 }
 
 .panel > header > :not(:first-child) {
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 .panel > header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -195,6 +207,7 @@ main {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  max-width: 100%;
   min-height: 44px;
   padding: 8px 15px;
   border: 2.5px solid var(--ink);
@@ -304,7 +317,7 @@ dialog header {
 }
 
 #shortcuts .groups {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 16px 32px;
 }
 
@@ -400,6 +413,7 @@ kbd {
 
 .choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -407,8 +421,9 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 15px;
+  padding: 6px 15px;
   border: 2.5px solid var(--ink);
   font-weight: 600;
   cursor: pointer;
@@ -432,6 +447,7 @@ kbd {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -518,7 +534,7 @@ kbd {
 }
 
 /* The longest amounts take two lines where there is no room for them. */
-:is(.balance, .whole, .cards, .limits) .amount,
+:is(.balance, .whole, .cards, .limits, .sums, .highlights) .amount,
 .limits .left {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -550,8 +566,9 @@ kbd {
 
 .months {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
 }
 
 .net-totals {
@@ -583,7 +600,8 @@ kbd {
   text-decoration: none;
 }
 
-.net-total a:hover .amount {
+.net-total a:hover .amount,
+.net-total a:focus-visible .amount {
   text-decoration: underline;
 }
 
@@ -688,7 +706,7 @@ kbd {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -707,12 +725,14 @@ kbd {
   text-decoration: none;
 }
 
-.cards a:hover .name {
+.cards a:hover .name,
+.cards a:focus-visible .name {
   text-decoration: underline;
 }
 
 .cards .name {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   overflow-wrap: anywhere;
@@ -730,6 +750,7 @@ kbd {
 
 .cards .kind {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -776,15 +797,17 @@ kbd {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 6px 16px;
   min-height: 50px;
   padding: 5px 0;
   text-decoration: none;
 }
 
-.rows a:hover b:first-child {
+.rows a:hover b:first-child,
+.rows a:focus-visible b:first-child {
   text-decoration: underline;
 }
 
@@ -819,6 +842,11 @@ kbd {
   flex: 1;
 }
 
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .numbers {
   width: 100%;
   border-collapse: collapse;
@@ -848,12 +876,19 @@ kbd {
 /* Charts, drawn by SpendingWeb.Chart */
 
 .chart {
+  min-width: 0;
   margin: 12px 0 0;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .chart svg {
   display: block;
   width: 100%;
+  min-width: 1000px;
   overflow: visible;
 }
 
@@ -903,8 +938,20 @@ kbd {
   pointer-events: none;
 }
 
-.chart .place:hover .tip {
+.chart .place {
+  outline: 0;
+}
+
+.chart .place:hover .tip,
+.chart .place:focus-visible .tip,
+.chart .place.active .tip {
   visibility: visible;
+}
+
+.chart .place:focus-visible .target {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
 }
 
 .chart .tip line {
@@ -936,6 +983,10 @@ kbd {
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.chart .table-scroll {
+  margin-top: 8px;
 }
 
 .chart table {
@@ -970,15 +1021,22 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   min-height: 32px;
   padding: 3px 10px;
   border: 2.5px solid var(--ink);
   color: var(--cink);
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.category svg,
+.category .icon {
+  flex: none;
 }
 
 .rows .category {
-  flex: none;
+  flex: 0 1 auto;
 }
 
 .parts {
@@ -1079,6 +1137,8 @@ kbd {
 /* Tags */
 
 .rows a > span:first-child {
+  flex: 1 1 140px;
+  min-width: 0;
   margin-right: auto;
 }
 
@@ -1087,6 +1147,7 @@ kbd {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  max-width: 100%;
 }
 
 .tag {
@@ -1220,6 +1281,7 @@ kbd {
 
 .categories .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 3px 0;
@@ -1307,9 +1369,15 @@ kbd {
 }
 
 .viewers li {
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 6px 0;
+}
+
+.viewers b {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 #shared > * + * {
@@ -1391,6 +1459,7 @@ form + [role="status"]:not(:empty) {
 
 .coming-up {
   position: relative;
+  overflow-x: auto;
 }
 
 .coming-up svg:not(.icon) {
@@ -1434,7 +1503,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.coming-up a:hover .what {
+.coming-up a:hover .what,
+.coming-up a:focus-visible .what {
   text-decoration: underline;
 }
 
@@ -1541,7 +1611,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.calendar a:hover {
+.calendar a:hover,
+.calendar a:focus-visible {
   text-decoration: underline;
 }
 
@@ -1581,7 +1652,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.limits a:hover .name {
+.limits a:hover .name,
+.limits a:focus-visible .name {
   text-decoration: underline;
 }
 
@@ -1657,8 +1729,9 @@ form + [role="status"]:not(:empty) {
 }
 
 .budget-form .row input {
-  width: 110px;
+  width: min(130px, 100%);
   height: 44px;
+  margin-left: auto;
   padding: 0 10px;
   border: 2.5px solid var(--ink);
   border-radius: 0;
@@ -1708,8 +1781,10 @@ form + [role="status"]:not(:empty) {
 .keep,
 .keep form {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 10px;
+  max-width: 100%;
 }
 
 .keep {
@@ -1717,7 +1792,9 @@ form + [role="status"]:not(:empty) {
 }
 
 .keep .field {
-  width: 300px;
+  flex: 1 1 200px;
+  width: min(300px, 100%);
+  max-width: 100%;
 }
 
 .keep [role="status"] {
@@ -1733,14 +1810,22 @@ form + [role="status"]:not(:empty) {
   gap: 20px;
 }
 
+.report {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .side-by-side {
-  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
   align-items: start;
+}
+
+.side-by-side > .panel {
+  min-width: 0;
 }
 
 .report-form {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 14px;
   align-items: end;
 }
@@ -1784,18 +1869,13 @@ form + [role="status"]:not(:empty) {
   z-index: 2;
   right: 0;
   left: 0;
-  min-width: 260px;
+  min-width: 0;
   max-height: 360px;
   margin: -2.5px 0 0;
   padding: 6px 0;
   overflow: auto;
   border: 2.5px solid var(--ink);
   background: var(--panel);
-}
-
-/* The last in its row would stick out of the panel. */
-.several:nth-child(6n) fieldset {
-  left: auto;
 }
 
 .several label {
@@ -1832,8 +1912,9 @@ form + [role="status"]:not(:empty) {
 
 .sums {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 28px;
+  gap: 12px 28px;
   margin: 0;
 }
 
@@ -1849,7 +1930,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.sums a:hover {
+.sums a:hover,
+.sums a:focus-visible {
   text-decoration: underline;
 }
 
@@ -1886,7 +1968,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.highlights a:hover {
+.highlights a:hover,
+.highlights a:focus-visible {
   text-decoration: underline;
 }
 
@@ -1908,6 +1991,7 @@ form + [role="status"]:not(:empty) {
   max-width: 90ch;
   margin: 6px 0 12px;
   padding-left: 20px;
+  overflow-wrap: anywhere;
 }
 
 .legend {
@@ -1987,8 +2071,15 @@ form + [role="status"]:not(:empty) {
   font-weight: 700;
 }
 
-.flow .place:hover text {
+.flow .place:hover text,
+.flow .place:focus-visible text,
+.flow .place.active text {
   text-decoration: underline;
+}
+
+.flow .place:focus-visible .band {
+  stroke-width: 4.5;
+  stroke-dasharray: 6 4;
 }
 
 .ways h3,
@@ -2020,7 +2111,8 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
-.bars a:hover .amount {
+.bars a:hover .amount,
+.bars a:focus-visible .amount {
   text-decoration: underline;
 }
 
@@ -2063,6 +2155,7 @@ form + [role="status"]:not(:empty) {
 
 .alert-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   min-height: 48px;
@@ -2143,6 +2236,7 @@ form + [role="status"]:not(:empty) {
 
 .overview-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -2212,6 +2306,7 @@ form + [role="status"]:not(:empty) {
 
 .column > section > header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -2274,8 +2369,43 @@ form + [role="status"]:not(:empty) {
   stroke-width: 2.5;
 }
 
-.month-circle .day:hover .spent {
+.month-circle .day:hover .spent,
+.month-circle .day:focus-visible .spent,
+.month-circle .day.active .spent {
   stroke-width: 4.5;
+}
+
+.month-circle .day,
+.month-circle .bill {
+  outline: 0;
+}
+
+.month-circle .day:focus-visible .spent {
+  stroke-dasharray: 4 3;
+}
+
+.month-circle .bill:hover circle,
+.month-circle .bill:focus-visible circle,
+.month-circle .bill.active circle {
+  stroke-width: 4;
+}
+
+.month-circle .bill:focus-visible circle {
+  stroke-dasharray: 4 3;
+}
+
+.picture-tip:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 2.5px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .month-circle .ok,
@@ -2342,13 +2472,13 @@ form + [role="status"]:not(:empty) {
   justify-content: center;
   width: 48%;
   aspect-ratio: 1;
-  padding: 0;
+  padding: 0 5%;
   transform: translate(-50%, -50%);
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--dink);
-  font-size: 16px;
+  font-size: clamp(10px, 2.7cqw, 16px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2367,7 +2497,7 @@ form + [role="status"]:not(:empty) {
 
 #left small {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: clamp(9px, 2.1cqw, 13px);
   text-decoration: underline;
 }
 
@@ -2449,7 +2579,8 @@ form + [role="status"]:not(:empty) {
 }
 
 .bubbles a:hover .bubble,
-.bubbles a:focus-visible .bubble {
+.bubbles a:focus-visible .bubble,
+.bubbles a.active .bubble {
   stroke-width: 6;
 }
 
@@ -2485,6 +2616,7 @@ form + [role="status"]:not(:empty) {
 
 .overview-strip {
   display: flex;
+  flex-wrap: wrap;
   border: 2.5px solid var(--ink);
   background: var(--warn);
 }
@@ -2499,7 +2631,8 @@ form + [role="status"]:not(:empty) {
 }
 
 .overview-strip #to-review {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%;
   margin-left: auto;
 }
 
@@ -2560,14 +2693,15 @@ form + [role="status"]:not(:empty) {
   background: var(--track);
 }
 
-#latest .rows a:hover b:first-child {
+#latest .rows a:hover b:first-child,
+#latest .rows a:focus-visible b:first-child {
   text-decoration: underline;
 }
 
 /* One grid for all the groups, so that Net Worth is the last card. */
 .overview-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(175px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -2596,11 +2730,16 @@ form + [role="status"]:not(:empty) {
   text-decoration: none;
 }
 
+.overview-cards .amount {
+  font-size: 18px;
+}
+
 .overview-cards .net-worth .amount {
   font-size: 20px;
 }
 
-.overview-cards .net-worth:hover span {
+.overview-cards .net-worth:hover span,
+.overview-cards .net-worth:focus-visible span {
   text-decoration: underline;
 }
 
@@ -2619,6 +2758,7 @@ form + [role="status"]:not(:empty) {
 
 .arrange li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
@@ -2649,4 +2789,240 @@ form + [role="status"]:not(:empty) {
   margin-left: 6px;
   color: var(--bad);
   font-weight: 700;
+}
+
+/* Narrower screens */
+
+@media (max-width: 1360px) {
+  .top {
+    gap: 4px;
+  }
+
+  .top .brand {
+    margin-right: 8px;
+    font-size: 22px;
+  }
+
+  .top nav a {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .top [data-menu-toggle] {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .top:not(.open) .top-drawer {
+    display: none;
+  }
+
+  .top.open .top-drawer {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 3px solid var(--ink);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .top.open nav {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .top.open nav a {
+    flex: 1 1 150px;
+  }
+
+  .top.open .tools {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-left: 0;
+    padding-top: 10px;
+    border-top: 1.5px solid var(--ink);
+  }
+}
+
+@media (max-width: 960px) {
+  .overview-row.wide.of-2,
+  .overview-row.wide.of-2:has(.column:first-child > .month),
+  .overview-row.wide.of-2:has(.column:last-child > .month),
+  .overview-row.narrow.of-3,
+  .overview-row.narrow.of-2,
+  .overview-row.narrow.of-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search .field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .search > .button {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --shadow: 4px 4px 0 light-dark(#111111, #0a0826);
+  }
+
+  body {
+    padding: 12px 12px 24px;
+  }
+
+  .panel {
+    padding: 14px 16px;
+  }
+
+  dialog {
+    width: min(860px, 100% - 24px);
+    max-height: calc(100% - 24px);
+  }
+
+  #said p {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+
+  .overview-row.narrow.of-3 .limits,
+  .overview-row.narrow.of-4 .limits,
+  .overview-row.narrow.of-2 .limits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-row .net-total .whole .amount {
+    font-size: clamp(16px, 5.2vw, 26px);
+  }
+
+  .balance .amount,
+  .sums:not(.before) div:first-child .amount {
+    font-size: clamp(18px, 6.2vw, 40px);
+  }
+
+  .bars {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .bars .what {
+    grid-column: 1;
+  }
+
+  .bars .amount {
+    grid-column: 2;
+  }
+
+  .bars .bar,
+  .bars .before .bar {
+    grid-column: 1 / -1;
+  }
+
+  .bars .before > span:not(.bar) {
+    grid-column: 1;
+  }
+
+  .bars .before small {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .split > .field:first-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .bulk {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .changes li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .rows a {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .rows a > span:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .costs .cost {
+    min-width: 0;
+    margin-left: auto;
+  }
+
+  .rules li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .rules li .actions {
+    flex-basis: 100%;
+  }
+
+  .calendar,
+  .calendar tbody,
+  .calendar tr,
+  .calendar td {
+    display: block;
+    width: 100%;
+  }
+
+  .calendar thead,
+  .calendar .outside {
+    display: none;
+  }
+
+  .calendar td {
+    height: auto;
+    min-height: 0;
+    margin-top: -2.5px;
+  }
+
+  .calendar a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 500px) {
+  .bulk {
+    position: static;
+  }
 }

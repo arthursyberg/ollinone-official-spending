@@ -223,30 +223,32 @@ defmodule SpendingWeb.AccountLive do
   defp holdings(assigns) do
     ~H"""
     <.panel title={gettext("Holdings")}>
-      <table id="holdings" class="numbers">
-        <thead>
-          <tr>
-            <th scope="col">{gettext("Name")}</th>
-            <th scope="col">{gettext("Shares")}</th>
-            <th scope="col">{gettext("Value")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={holding <- @holdings}>
-            <th scope="row">
-              {holding.name}
-              <small :if={holding.symbol && holding.symbol != holding.name}>{holding.symbol}</small>
-            </th>
-            <td>
-              {if holding.shares, do: Money.quantity(holding.shares), else: gettext("Not given")}
-            </td>
-            <td>
-              <.amount :if={holding.value} value={holding.value} currency={holding.currency} />
-              <span :if={!holding.value}>{gettext("Not given")}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table id="holdings" class="numbers">
+          <thead>
+            <tr>
+              <th scope="col">{gettext("Name")}</th>
+              <th scope="col">{gettext("Shares")}</th>
+              <th scope="col">{gettext("Value")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={holding <- @holdings}>
+              <th scope="row">
+                {holding.name}
+                <small :if={holding.symbol && holding.symbol != holding.name}>{holding.symbol}</small>
+              </th>
+              <td>
+                {if holding.shares, do: Money.quantity(holding.shares), else: gettext("Not given")}
+              </td>
+              <td>
+                <.amount :if={holding.value} value={holding.value} currency={holding.currency} />
+                <span :if={!holding.value}>{gettext("Not given")}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </.panel>
     """
   end

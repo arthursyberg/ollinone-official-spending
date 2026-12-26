@@ -1,6 +1,6 @@
 # Spending (OllinOne App)
 
-An App for OllinOne Hubs that shows each User where their money goes, fed by SimpleFIN. Desktop only. SimpleFIN is the only outside service it contacts. The contract it must keep is OllinOne's `docs/app-package.md`.
+An App for OllinOne Hubs that shows each User where their money goes, fed by SimpleFIN. SimpleFIN is the only outside service it contacts. The contract it must keep is OllinOne's `docs/app-package.md`.
 
 The spec is the issue titled "Spec: Spending App". The stack is Elixir with Phoenix LiveView (`docs/adr/0005-elixir-and-phoenix-liveview.md`). Calendar (`arthursyberg/ollinone-official-calendar`) has another stack, so its code can't be copied, but it is the model for how sign-in, sessions, Notices, the test harness and releases behave.
 

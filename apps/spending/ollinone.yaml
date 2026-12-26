@@ -15,8 +15,6 @@ description: |-
   Everyone in your household has their own, and nobody else can see it, not even an Admin, unless you share an Account with them by name.
 
   To bring in your banks, you need an account at SimpleFIN, a separate service that reads them and charges a small fee of its own. It can't move money. It is the only outside service that Spending contacts. You can also keep Accounts by hand, without it.
-
-  Spending is made for a computer, not for a phone.
 icon: icon.svg
 screenshots:
   - screenshots/overview.png

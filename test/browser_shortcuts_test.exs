@@ -83,6 +83,10 @@ defmodule Spending.BrowserShortcutsTest do
   test "every key in the list does something, and none does two things", %{app: app, page: page} do
     listed = "[...document.querySelectorAll('#shortcuts kbd')].map(key => key.textContent)"
     keys = "[...document.querySelectorAll('[data-shortcut]')].map(e => e.dataset.shortcut)"
+
+    without_shortcut =
+      "[...document.querySelectorAll('[data-shortcut]')].every(e => e.matches('a[href], button') && (e.getAttribute('aria-label') || e.textContent).trim().length > 0)"
+
     add_account(sign_in(app, "ana"), name: "Checking")
     me = self()
 
@@ -96,6 +100,7 @@ defmodule Spending.BrowserShortcutsTest do
           page
           |> visit(app.url <> path)
           |> assert_live()
+          |> evaluate(without_shortcut, &assert(&1, "shortcut without button or link on #{path}"))
           |> evaluate(keys, &send(me, {:keys, &1}))
 
           assert_receive {:keys, keys}
