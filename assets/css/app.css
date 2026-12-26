@@ -180,6 +180,7 @@ main {
 }
 
 .panel {
+  min-width: 0;
   padding: 20px 24px;
   border: 3px solid var(--ink);
   background: var(--panel);
@@ -409,6 +410,7 @@ kbd {
 
 .choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -528,7 +530,7 @@ kbd {
 }
 
 /* The longest amounts take two lines where there is no room for them. */
-:is(.balance, .whole, .cards, .limits) .amount,
+:is(.balance, .whole, .cards, .limits, .sums, .highlights) .amount,
 .limits .left {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -699,7 +701,7 @@ kbd {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -861,12 +863,19 @@ kbd {
 /* Charts, drawn by SpendingWeb.Chart */
 
 .chart {
+  min-width: 0;
   margin: 12px 0 0;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .chart svg {
   display: block;
   width: 100%;
+  min-width: 1000px;
   overflow: visible;
 }
 
@@ -949,6 +958,12 @@ kbd {
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 8px;
 }
 
 .chart table {
@@ -1722,8 +1737,10 @@ form + [role="status"]:not(:empty) {
 .keep,
 .keep form {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 10px;
+  max-width: 100%;
 }
 
 .keep {
@@ -1731,7 +1748,9 @@ form + [role="status"]:not(:empty) {
 }
 
 .keep .field {
-  width: 300px;
+  flex: 1 1 200px;
+  width: min(300px, 100%);
+  max-width: 100%;
 }
 
 .keep [role="status"] {
@@ -1747,14 +1766,22 @@ form + [role="status"]:not(:empty) {
   gap: 20px;
 }
 
+.report {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .side-by-side {
-  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
   align-items: start;
+}
+
+.side-by-side > .panel {
+  min-width: 0;
 }
 
 .report-form {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 14px;
   align-items: end;
 }
@@ -1798,18 +1825,13 @@ form + [role="status"]:not(:empty) {
   z-index: 2;
   right: 0;
   left: 0;
-  min-width: 260px;
+  min-width: 0;
   max-height: 360px;
   margin: -2.5px 0 0;
   padding: 6px 0;
   overflow: auto;
   border: 2.5px solid var(--ink);
   background: var(--panel);
-}
-
-/* The last in its row would stick out of the panel. */
-.several:nth-child(6n) fieldset {
-  left: auto;
 }
 
 .several label {
@@ -1846,8 +1868,9 @@ form + [role="status"]:not(:empty) {
 
 .sums {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 28px;
+  gap: 12px 28px;
   margin: 0;
 }
 
@@ -1922,6 +1945,7 @@ form + [role="status"]:not(:empty) {
   max-width: 90ch;
   margin: 6px 0 12px;
   padding-left: 20px;
+  overflow-wrap: anywhere;
 }
 
 .legend {
@@ -2780,5 +2804,38 @@ form + [role="status"]:not(:empty) {
 
   .overview-row .net-total .whole .amount {
     font-size: clamp(16px, 5.2vw, 26px);
+  }
+
+  .balance .amount,
+  .sums:not(.before) div:first-child .amount {
+    font-size: clamp(18px, 6.2vw, 40px);
+  }
+
+  .bars {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .bars .what {
+    grid-column: 1;
+  }
+
+  .bars .amount {
+    grid-column: 2;
+  }
+
+  .bars .bar,
+  .bars .before .bar {
+    grid-column: 1 / -1;
+  }
+
+  .bars .before > span:not(.bar) {
+    grid-column: 1;
+  }
+
+  .bars .before small {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
   }
 }

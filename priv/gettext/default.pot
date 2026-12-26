@@ -277,9 +277,9 @@ msgstr ""
 msgid "Fill this in"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:199
-#: lib/spending_web/components/chart.ex:235
-#: lib/spending_web/components/chart.ex:252
+#: lib/spending_web/components/chart.ex:203
+#: lib/spending_web/components/chart.ex:240
+#: lib/spending_web/components/chart.ex:259
 #: lib/spending_web/components/net.ex:108
 #: lib/spending_web/components/report_parts.ex:59
 #: lib/spending_web/export_controller.ex:98
@@ -310,9 +310,9 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:200
-#: lib/spending_web/components/chart.ex:238
-#: lib/spending_web/components/chart.ex:253
+#: lib/spending_web/components/chart.ex:204
+#: lib/spending_web/components/chart.ex:243
+#: lib/spending_web/components/chart.ex:260
 #: lib/spending_web/components/net.ex:116
 #: lib/spending_web/components/report_parts.ex:60
 #: lib/spending_web/export_controller.ex:99
@@ -493,7 +493,7 @@ msgstr ""
 msgid "Categories"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:479
+#: lib/spending_web/components/chart.ex:497
 #: lib/spending_web/export_controller.ex:30
 #: lib/spending_web/export_controller.ex:115
 #: lib/spending_web/live/rule_form_live.ex:137
@@ -2150,8 +2150,8 @@ msgstr ""
 msgid "Moved"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:241
-#: lib/spending_web/components/chart.ex:254
+#: lib/spending_web/components/chart.ex:246
+#: lib/spending_web/components/chart.ex:261
 #: lib/spending_web/components/net.ex:42
 #: lib/spending_web/components/net.ex:102
 #: lib/spending_web/components/net.ex:186
@@ -2281,7 +2281,7 @@ msgstr ""
 msgid "Money out, moved between Accounts"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:201
+#: lib/spending_web/components/chart.ex:205
 #: lib/spending_web/components/net.ex:187
 #: lib/spending_web/export_controller.ex:36
 #, elixir-autogen, elixir-format
@@ -2419,17 +2419,17 @@ msgstr ""
 msgid "Add your home, a car or anything else that is worth something."
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:104
-#: lib/spending_web/components/chart.ex:480
+#: lib/spending_web/components/chart.ex:107
+#: lib/spending_web/components/chart.ex:498
 #: lib/spending_web/export_controller.ex:28
 #: lib/spending_web/live/forecast_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Amount"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:99
-#: lib/spending_web/components/chart.ex:247
-#: lib/spending_web/components/chart.ex:474
+#: lib/spending_web/components/chart.ex:101
+#: lib/spending_web/components/chart.ex:253
+#: lib/spending_web/components/chart.ex:491
 #, elixir-autogen, elixir-format
 msgid "As a table"
 msgstr ""
@@ -2459,7 +2459,7 @@ msgstr ""
 msgid "Choose Change to add what you pay each month, and see when it is paid off."
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:103
+#: lib/spending_web/components/chart.ex:106
 #: lib/spending_web/components/month_circle.ex:128
 #, elixir-autogen, elixir-format
 msgid "Day"
@@ -2688,7 +2688,7 @@ msgstr ""
 msgid "Each Goal counts the money in the Accounts you chose for it. Where two have the same Account, the first one gets its money first, and no money counts twice. Only you see your Goals."
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:486
+#: lib/spending_web/components/chart.ex:504
 #: lib/spending_web/export_controller.ex:95
 #: lib/spending_web/live/goals_live.ex:120
 #: lib/spending_web/live/reports_live.ex:153
@@ -3076,7 +3076,7 @@ msgstr ""
 msgid "Those in my totals"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:487
+#: lib/spending_web/components/chart.ex:505
 #: lib/spending_web/export_controller.ex:96
 #: lib/spending_web/live/reports_live.ex:155
 #: lib/spending_web/live/transactions_live.ex:277
@@ -3094,7 +3094,7 @@ msgstr ""
 msgid "Until %{last}"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:478
+#: lib/spending_web/components/chart.ex:496
 #: lib/spending_web/live/transactions_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Way"
@@ -3480,14 +3480,14 @@ msgstr ""
 msgid "Your Alerts"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:362
-#: lib/spending_web/components/chart.ex:365
+#: lib/spending_web/components/chart.ex:370
+#: lib/spending_web/components/chart.ex:373
 #, elixir-autogen, elixir-format
 msgid "%{amount} less"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:359
-#: lib/spending_web/components/chart.ex:368
+#: lib/spending_web/components/chart.ex:367
+#: lib/spending_web/components/chart.ex:376
 #, elixir-autogen, elixir-format
 msgid "%{amount} more"
 msgstr ""
@@ -3528,7 +3528,7 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:323
+#: lib/spending_web/components/chart.ex:331
 #, elixir-autogen, elixir-format
 msgid "Before:"
 msgstr ""
@@ -3595,7 +3595,7 @@ msgstr ""
 msgid "Export as CSV"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:546
+#: lib/spending_web/components/chart.ex:565
 #, elixir-autogen, elixir-format
 msgid "From before"
 msgstr ""
@@ -3615,7 +3615,7 @@ msgstr ""
 msgid "Last year"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:545
+#: lib/spending_web/components/chart.ex:564
 #: lib/spending_web/components/month_circle.ex:165
 #: lib/spending_web/components/month_circle.ex:357
 #, elixir-autogen, elixir-format
@@ -3660,7 +3660,7 @@ msgstr ""
 msgid "Money in by merchant"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:251
+#: lib/spending_web/components/chart.ex:258
 #: lib/spending_web/export_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "Month"
@@ -3687,8 +3687,8 @@ msgid "Net in %{currency}"
 msgstr ""
 
 #: lib/spending_web/components/bubbles.ex:146
-#: lib/spending_web/components/chart.ex:345
-#: lib/spending_web/components/chart.ex:543
+#: lib/spending_web/components/chart.ex:353
+#: lib/spending_web/components/chart.ex:562
 #: lib/spending_web/export_controller.ex:132
 #: lib/spending_web/live/reports_live.ex:117
 #: lib/spending_web/live/transactions_live.ex:173
@@ -3834,7 +3834,7 @@ msgstr ""
 msgid "before: %{amount}"
 msgstr ""
 
-#: lib/spending_web/components/chart.ex:356
+#: lib/spending_web/components/chart.ex:364
 #, elixir-autogen, elixir-format
 msgid "the same"
 msgstr ""
