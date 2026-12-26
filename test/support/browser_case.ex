@@ -147,6 +147,25 @@ defmodule SpendingWeb.BrowserCase do
         do: text
   end
 
+  @doc "Resizes the Playwright viewport to `width` by `height` CSS pixels."
+  def resize(page, width, height) do
+    Playwright.unwrap(page, fn %{page_id: page_id} ->
+      response =
+        PlaywrightEx.Connection.send(
+          PlaywrightEx.Supervisor.Connection,
+          %{
+            guid: page_id,
+            method: :setViewportSize,
+            params: %{viewportSize: %{width: width, height: height}}
+          },
+          5_000
+        )
+
+      if response[:error], do: raise("setViewportSize failed: #{inspect(response[:error])}")
+      page
+    end)
+  end
+
   # Those with a %{value} in them, as patterns for a whole text, and the others.
   defp messages do
     all =

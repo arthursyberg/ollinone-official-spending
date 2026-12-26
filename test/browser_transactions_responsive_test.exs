@@ -153,22 +153,4 @@ defmodule Spending.BrowserTransactionsResponsiveTest do
       &assert(&1 == "Typed Before Turn")
     )
   end
-
-  defp resize(page, width, height) do
-    PhoenixTest.Playwright.unwrap(page, fn %{page_id: page_id} ->
-      response =
-        PlaywrightEx.Connection.send(
-          PlaywrightEx.Supervisor.Connection,
-          %{
-            guid: page_id,
-            method: :setViewportSize,
-            params: %{viewportSize: %{width: width, height: height}}
-          },
-          5_000
-        )
-
-      if response[:error], do: raise("setViewportSize failed: #{inspect(response[:error])}")
-      page
-    end)
-  end
 end

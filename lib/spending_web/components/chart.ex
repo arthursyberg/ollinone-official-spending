@@ -646,15 +646,6 @@ defmodule SpendingWeb.Chart do
     """
   end
 
-  defp picture_tip(assigns) do
-    ~H"""
-    <div class="picture-tip" aria-live="polite" hidden>
-      <span data-tip-text></span>
-      <a class="picture-tip-link button" hidden>{gettext("Open")}</a>
-    </div>
-    """
-  end
-
   defp month_tip(row, currency) do
     [
       month(row.name),

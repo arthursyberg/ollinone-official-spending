@@ -280,7 +280,7 @@ msgstr ""
 #: lib/spending_web/components/chart.ex:218
 #: lib/spending_web/components/chart.ex:263
 #: lib/spending_web/components/chart.ex:283
-#: lib/spending_web/components/chart.ex:661
+#: lib/spending_web/components/chart.ex:652
 #: lib/spending_web/components/net.ex:108
 #: lib/spending_web/components/report_parts.ex:59
 #: lib/spending_web/export_controller.ex:98
@@ -314,7 +314,7 @@ msgstr ""
 #: lib/spending_web/components/chart.ex:219
 #: lib/spending_web/components/chart.ex:266
 #: lib/spending_web/components/chart.ex:284
-#: lib/spending_web/components/chart.ex:662
+#: lib/spending_web/components/chart.ex:653
 #: lib/spending_web/components/net.ex:116
 #: lib/spending_web/components/report_parts.ex:60
 #: lib/spending_web/export_controller.ex:99
@@ -819,7 +819,7 @@ msgid "Orange"
 msgstr ""
 
 #: lib/spending/category.ex:116
-#: lib/spending_web/components/bubbles.ex:156
+#: lib/spending_web/components/bubbles.ex:153
 #, elixir-autogen, elixir-format
 msgid "Other"
 msgstr ""
@@ -2154,7 +2154,7 @@ msgstr ""
 
 #: lib/spending_web/components/chart.ex:269
 #: lib/spending_web/components/chart.ex:285
-#: lib/spending_web/components/chart.ex:663
+#: lib/spending_web/components/chart.ex:654
 #: lib/spending_web/components/net.ex:42
 #: lib/spending_web/components/net.ex:102
 #: lib/spending_web/components/net.ex:186
@@ -2171,7 +2171,7 @@ msgstr ""
 msgid "Show all Transactions"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:356
+#: lib/spending_web/components/month_circle.ex:353
 #: lib/spending_web/components/net.ex:194
 #: lib/spending_web/components/report_parts.ex:30
 #, elixir-autogen, elixir-format
@@ -2463,7 +2463,7 @@ msgid "Choose Change to add what you pay each month, and see when it is paid off
 msgstr ""
 
 #: lib/spending_web/components/chart.ex:121
-#: lib/spending_web/components/month_circle.ex:149
+#: lib/spending_web/components/month_circle.ex:146
 #, elixir-autogen, elixir-format
 msgid "Day"
 msgstr ""
@@ -2805,7 +2805,7 @@ msgid "Whoever you share the Account with"
 msgstr ""
 
 #: lib/spending_web/components/layouts.ex:127
-#: lib/spending_web/components/month_circle.ex:151
+#: lib/spending_web/components/month_circle.ex:148
 #: lib/spending_web/live/recurring_live.ex:9
 #: lib/spending_web/live/recurring_live.ex:69
 #, elixir-autogen, elixir-format
@@ -2928,7 +2928,7 @@ msgstr ""
 msgid "Still expected up to %{day}:"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:286
+#: lib/spending_web/components/month_circle.ex:283
 #: lib/spending_web/components/recurring.ex:128
 #, elixir-autogen, elixir-format
 msgid "Today"
@@ -3619,8 +3619,8 @@ msgid "Last year"
 msgstr ""
 
 #: lib/spending_web/components/chart.ex:602
-#: lib/spending_web/components/month_circle.ex:186
-#: lib/spending_web/components/month_circle.ex:378
+#: lib/spending_web/components/month_circle.ex:183
+#: lib/spending_web/components/month_circle.ex:375
 #, elixir-autogen, elixir-format
 msgid "Left over"
 msgstr ""
@@ -3689,7 +3689,7 @@ msgstr ""
 msgid "Net in %{currency}"
 msgstr ""
 
-#: lib/spending_web/components/bubbles.ex:154
+#: lib/spending_web/components/bubbles.ex:151
 #: lib/spending_web/components/chart.ex:377
 #: lib/spending_web/components/chart.ex:600
 #: lib/spending_web/export_controller.ex:132
@@ -4049,7 +4049,7 @@ msgstr ""
 msgid "The file couldn't be kept. Try again."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:203
+#: lib/spending_web/components/month_circle.ex:200
 #, elixir-autogen, elixir-format
 msgid "%{amount} for 1 day"
 msgid_plural "%{amount} a day for %{count} days"
@@ -4071,12 +4071,12 @@ msgstr ""
 msgid "%{currency}: %{amount} over"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:249
+#: lib/spending_web/components/month_circle.ex:246
 #, elixir-autogen, elixir-format
 msgid "%{day}: %{amount} spent"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:248
+#: lib/spending_web/components/month_circle.ex:245
 #, elixir-autogen, elixir-format
 msgid "%{day}: still to come"
 msgstr ""
@@ -4147,7 +4147,7 @@ msgstr ""
 msgid "Bills and paychecks show up here by themselves once they came a few times."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:359
+#: lib/spending_web/components/month_circle.ex:356
 #, elixir-autogen, elixir-format
 msgid "Bills still expected"
 msgstr ""
@@ -4157,7 +4157,7 @@ msgstr ""
 msgid "Bills up to %{day} are already counted"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:353
+#: lib/spending_web/components/month_circle.ex:350
 #, elixir-autogen, elixir-format
 msgid "Came in"
 msgstr ""
@@ -4172,7 +4172,7 @@ msgstr ""
 msgid "Currencies"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:141
+#: lib/spending_web/components/month_circle.ex:138
 #, elixir-autogen, elixir-format
 msgid "Days still to come"
 msgstr ""
@@ -4187,18 +4187,18 @@ msgstr ""
 msgid "Every section is back in its place."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:150
+#: lib/spending_web/components/month_circle.ex:147
 #: lib/spending_web/components/net.ex:182
 #, elixir-autogen, elixir-format
 msgid "Everyday spending"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:361
+#: lib/spending_web/components/month_circle.ex:358
 #, elixir-autogen, elixir-format
 msgid "For your Goals this month"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:387
+#: lib/spending_web/components/month_circle.ex:384
 #, elixir-autogen, elixir-format
 msgid "It is an estimate, as bills and paychecks may come to something else. What is left at the end isn't carried over to the next month."
 msgstr ""
@@ -4208,8 +4208,8 @@ msgstr ""
 msgid "Latest"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:188
-#: lib/spending_web/components/month_circle.ex:378
+#: lib/spending_web/components/month_circle.ex:185
+#: lib/spending_web/components/month_circle.ex:375
 #: lib/spending_web/live/overview_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Left to spend"
@@ -4235,7 +4235,7 @@ msgstr ""
 msgid "Only everyday ones"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:140
+#: lib/spending_web/components/month_circle.ex:137
 #, elixir-autogen, elixir-format
 msgid "Over"
 msgstr ""
@@ -4245,7 +4245,7 @@ msgstr ""
 msgid "Paste it here, under Connect SimpleFIN."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:355
+#: lib/spending_web/components/month_circle.ex:352
 #, elixir-autogen, elixir-format
 msgid "Paychecks still expected"
 msgstr ""
@@ -4270,12 +4270,12 @@ msgstr ""
 msgid "Spending reads your banks through SimpleFIN, which can't move money and charges a small fee of its own."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:145
+#: lib/spending_web/components/month_circle.ex:142
 #, elixir-autogen, elixir-format
 msgid "The days as a table"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:368
+#: lib/spending_web/components/month_circle.ex:365
 #, elixir-autogen, elixir-format
 msgid "The sum"
 msgstr ""
@@ -4285,7 +4285,7 @@ msgstr ""
 msgid "There are no Transactions yet."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:194
+#: lib/spending_web/components/month_circle.ex:191
 #, elixir-autogen, elixir-format
 msgid "This month has ended"
 msgstr ""
@@ -4295,27 +4295,27 @@ msgstr ""
 msgid "This month hasn't begun yet."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:187
+#: lib/spending_web/components/month_circle.ex:184
 #, elixir-autogen, elixir-format
 msgid "This month is over by"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:181
+#: lib/spending_web/components/month_circle.ex:178
 #, elixir-autogen, elixir-format
 msgid "Today is the last day"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:289
+#: lib/spending_web/components/month_circle.ex:286
 #, elixir-autogen, elixir-format
 msgid "Today, %{amount}"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:138
+#: lib/spending_web/components/month_circle.ex:135
 #, elixir-autogen, elixir-format
 msgid "Up to %{amount} a day"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:185
+#: lib/spending_web/components/month_circle.ex:182
 #, elixir-autogen, elixir-format
 msgid "Went over by"
 msgstr ""
@@ -4325,7 +4325,7 @@ msgstr ""
 msgid "What each Category took. The area of a circle is the amount."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:385
+#: lib/spending_web/components/month_circle.ex:382
 #, elixir-autogen, elixir-format
 msgid "What moved between your own Accounts isn't in it."
 msgstr ""
@@ -4340,17 +4340,17 @@ msgstr ""
 msgid "You hid every section. Arrange shows them again."
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:162
+#: lib/spending_web/components/month_circle.ex:159
 #, elixir-autogen, elixir-format
 msgid "over"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:163
+#: lib/spending_web/components/month_circle.ex:160
 #, elixir-autogen, elixir-format
 msgid "still to come"
 msgstr ""
 
-#: lib/spending_web/components/month_circle.ex:200
+#: lib/spending_web/components/month_circle.ex:197
 #, elixir-autogen, elixir-format
 msgid "with 1 day to go"
 msgid_plural "with %{count} days to go"
@@ -4754,9 +4754,7 @@ msgstr ""
 msgid "Days of the month"
 msgstr ""
 
-#: lib/spending_web/components/bubbles.ex:89
-#: lib/spending_web/components/chart.ex:653
-#: lib/spending_web/components/month_circle.ex:133
+#: lib/spending_web/components.ex:520
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
