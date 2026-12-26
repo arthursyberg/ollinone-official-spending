@@ -33,51 +33,60 @@ defmodule SpendingWeb.Layouts do
     ~H"""
     <header class="top">
       <span class="brand">{gettext("Spending")}</span>
-      <nav aria-label={gettext("Pages")}>
-        <.link
-          :for={{{{page, path, icon, name}, _}, n} <- Enum.with_index(pages(), 1)}
-          :if={page != :settings}
-          navigate={path}
-          aria-current={current(page, @page, @main)}
-          data-shortcut={n}
-        >
-          <.icon name={icon} />{name}
-        </.link>
-      </nav>
-      <div class="tools">
-        <.icon_button
-          icon="sync"
-          label={gettext("Sync all banks")}
-          phx-click="sync_all"
-          data-shortcut="s"
-        />
-        <.link
-          class="icon-button"
-          navigate={~p"/transactions" <> "#find"}
-          aria-label={gettext("Search")}
-          title={gettext("Search")}
-          data-search
-          data-shortcut="f"
-        >
-          <.icon name="search" />
-        </.link>
-        <.theme_button />
-        <.icon_button
-          icon="keyboard"
-          label={gettext("Keyboard shortcuts")}
-          data-open-shortcuts
-          data-shortcut="?"
-        />
-        <.link
-          class="icon-button"
-          navigate={~p"/settings"}
-          aria-label={gettext("Settings")}
-          title={gettext("Settings")}
-          aria-current={current(:settings, @page, @main)}
-          data-shortcut="9"
-        >
-          <.icon name="gear" />
-        </.link>
+      <.icon_button
+        icon="menu"
+        label={gettext("Menu")}
+        aria-expanded="false"
+        aria-controls="top-menu"
+        data-menu-toggle
+      />
+      <div class="top-drawer" id="top-menu">
+        <nav aria-label={gettext("Pages")}>
+          <.link
+            :for={{{{page, path, icon, name}, _}, n} <- Enum.with_index(pages(), 1)}
+            :if={page != :settings}
+            navigate={path}
+            aria-current={current(page, @page, @main)}
+            data-shortcut={n}
+          >
+            <.icon name={icon} />{name}
+          </.link>
+        </nav>
+        <div class="tools">
+          <.icon_button
+            icon="sync"
+            label={gettext("Sync all banks")}
+            phx-click="sync_all"
+            data-shortcut="s"
+          />
+          <.link
+            class="icon-button"
+            navigate={~p"/transactions" <> "#find"}
+            aria-label={gettext("Search")}
+            title={gettext("Search")}
+            data-search
+            data-shortcut="f"
+          >
+            <.icon name="search" />
+          </.link>
+          <.theme_button />
+          <.icon_button
+            icon="keyboard"
+            label={gettext("Keyboard shortcuts")}
+            data-open-shortcuts
+            data-shortcut="?"
+          />
+          <.link
+            class="icon-button"
+            navigate={~p"/settings"}
+            aria-label={gettext("Settings")}
+            title={gettext("Settings")}
+            aria-current={current(:settings, @page, @main)}
+            data-shortcut="9"
+          >
+            <.icon name="gear" />
+          </.link>
+        </div>
       </div>
     </header>
     <main>

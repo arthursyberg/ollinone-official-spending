@@ -16,6 +16,14 @@ The Overview in [light](look/overview-light.png) and [dark](look/overview-dark.p
 - The longest names and amounts take more lines rather than leave their panel.
 - Motion is short and stops when the browser asks for reduced motion.
 
+## Narrow screens
+
+- One set of pages fits every width from 320 to 3840 CSS pixels, chosen by the room the page has and never by detecting a device.
+- Where the top bar does not fit on one line, its navigation and tools move behind a menu button that opens a framed panel; the current page stays marked in `acc`, and in landscape on a phone the bar leaves at least two thirds of the height to the page.
+- Multi-column rows stack into one column, and margins, panel padding and hard shadows (4px instead of 7px) tighten below 700px so outlines stay clear without crowding.
+- Wide tables, charts and timelines scroll inside their own frame; the page never scrolls sideways.
+- Text inside the month circle scales with the circle so Left to Spend stays inside the disc and readable even at 320px with the largest amounts.
+
 ## Type
 
 Headings and large amounts: Dela Gothic One, 400. Everything else: Archivo, 400 to 700, with tabular figures. Both ship inside the image (`@fontsource/dela-gothic-one` and `@fontsource-variable/archivo`, both OFL-1.1), Latin files first. Nothing loads from a font service.
