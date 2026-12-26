@@ -15,7 +15,7 @@ defmodule SpendingWeb.ReceiptsComponent do
      |> assign(:problem, nil)
      |> allow_upload(:receipt,
        # Only what a browser offers. What a file really is, `Receipts.add/3` finds out.
-       accept: ~w(.jpg .jpeg .png .webp .pdf),
+       accept: ~w(image/* .pdf),
        max_entries: @most,
        max_file_size: Receipts.max_bytes(),
        auto_upload: true,
